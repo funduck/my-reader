@@ -87,12 +87,14 @@ Term _term(CefrLevel level) => Term(
 LookupOutcome _answered({
   CefrLevel level = CefrLevel.c1,
   bool estimated = false,
+  String? headword,
 }) => LookupAnswered(
   event: _event(
-    const LookupResult(
+    LookupResult(
       provider: _providerId,
+      headword: headword,
       transcription: '/ɪˈfem(ə)rəl/',
-      senses: [
+      senses: const [
         Sense(
           text: 'lasting a very short time',
           partOfSpeech: 'adjective',
@@ -175,6 +177,25 @@ void main() {
     expect(find.text('Fame is ephemeral.'), findsOneWidget);
     expect(find.text('C1'), findsOneWidget);
     expect(find.text('Fake Dictionary'), findsOneWidget);
+  });
+
+  testWidgets('names the base form when the entry is for it', (tester) async {
+    await _open(tester, () async => _answered(headword: 'ephemera'));
+    await tester.pumpAndSettle();
+
+    final line = find.byKey(const Key('lookup-headword'));
+    expect(line, findsOneWidget);
+    expect(tester.widget<Text>(line).data, '→ ephemera');
+    expect(find.text('1. lasting a very short time'), findsOneWidget);
+  });
+
+  testWidgets('no base form line when the form itself was found', (
+    tester,
+  ) async {
+    await _open(tester, () async => _answered());
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('lookup-headword')), findsNothing);
   });
 
   testWidgets('hides the level label when the level is unknown', (

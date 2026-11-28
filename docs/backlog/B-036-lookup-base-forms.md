@@ -1,6 +1,6 @@
 # B-036. Поиск в словаре по основным формам, если форма из текста не нашлась
 
-**Статус:** открыт  
+**Статус:** в задаче [T-127](../tasks/T-127.md), done  
 **Тип:** доработка  
 **Связано с:** [B-026](B-026-same-root-words.md), [B-032](B-032-llm-fallback-translation.md), `lookup_stardict`, `lookup_wiktionary`, `text_en`, `core` (`ProviderChain`)
 

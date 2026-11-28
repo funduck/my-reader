@@ -32,7 +32,12 @@ final class Sense {
 @immutable
 final class LookupResult {
   /// Creates a result.
-  const new({required this.provider, required this.senses, this.transcription});
+  const new({
+    required this.provider,
+    required this.senses,
+    this.transcription,
+    this.headword,
+  });
 
   /// Provider that produced the answer.
   final ProviderId provider;
@@ -43,16 +48,22 @@ final class LookupResult {
   /// IPA transcription, if known.
   final String? transcription;
 
+  /// Key of the entry that answered, when it is not the form from the text:
+  /// `go` for the query `went` (B-036). `null` when the form itself was
+  /// found. Not stored in the journal.
+  final String? headword;
+
   @override
   bool operator ==(Object other) =>
       other is LookupResult &&
       other.provider == provider &&
       other.transcription == transcription &&
+      other.headword == headword &&
       _listEquals(other.senses, senses);
 
   @override
   int get hashCode =>
-      Object.hash(provider, transcription, Object.hashAll(senses));
+      Object.hash(provider, transcription, headword, Object.hashAll(senses));
 }
 
 bool _listEquals<T>(List<T> a, List<T> b) {

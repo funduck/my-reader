@@ -50,6 +50,29 @@ void main() {
     });
   });
 
+  group('all lemmas', () {
+    test('every candidate by rank, no repeats', () {
+      expect(lemmatizer.lemmas('better'), ['good', 'well']);
+      expect(lemmatizer.lemmas('left'), ['leave', 'left']);
+      expect(lemmatizer.lemmas('went'), ['go']);
+    });
+
+    test('pos limits the candidates', () {
+      expect(lemmatizer.lemmas('left', pos: 'adj'), ['left']);
+    });
+
+    test('unknown word gives an empty list', () {
+      expect(lemmatizer.lemmas('Zyzzyva'), isEmpty);
+      expect(lemmatizer.lemmas(''), isEmpty);
+    });
+
+    test('lemma is the first of lemmas', () {
+      for (final w in ['better', 'left', 'went', 'children']) {
+        expect(lemmatizer.lemma(w), lemmatizer.lemmas(w).first);
+      }
+    });
+  });
+
   group('unknown and odd tokens', () {
     test('unknown word is returned itself, normalized', () {
       expect(lemmatizer.lemma('Zyzzyva'), 'zyzzyva');
@@ -162,6 +185,12 @@ void main() {
       final analyzer = EnglishTextAnalyzer(lemmatizer: lemmatizer);
       expect(analyzer.lemma('Running'), 'run');
       expect(analyzer.lemma('Zyzzyva'), 'zyzzyva');
+    });
+
+    test('lemmas delegates to the lemmatizer', () {
+      final analyzer = EnglishTextAnalyzer(lemmatizer: lemmatizer);
+      expect(analyzer.lemmas('left'), ['leave', 'left']);
+      expect(const EnglishTextAnalyzer().lemmas('left'), isEmpty);
     });
 
     test('without a lemmatizer keeps the lower-case behaviour', () {

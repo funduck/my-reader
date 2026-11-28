@@ -7,6 +7,12 @@ abstract interface class Lemmatizer {
   /// Returns the lemma of [word], lower case; [pos] limits the candidates to
   /// one part of speech. Returns the normalized word if no lemma is known.
   String lemma(String word, {String? pos});
+
+  /// Returns every lemma of [word] known for it, best (most frequent) first,
+  /// lower case and without repeats; [pos] limits them to one part of speech.
+  /// Returns an empty list if no lemma is known. `lemma` is the first of
+  /// them, or the normalized word when the list is empty.
+  List<String> lemmas(String word, {String? pos});
 }
 
 final RegExp _spaces = RegExp(r'\s+');
@@ -55,11 +61,10 @@ final class FormsLemmatizer implements Lemmatizer {
   new _(this._db, this.cacheSize)
     : assert(cacheSize > 0, 'cacheSize must be positive'),
       _any = _db.prepare(
-        'SELECT lemma FROM forms WHERE form = ? ORDER BY rank LIMIT 1',
+        'SELECT lemma FROM forms WHERE form = ? ORDER BY rank',
       ),
       _byPos = _db.prepare(
-        'SELECT lemma FROM forms WHERE form = ? AND pos = ? '
-        'ORDER BY rank LIMIT 1',
+        'SELECT lemma FROM forms WHERE form = ? AND pos = ? ORDER BY rank',
       );
 
   /// Maximum number of cached queries.
@@ -70,7 +75,7 @@ final class FormsLemmatizer implements Lemmatizer {
   final PreparedStatement _byPos;
 
   // Insertion order of a LinkedHashMap is the recency order.
-  final LinkedHashMap<(String, String?), String> _cache = LinkedHashMap();
+  final LinkedHashMap<(String, String?), List<String>> _cache = LinkedHashMap();
   var _closed = false;
 
   /// Number of queries currently cached.
@@ -82,47 +87,64 @@ final class FormsLemmatizer implements Lemmatizer {
 
   @override
   String lemma(String word, {String? pos}) {
+    final found = lemmas(word, pos: pos);
+    return found.isEmpty ? normalizeKey(word) : found.first;
+  }
+
+  @override
+  List<String> lemmas(String word, {String? pos}) {
     if (_closed) throw StateError('FormsLemmatizer is closed');
     final key = normalizeKey(word);
-    if (key.isEmpty) return key;
+    if (key.isEmpty) return const [];
     final cacheKey = (key, pos);
     final hit = _cache.remove(cacheKey);
     if (hit != null) {
       _cache[cacheKey] = hit;
       return hit;
     }
-    final result = _resolve(key, pos) ?? key;
+    final result = List<String>.unmodifiable(_resolve(key, pos));
     _cache[cacheKey] = result;
     if (_cache.length > cacheSize) _cache.remove(_cache.keys.first);
     return result;
   }
 
-  String? _resolve(String key, String? pos) {
+  List<String> _resolve(String key, String? pos) {
     final direct = _query(key, pos);
-    if (direct != null) return direct;
+    if (direct.isNotEmpty) return direct;
 
     final irregular = _irregularStems[key];
-    if (irregular != null) return _query(irregular, pos) ?? irregular;
+    if (irregular != null) {
+      final found = _query(irregular, pos);
+      return found.isEmpty ? [irregular] : found;
+    }
 
     for (final clitic in _clitics) {
       if (key.length > clitic.length && key.endsWith(clitic)) {
         final stem = key.substring(0, key.length - clitic.length);
         final found = _query(stem, pos);
-        if (found != null) return found;
+        if (found.isNotEmpty) return found;
       }
     }
 
     final dash = key.lastIndexOf('-');
     if (dash > 0 && dash < key.length - 1) {
-      final last = _query(key.substring(dash + 1), pos);
-      if (last != null) return '${key.substring(0, dash + 1)}$last';
+      final prefix = key.substring(0, dash + 1);
+      return [
+        for (final last in _query(key.substring(dash + 1), pos)) '$prefix$last',
+      ];
     }
-    return null;
+    return const [];
   }
 
-  String? _query(String form, String? pos) {
+  /// Distinct lemmas of [form] by rank.
+  List<String> _query(String form, String? pos) {
     final rows = pos == null ? _any.select([form]) : _byPos.select([form, pos]);
-    return rows.isEmpty ? null : rows.first.columnAt(0) as String;
+    final result = <String>[];
+    for (final row in rows) {
+      final lemma = row.columnAt(0) as String;
+      if (!result.contains(lemma)) result.add(lemma);
+    }
+    return result;
   }
 
   /// Releases the database. The lemmatizer cannot be used afterwards.

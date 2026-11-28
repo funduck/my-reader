@@ -5,6 +5,12 @@ import '../domain/lookup/lookup_result.dart';
 import '../domain/lookup/provider_info.dart';
 import 'cancel_token.dart';
 
+/// Returns the base forms (lemmas) of a word form, best first; may be empty.
+///
+/// Dictionary providers take it as a hook: they try the form from the text
+/// first, then these lemmas in order (B-036).
+typedef LemmaCandidates = List<String> Function(String text);
+
 /// Base of the failures [LookupProvider.lookup] reports.
 ///
 /// Providers signal failure by throwing a subtype; they never return an empty

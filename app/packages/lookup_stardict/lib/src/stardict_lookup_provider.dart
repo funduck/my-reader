@@ -19,12 +19,20 @@ typedef _Opened = ({StarDictIndex index, StarDictDict dict});
 /// each; the text is the raw article: plain text, or HTML for `h` articles.
 /// A dictionary folder that is missing or unreadable gives
 /// [ProviderUnavailable].
+///
+/// The query text is tried first; if the index has nothing for it, the
+/// [lemmas] hook gives base forms to try in order (B-036). An answer found
+/// under a lemma carries it as [LookupResult.headword].
 class StarDictLookupProvider implements LookupProvider {
-  /// Creates a provider for [dictionary].
-  new(this.dictionary);
+  /// Creates a provider for [dictionary], with an optional [lemmas] hook.
+  new(this.dictionary, {this.lemmas});
 
   /// The dictionary this provider reads.
   final StarDictDictionary dictionary;
+
+  /// Optional lemma source for the query text; without it only the text
+  /// itself is tried.
+  final LemmaCandidates? lemmas;
 
   Future<_Opened>? _opened;
 
@@ -51,7 +59,32 @@ class StarDictLookupProvider implements LookupProvider {
     }
     final opened = await _open();
     cancel?.throwIfCancelled();
-    final word = query.text.trim().replaceAll(RegExp(r'\s+'), ' ');
+    final word = _normalize(query.text);
+    final keys = [word];
+    for (final lemma in lemmas?.call(query.text) ?? const <String>[]) {
+      final key = _normalize(lemma);
+      if (key.isNotEmpty &&
+          !keys.any((k) => k.toLowerCase() == key.toLowerCase())) {
+        keys.add(key);
+      }
+    }
+    for (final (i, key) in keys.indexed) {
+      final senses = _read(opened, key);
+      if (senses.isNotEmpty) {
+        return LookupResult(
+          provider: id,
+          senses: senses,
+          headword: i == 0 ? null : key,
+        );
+      }
+    }
+    throw LookupNotFound('No entry for "${query.text}"');
+  }
+
+  static String _normalize(String text) =>
+      text.trim().replaceAll(RegExp(r'\s+'), ' ');
+
+  List<Sense> _read(_Opened opened, String word) {
     final senses = <Sense>[];
     try {
       for (final entry in opened.index.lookup(word)) {
@@ -63,8 +96,7 @@ class StarDictLookupProvider implements LookupProvider {
     } on FileSystemException catch (e) {
       throw ProviderUnavailable('"${dictionary.name}" is unreadable: $e');
     }
-    if (senses.isEmpty) throw LookupNotFound('No entry for "${query.text}"');
-    return LookupResult(provider: id, senses: senses);
+    return senses;
   }
 
   /// Releases the files; the next lookup reopens them.

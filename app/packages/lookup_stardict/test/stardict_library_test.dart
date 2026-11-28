@@ -209,6 +209,48 @@ void main() {
       expect(result.senses.single.text, '<b>go</b> &amp; run');
     });
 
+    test('the form first, then the lemmas in order', () async {
+      final base = buildStarDict(const [
+        FixtureEntry('go', 'идти'),
+        FixtureEntry('leave', 'оставлять'),
+        FixtureEntry('left', 'левый'),
+      ]).writeTo(source, 'l');
+      List<String> lemmas(String t) => switch (t.toLowerCase()) {
+        'went' => ['nonexistentlemma', 'go'],
+        'left' => ['leave', 'left'],
+        _ => [],
+      };
+      final provider = library.providerFor(
+        await library.import(files(base)),
+        lemmas: lemmas,
+      );
+      addTearDown(provider.close);
+
+      final went = await provider.lookup(_q('Went'));
+      expect(went.senses.single.text, 'идти');
+      expect(went.headword, 'go');
+
+      final left = await provider.lookup(_q('left'));
+      expect(left.senses.single.text, 'левый');
+      expect(left.headword, isNull);
+
+      await expectLater(
+        provider.lookup(_q('zzzxqv')),
+        throwsA(isA<LookupNotFound>()),
+      );
+    });
+
+    test('without the hook only the form is tried', () async {
+      final provider = library.providerFor(await importPlain());
+      addTearDown(provider.close);
+      final result = await provider.lookup(_q('apple'));
+      expect(result.headword, isNull);
+      await expectLater(
+        provider.lookup(_q('apples')),
+        throwsA(isA<LookupNotFound>()),
+      );
+    });
+
     test('an entry with an empty article is not found', () async {
       final provider = library.providerFor(await importPlain());
       addTearDown(provider.close);

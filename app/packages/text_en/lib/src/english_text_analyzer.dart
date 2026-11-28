@@ -276,4 +276,9 @@ final class EnglishTextAnalyzer implements TextAnalyzer {
     if (source != null) return source.lemma(word);
     return word.toLowerCase().replaceAll('’', "'").replaceAll('ʼ', "'");
   }
+
+  /// Returns every known lemma of [word], best first (see
+  /// [Lemmatizer.lemmas]); empty without a [lemmatizer] or when none is
+  /// known.
+  List<String> lemmas(String word) => lemmatizer?.lemmas(word) ?? const [];
 }

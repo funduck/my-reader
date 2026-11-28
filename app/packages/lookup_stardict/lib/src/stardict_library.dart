@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:core/domain_lookup.dart';
+import 'package:core/ports.dart' show LemmaCandidates;
 
 import 'format/stardict_dict.dart';
 import 'format/stardict_idx.dart';
@@ -120,10 +121,12 @@ class StarDictLibrary {
     return true;
   }
 
-  /// Builds a provider for [dictionary]. The caller owns it and calls
-  /// `close`.
-  StarDictLookupProvider providerFor(StarDictDictionary dictionary) =>
-      StarDictLookupProvider(dictionary);
+  /// Builds a provider for [dictionary], with an optional [lemmas] hook (see
+  /// [StarDictLookupProvider]). The caller owns it and calls `close`.
+  StarDictLookupProvider providerFor(
+    StarDictDictionary dictionary, {
+    LemmaCandidates? lemmas,
+  }) => StarDictLookupProvider(dictionary, lemmas: lemmas);
 
   StarDictDictionary? _read(String dir) {
     final file = File('$dir/$_meta');

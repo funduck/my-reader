@@ -22,6 +22,7 @@ void main() {
     tmp = Directory.systemTemp.createTempSync('stardict_wiring');
     sourceFiles = buildStarDict(const [
       FixtureEntry('sand', 'песок'),
+      FixtureEntry('go', 'идти'),
     ], bookName: 'Mini RU').writeTo('${tmp.path}/src', 'mini');
     dictionaries = await StarDictDictionaries.open(
       StarDictLibrary(directory: '${tmp.path}/dictionaries'),
@@ -80,6 +81,24 @@ void main() {
     expect(providerIds(), ['wiktionary.en-en']);
     expect(Directory('${tmp.path}/dictionaries/mini-ru').existsSync(), isFalse);
     expect(await library.list(), isEmpty);
+  });
+
+  test('a dictionary finds the base form from en-forms (B-036)', () async {
+    Directory('${tmp.path}/packs').createSync();
+    File('../../service/fixtures/packs/en-forms-20260101.1.sqlite')
+        .copySync('${tmp.path}/packs/en-forms.sqlite');
+    final library = container.read(dictionaryLibraryProvider);
+    container.listen(lookupProvidersProvider, (_, _) {});
+    final imported = await library.import(files(), LookupMode.enRu);
+
+    final provider = container
+        .read(lookupProvidersProvider)
+        .firstWhere((p) => p.id == imported.providerId);
+    final result = await provider.lookup(
+      const LookupQuery(text: 'went', mode: LookupMode.enRu),
+    );
+    expect(result.senses.single.text, 'идти');
+    expect(result.headword, 'go');
   });
 
   test('a bad import changes nothing', () async {

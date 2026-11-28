@@ -88,15 +88,39 @@ void main() {
       );
     });
 
-    test('tries the lemma first, then the surface form', () async {
-      final provider = _provider(lemmas: (t) => t == 'went' ? ['go'] : []);
+    test('tries the surface form first, then the lemmas', () async {
+      final provider = _provider(
+        lemmas: (t) => switch (t) {
+          'went' => ['go'],
+          'left' => ['leave', 'left'],
+          'better' => ['nonexistentlemma', 'good', 'well'],
+          _ => [],
+        },
+      );
       final viaLemma = await provider.lookup(_q('went'));
       expect(viaLemma.senses.first.partOfSpeech, 'verb');
+      expect(viaLemma.headword, 'go');
+
+      // `left` has its own entry: it wins over the lemma `leave`.
+      final own = await provider.lookup(_q('Left'));
+      expect(own.headword, isNull);
+      final leave = await provider.lookup(_q('leave'));
+      expect(own.senses, isNot(leave.senses));
+
+      // A lemma without an entry is skipped; the next one answers.
+      expect((await provider.lookup(_q('better'))).headword, 'good');
+
       final direct = await provider.lookup(_q('serendipity'));
       expect(direct.senses, isNotEmpty);
+      expect(direct.headword, isNull);
+    });
 
-      final fallback = _provider(lemmas: (t) => ['nonexistentlemma']);
-      expect((await fallback.lookup(_q('cat'))).senses, isNotEmpty);
+    test('nothing under the form or the lemmas is not found', () async {
+      final provider = _provider(lemmas: (t) => ['nonexistentlemma']);
+      await expectLater(
+        provider.lookup(_q('zzzxqv')),
+        throwsA(isA<LookupNotFound>()),
+      );
     });
 
     test('enRu is unavailable, not "not found"', () async {

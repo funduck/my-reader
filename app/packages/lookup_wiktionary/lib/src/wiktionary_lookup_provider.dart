@@ -6,16 +6,14 @@ import 'package:sqlite3/sqlite3.dart';
 
 import 'normalize_key.dart';
 
-/// Returns lemma candidates for a surface form, best first; may be empty.
-typedef LemmaCandidates = List<String> Function(String text);
-
 /// Offline English definitions from the `en-en` pack (Wiktionary, CC BY-SA).
 ///
 /// Serves [LookupMode.enEn] only. The pack file is found through the
 /// [PackStore]; it is opened read-only on the first lookup and kept open until
 /// [close]. The provider does not lemmatize: [lemmas] is an optional hook, and
-/// without it the query text is tried as is. Lemma candidates are tried first,
-/// then the normalized query text.
+/// without it the query text is tried as is. The normalized query text is
+/// tried first, then the lemma candidates in order (B-036); an answer found
+/// under a lemma carries it as [LookupResult.headword].
 class WiktionaryLookupProvider implements LookupProvider {
   /// Creates a provider reading the pack named by `packId` from `packStore`.
   new({required this._packStore, this.lemmas, this._packId = defaultPackId});
@@ -69,8 +67,9 @@ ORDER BY e.rank, s.idx, x.idx''';
       throw ProviderUnavailable('Pack "$_packId" is not installed');
     }
     final statement = _statementFor(path);
+    final own = normalizeKey(query.text);
     for (final key in _candidates(query.text)) {
-      final result = _read(statement, key);
+      final result = _read(statement, key, headword: key == own ? null : key);
       if (result != null) return result;
     }
     throw LookupNotFound('No entry for "${query.text}"');
@@ -86,13 +85,12 @@ ORDER BY e.rank, s.idx, x.idx''';
   }
 
   List<String> _candidates(String text) {
-    final keys = <String>[];
+    final own = normalizeKey(text);
+    final keys = <String>[if (own.isNotEmpty) own];
     for (final lemma in lemmas?.call(text) ?? const <String>[]) {
       final key = normalizeKey(lemma);
       if (key.isNotEmpty && !keys.contains(key)) keys.add(key);
     }
-    final own = normalizeKey(text);
-    if (own.isNotEmpty && !keys.contains(own)) keys.add(own);
     return keys;
   }
 
@@ -111,7 +109,11 @@ ORDER BY e.rank, s.idx, x.idx''';
     }
   }
 
-  LookupResult? _read(PreparedStatement statement, String key) {
+  LookupResult? _read(
+    PreparedStatement statement,
+    String key, {
+    String? headword,
+  }) {
     final ResultSet rows;
     try {
       rows = statement.select([key]);
@@ -147,6 +149,11 @@ ORDER BY e.rank, s.idx, x.idx''';
       if (example != null) examples.add(example);
     }
     flush();
-    return LookupResult(provider: id, senses: senses, transcription: ipa);
+    return LookupResult(
+      provider: id,
+      senses: senses,
+      transcription: ipa,
+      headword: headword,
+    );
   }
 }

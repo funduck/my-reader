@@ -145,23 +145,28 @@ CheatSheetGenerator _buildCheatSheetGenerator(Ref ref) =>
 /// Dictionary providers: `en-en` Wiktionary over the installed packs, then
 /// the user's StarDict dictionaries.
 ///
-/// The lemma hook uses the analyzer of the app, so inflected forms find their
-/// headword. The list is rebuilt when [dictionaries] reports an import or a
-/// removal; the old providers are closed then.
+/// The lemma hook uses the analyzer of the app: each dictionary tries the
+/// tapped form, then its base forms (B-036). The list is rebuilt when
+/// [dictionaries] reports an import or a removal; the old providers are
+/// closed then.
 List<LookupProvider> _buildLookupProviders(
   Ref ref,
   StarDictDictionaries? dictionaries,
 ) {
   final analyzer = ref.watch(textAnalyzerProvider);
+  // Every base form, best first (B-036); an analyzer of a test gives one.
+  List<String> lemmas(String text) => analyzer is EnglishTextAnalyzer
+      ? analyzer.lemmas(text)
+      : [analyzer.lemma(text)];
   final provider = WiktionaryLookupProvider(
     packStore: ref.watch(packStoreProvider),
-    lemmas: (text) => [analyzer.lemma(text)],
+    lemmas: lemmas,
   );
   ref.onDispose(provider.close);
   if (dictionaries == null) return [provider];
   void changed() => ref.invalidateSelf();
   dictionaries.revision.addListener(changed);
-  final imported = dictionaries.createProviders();
+  final imported = dictionaries.createProviders(lemmas: lemmas);
   ref.onDispose(() {
     dictionaries.revision.removeListener(changed);
     for (final p in imported) {
@@ -191,10 +196,12 @@ class StarDictDictionaries implements DictionaryLibrary {
   /// Grows by one after every import and removal.
   final ValueNotifier<int> revision = ValueNotifier<int>(0);
 
-  /// Builds a provider for every dictionary; the caller closes them.
-  List<StarDictLookupProvider> createProviders() {
+  /// Builds a provider for every dictionary, with the [lemmas] hook; the
+  /// caller closes them.
+  List<StarDictLookupProvider> createProviders({LemmaCandidates? lemmas}) {
     final providers = {
-      for (final d in _dictionaries) d.id: _library.providerFor(d),
+      for (final d in _dictionaries)
+        d.id: _library.providerFor(d, lemmas: lemmas),
     };
     _live = providers;
     return providers.values.toList();
@@ -303,19 +310,24 @@ class PackFormsLemmatizer implements Lemmatizer {
   Lemmatizer? _inner;
 
   @override
-  String lemma(String word, {String? pos}) {
-    var inner = _inner;
-    if (inner == null) {
-      final path = _installedPackPath(directory, 'en-forms');
-      if (path != null) {
-        try {
-          inner = _inner = FormsLemmatizer.open(path);
-        } on Object catch (e, s) {
-          _packLog.warning('Opening en-forms failed', e, s);
-        }
-      }
+  String lemma(String word, {String? pos}) =>
+      _open()?.lemma(word, pos: pos) ?? normalizeKey(word);
+
+  @override
+  List<String> lemmas(String word, {String? pos}) =>
+      _open()?.lemmas(word, pos: pos) ?? const [];
+
+  Lemmatizer? _open() {
+    final inner = _inner;
+    if (inner != null) return inner;
+    final path = _installedPackPath(directory, 'en-forms');
+    if (path == null) return null;
+    try {
+      return _inner = FormsLemmatizer.open(path);
+    } on Object catch (e, s) {
+      _packLog.warning('Opening en-forms failed', e, s);
+      return null;
     }
-    return inner?.lemma(word, pos: pos) ?? normalizeKey(word);
   }
 }
 

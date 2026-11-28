@@ -467,9 +467,20 @@ class _Answer extends ConsumerWidget {
       if (p.id == result.provider) providerName = p.info.name;
     }
     final transcription = result.transcription;
+    final headword = result.headword;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        // The entry is for a base form of the tapped word (B-036): `→ go`
+        // under `went`.
+        if (headword != null) ...[
+          Text(
+            '→ $headword',
+            key: const Key('lookup-headword'),
+            style: theme.textTheme.titleMedium,
+          ),
+          const SizedBox(height: 4),
+        ],
         if (transcription != null) ...[
           Text(transcription, style: theme.textTheme.titleMedium),
           const SizedBox(height: 8),
