@@ -5,11 +5,13 @@ import 'package:core/domain_lookup.dart';
 import 'package:core/ports.dart';
 import 'package:features_common/features_common.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:logging/logging.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'known_toggle.dart';
 import 'lookup_providers.dart';
+import 'lookup_view.dart';
+import 'phrase_view.dart';
+import 'sheet_parts.dart';
 import 'simple_html.dart';
 
 /// How long a result must stay on screen before the lookup is written to the
@@ -95,139 +97,46 @@ class _LookupSheetState extends ConsumerState<LookupSheet> {
   Widget build(BuildContext context) {
     final source = widget.query;
     if (!isSingleWord(source.text)) {
-      return _PhraseView(
+      return PhraseView(
         query: source,
         onOpenSettings: widget.onOpenSettings,
         scrollController: widget.scrollController,
       );
     }
-    final original = source.mode;
-    final other = _otherMode(original);
-    final inOriginal = _mode == original;
-    final query = LookupQuery(
-      text: source.text,
-      mode: _mode,
-      sentence: source.sentence,
-      locator: source.locator,
-    );
-    final onOpenSettings = widget.onOpenSettings;
     final all = ref.watch(lookupProvidersProvider);
-    final candidates = [
-      for (final p in all)
-        if (p.supports(_mode)) p,
-    ];
-    // A pick that does not serve the mode (after a switch) falls back to auto.
-    final provider = candidates.any((p) => p.id == _provider)
-        ? _provider
-        : null;
-
-    // The chain of the opening mode stays watched, so switching back and
-    // forth never repeats it.
-    final base = ref.watch(
-      lookupOutcomeProvider((query: source, provider: null)),
+    final view = planLookupView(
+      source: source,
+      mode: _mode,
+      providers: all,
+      picked: _provider,
     );
-    final otherQuery = LookupQuery(
-      text: source.text,
-      mode: other,
-      sentence: source.sentence,
-      locator: source.locator,
-    );
-    final hasOther = all.any((p) => p.supports(other));
-    final probe = hasOther
-        ? ref.watch(otherModeProbeProvider(otherQuery))
-        : null;
-
-    final AsyncValue<LookupOutcome> outcome;
-    if (provider != null) {
-      outcome = ref.watch(
-        lookupOutcomeProvider((query: query, provider: provider)),
-      );
-    } else if (inOriginal) {
-      outcome = base;
-    } else {
-      outcome = switch (probe) {
-        AsyncData<LookupOutcome?>(value: final ready?) => AsyncData(ready),
-        AsyncLoading<LookupOutcome?>() => const AsyncLoading(),
-        // Nothing offline to ask, or the probe was inconclusive: ask for real.
-        _ => ref.watch(
-          lookupOutcomeProvider((query: otherQuery, provider: null)),
-        ),
-      };
-    }
-    final nothingInOther = switch (probe) {
-      AsyncData<LookupOutcome?>(value: LookupUnanswered(isNotFound: true)) =>
-        true,
-      _ => false,
-    };
-    final level = (outcome.value ?? base.value)?.wordLevel;
-    return _SheetFrame(
+    final (:base, :probe, :outcome) = _watchOutcomes(view);
+    return SheetFrame(
       controller: widget.scrollController,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  query.text,
-                  style: Theme.of(context).textTheme.headlineSmall,
-                ),
-              ),
-              if (level != null) LevelBadge(level: level),
-              if (hasOther) ...[
-                const SizedBox(width: 8),
-                _ModeToggle(
-                  mode: _mode,
-                  // Going back is always possible; going on is not when
-                  // the other mode is known to have nothing.
-                  onPressed: inOriginal && nothingInOther
-                      ? null
-                      : () => setState(
-                          () => _mode = inOriginal ? other : original,
-                        ),
-                ),
-              ],
-              // «Знаю» is always the rightmost.
-              const SizedBox(width: 8),
-              KnownToggle(text: source.text),
-            ],
+          _WordHeader(
+            view: view,
+            level: (outcome.value ?? base.value)?.wordLevel,
+            onSwitchMode: canSwitchMode(view, probe)
+                ? () => setState(
+                    () => _mode = view.inOriginal ? view.other : view.original,
+                  )
+                : null,
           ),
           const SizedBox(height: 4),
-          switch (outcome) {
-            AsyncLoading() => const _Skeleton(),
-            AsyncError() => _Message(
-              text: 'Something went wrong.',
-              action: TextButton(
-                onPressed: () => ref.invalidate(lookupOutcomeProvider),
-                child: const Text('Retry'),
-              ),
-            ),
-            AsyncData(:final value) => _RecordAfterView(
-              key: ValueKey(value.event.id),
-              record: () => ref.read(lookupSelectionProvider).record(value),
-              child: switch (value) {
-                LookupAnswered() => _Answer(outcome: value),
-                LookupUnanswered(isNotFound: true) => _Message(
-                  text: 'Nothing found for "${query.text}".',
-                ),
-                LookupUnanswered() => _Message(
-                  text:
-                      'No dictionary available. '
-                      'Install a dictionary pack in settings.',
-                  action: FilledButton(
-                    onPressed: onOpenSettings,
-                    child: const Text('Open settings'),
-                  ),
-                ),
-              },
-            ),
-          },
-          if (candidates.length > 1) ...[
+          _OutcomeBody(
+            text: view.query.text,
+            outcome: outcome,
+            onOpenSettings: widget.onOpenSettings,
+          ),
+          if (view.candidates.length > 1) ...[
             const SizedBox(height: 8),
             _ProviderPicker(
-              providers: candidates,
-              selected: provider,
+              providers: view.candidates,
+              selected: view.provider,
               onChanged: (id) => setState(() => _provider = id),
             ),
           ],
@@ -235,38 +144,113 @@ class _LookupSheetState extends ConsumerState<LookupSheet> {
       ),
     );
   }
+
+  /// Watches the lookups [view] needs and picks the one to show.
+  ({
+    AsyncValue<LookupOutcome> base,
+    AsyncValue<LookupOutcome?>? probe,
+    AsyncValue<LookupOutcome> outcome,
+  })
+  _watchOutcomes(LookupView view) {
+    // The chain of the opening mode stays watched, so switching back and
+    // forth never repeats it.
+    final base = ref.watch(
+      lookupOutcomeProvider((query: view.source, provider: null)),
+    );
+    final probe = view.hasOther
+        ? ref.watch(otherModeProbeProvider(view.otherQuery))
+        : null;
+    final outcome = chooseOutcome(
+      view,
+      base: base,
+      probe: probe,
+      watch: (request) => ref.watch(lookupOutcomeProvider(request)),
+    );
+    return (base: base, probe: probe, outcome: outcome);
+  }
 }
 
-/// Safe area, height limit and scrolling shared by both kinds of sheet.
-class _SheetFrame extends StatelessWidget {
-  const new({required this.controller, required this.child});
+/// The first row: the word, its level, the mode toggle and «Знаю».
+class _WordHeader extends StatelessWidget {
+  const new({
+    required this.view,
+    required this.level,
+    required this.onSwitchMode,
+  });
 
-  /// Controller of the enclosing draggable sheet, or `null`.
-  final ScrollController? controller;
-  final Widget child;
+  final LookupView view;
+  final WordLevel? level;
+
+  /// `null` makes the mode toggle inactive.
+  final VoidCallback? onSwitchMode;
 
   @override
   Widget build(BuildContext context) {
-    final scroll = SingleChildScrollView(
-      controller: controller,
-      padding: const EdgeInsetsDirectional.fromSTEB(24, 0, 24, 24),
-      child: child,
-    );
-    // In a draggable sheet its size is the sheet's, not the content's.
-    if (controller != null) return SafeArea(top: false, child: scroll);
-    return SafeArea(
-      child: ConstrainedBox(
-        constraints: BoxConstraints(
-          maxHeight: MediaQuery.sizeOf(context).height * 0.7,
+    final level = this.level;
+    return Row(
+      children: [
+        Expanded(
+          child: Text(
+            view.query.text,
+            style: Theme.of(context).textTheme.headlineSmall,
+          ),
         ),
-        child: scroll,
-      ),
+        if (level != null) LevelBadge(level: level),
+        if (view.hasOther) ...[
+          const SizedBox(width: 8),
+          _ModeToggle(mode: view.query.mode, onPressed: onSwitchMode),
+        ],
+        // «Знаю» is always the rightmost.
+        const SizedBox(width: 8),
+        KnownToggle(text: view.source.text),
+      ],
     );
   }
 }
 
-LookupMode _otherMode(LookupMode mode) =>
-    mode == LookupMode.enRu ? LookupMode.enEn : LookupMode.enRu;
+/// The result under the header: skeleton, error, answer or message.
+class _OutcomeBody extends ConsumerWidget {
+  const new({
+    required this.text,
+    required this.outcome,
+    required this.onOpenSettings,
+  });
+
+  final String text;
+  final AsyncValue<LookupOutcome> outcome;
+  final VoidCallback? onOpenSettings;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => switch (outcome) {
+    AsyncLoading() => const Skeleton(),
+    AsyncError() => Message(
+      text: 'Something went wrong.',
+      action: TextButton(
+        onPressed: () => ref.invalidate(lookupOutcomeProvider),
+        child: const Text('Retry'),
+      ),
+    ),
+    AsyncData(:final value) => RecordAfterView(
+      key: ValueKey(value.event.id),
+      record: () => ref.read(lookupSelectionProvider).record(value),
+      child: switch (value) {
+        LookupAnswered() => _Answer(outcome: value),
+        LookupUnanswered(isNotFound: true) => Message(
+          text: 'Nothing found for "$text".',
+        ),
+        LookupUnanswered() => Message(
+          text:
+              'No dictionary available. '
+              'Install a dictionary pack in settings.',
+          action: FilledButton(
+            onPressed: onOpenSettings,
+            child: const Text('Open settings'),
+          ),
+        ),
+      },
+    ),
+  };
+}
 
 /// Compact button with the current mode (`RU` / `EN`); a press switches to the
 /// other one. `onPressed: null` makes it inactive.
@@ -299,75 +283,6 @@ class _ModeToggle extends StatelessWidget {
       ),
     );
   }
-}
-
-/// Calls `record` after the result has been shown for
-/// [minLookupViewDuration].
-///
-/// Built only for a finished result, so the timer never runs during loading.
-/// Keyed by the event id: a new result (another provider or mode) gets a new
-/// timer, and leaving the tree cancels it. Used by words and phrases alike.
-class _RecordAfterView extends StatefulWidget {
-  const new({required this.record, required this.child, super.key});
-
-  final Future<void> Function() record;
-  final Widget child;
-
-  @override
-  State<_RecordAfterView> createState() => _RecordAfterViewState();
-}
-
-class _RecordAfterViewState extends State<_RecordAfterView> {
-  static final Logger _log = Logger('LookupSheet');
-
-  Timer? _timer;
-  Animation<double>? _routeAnimation;
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    // Closing the sheet starts an exit animation during which the content is
-    // still mounted; the result is no longer "on screen" from its start.
-    final animation = ModalRoute.of(context)?.animation;
-    if (animation != _routeAnimation) {
-      _routeAnimation?.removeStatusListener(_onRouteStatus);
-      animation?.addStatusListener(_onRouteStatus);
-      _routeAnimation = animation;
-    }
-  }
-
-  void _onRouteStatus(AnimationStatus status) {
-    if (status == AnimationStatus.reverse ||
-        status == AnimationStatus.dismissed) {
-      _timer?.cancel();
-    }
-  }
-
-  @override
-  void initState() {
-    super.initState();
-    final record = widget.record;
-    _timer = Timer(minLookupViewDuration, () {
-      unawaited(
-        record().then<void>(
-          (_) {},
-          onError: (Object error, StackTrace stack) {
-            _log.warning('Recording the lookup failed', error, stack);
-          },
-        ),
-      );
-    });
-  }
-
-  @override
-  void dispose() {
-    _routeAnimation?.removeStatusListener(_onRouteStatus);
-    _timer?.cancel();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) => widget.child;
 }
 
 class _ProviderPicker extends StatelessWidget {
@@ -408,50 +323,6 @@ class _ProviderPicker extends StatelessWidget {
   }
 }
 
-class _Skeleton extends StatelessWidget {
-  const new();
-
-  @override
-  Widget build(BuildContext context) {
-    final color = Theme.of(context).colorScheme.surfaceContainerHighest;
-    Widget bar(double width) => Container(
-      width: width,
-      height: 14,
-      margin: const EdgeInsets.only(bottom: 10),
-      decoration: BoxDecoration(
-        color: color,
-        borderRadius: BorderRadius.circular(4),
-      ),
-    );
-    return Semantics(
-      label: 'Loading',
-      child: Column(
-        key: const Key('lookup-skeleton'),
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [bar(120), bar(260), bar(220), bar(180)],
-      ),
-    );
-  }
-}
-
-class _Message extends StatelessWidget {
-  const new({required this.text, this.action});
-
-  final String text;
-  final Widget? action;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(text),
-        if (action != null) ...[const SizedBox(height: 12), action!],
-      ],
-    );
-  }
-}
-
 class _Answer extends ConsumerWidget {
   const new({required this.outcome});
 
@@ -486,159 +357,49 @@ class _Answer extends ConsumerWidget {
           const SizedBox(height: 8),
         ],
         for (final (i, sense) in result.senses.indexed)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 12),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (sense.partOfSpeech != null)
-                  Text(
-                    sense.partOfSpeech!,
-                    style: theme.textTheme.labelMedium?.copyWith(
-                      fontStyle: FontStyle.italic,
-                    ),
-                  ),
-                if (looksLikeHtml(sense.text))
-                  SimpleHtml(sense.text, prefix: '${i + 1}. ')
-                else
-                  Text('${i + 1}. ${sense.text}'),
-                for (final example in sense.examples)
-                  Text(
-                    example,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      fontStyle: FontStyle.italic,
-                    ),
-                  ),
-              ],
-            ),
-          ),
+          _SenseView(number: i + 1, sense: sense),
         Text(providerName, style: theme.textTheme.labelSmall),
       ],
     );
   }
 }
 
-/// Sheet of a phrase (more than one word): translation from the phrase
-/// provider only, no mode toggle, no level, no dictionary choice (T-094).
-class _PhraseView extends ConsumerWidget {
-  const new({
-    required this.query,
-    required this.onOpenSettings,
-    required this.scrollController,
-  });
+/// One numbered sense of an answer: part of speech, text, examples.
+class _SenseView extends StatelessWidget {
+  const new({required this.number, required this.sense});
 
-  final LookupQuery query;
-  final VoidCallback? onOpenSettings;
-  final ScrollController? scrollController;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final outcome = ref.watch(phraseOutcomeProvider(query));
-    void retry() => ref.invalidate(phraseOutcomeProvider(query));
-    return _SheetFrame(
-      controller: scrollController,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            query.text.trim(),
-            maxLines: 3,
-            overflow: TextOverflow.ellipsis,
-            style: Theme.of(context).textTheme.headlineSmall,
-          ),
-          const SizedBox(height: 4),
-          switch (outcome) {
-            AsyncLoading() => const _Skeleton(),
-            AsyncError() => _Message(
-              text: 'Something went wrong.',
-              action: TextButton(onPressed: retry, child: const Text('Retry')),
-            ),
-            AsyncData(:final value) => switch (value) {
-              PhraseTranslated() => _RecordAfterView(
-                key: ValueKey(value.id),
-                record: () async {
-                  await ref.read(translatePhraseProvider).record(value);
-                },
-                child: _PhraseAnswer(outcome: value),
-              ),
-              PhraseFailed(:final kind) => _PhraseFailure(
-                kind: kind,
-                onRetry: retry,
-                onOpenSettings: onOpenSettings,
-              ),
-            },
-          },
-        ],
-      ),
-    );
-  }
-}
-
-class _PhraseAnswer extends ConsumerWidget {
-  const new({required this.outcome});
-
-  final PhraseTranslated outcome;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final theme = Theme.of(context);
-    final name = ref.watch(phraseProviderProvider).info.name;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(outcome.translation, style: theme.textTheme.titleMedium),
-        const SizedBox(height: 12),
-        Text(name, style: theme.textTheme.labelSmall),
-      ],
-    );
-  }
-}
-
-class _PhraseFailure extends StatelessWidget {
-  const new({
-    required this.kind,
-    required this.onRetry,
-    required this.onOpenSettings,
-  });
-
-  final PhraseFailureKind kind;
-  final VoidCallback onRetry;
-  final VoidCallback? onOpenSettings;
+  final int number;
+  final Sense sense;
 
   @override
   Widget build(BuildContext context) {
-    final text = switch (kind) {
-      PhraseFailureKind.noKey => 'Phrase translation needs a DeepL API key',
-      PhraseFailureKind.network =>
-        'No connection. Check the network and try again.',
-      PhraseFailureKind.timeout => 'DeepL did not answer in time.',
-      PhraseFailureKind.badKey =>
-        'DeepL rejected the API key. Check it in settings.',
-      PhraseFailureKind.quota => 'The DeepL quota of this key is used up.',
-      PhraseFailureKind.rateLimit =>
-        'Too many requests to DeepL. Wait a moment and try again.',
-      PhraseFailureKind.serverError => 'DeepL has a problem. Try again later.',
-      PhraseFailureKind.other => 'The translation failed.',
-      PhraseFailureKind.notFound => 'No translation for this phrase.',
-      PhraseFailureKind.tooLong => 'Select one sentence at most',
-    };
-    final settings = FilledButton(
-      onPressed: onOpenSettings,
-      child: const Text('Open settings'),
-    );
-    final retry = TextButton(onPressed: onRetry, child: const Text('Retry'));
-    return _Message(
-      text: text,
-      action: switch (kind) {
-        PhraseFailureKind.noKey => settings,
-        PhraseFailureKind.badKey => Wrap(
-          spacing: 8,
-          children: [settings, retry],
-        ),
-        PhraseFailureKind.notFound || PhraseFailureKind.tooLong => null,
-        _ => retry,
-      },
+    final theme = Theme.of(context);
+    final partOfSpeech = sense.partOfSpeech;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (partOfSpeech != null)
+            Text(
+              partOfSpeech,
+              style: theme.textTheme.labelMedium?.copyWith(
+                fontStyle: FontStyle.italic,
+              ),
+            ),
+          if (looksLikeHtml(sense.text))
+            SimpleHtml(sense.text, prefix: '$number. ')
+          else
+            Text('$number. ${sense.text}'),
+          for (final example in sense.examples)
+            Text(
+              example,
+              style: theme.textTheme.bodySmall?.copyWith(
+                fontStyle: FontStyle.italic,
+              ),
+            ),
+        ],
+      ),
     );
   }
 }
