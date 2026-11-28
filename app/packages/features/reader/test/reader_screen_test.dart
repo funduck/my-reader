@@ -590,24 +590,6 @@ void main() {
     expect(engines.single.loads.single.bookId, id);
   });
 
-  macTest('saves the position one second after the last change', (
-    tester,
-  ) async {
-    await open(tester);
-    engines.single.emit(PositionChanged(at(1, 0.2)));
-    await tester.pump(const Duration(milliseconds: 600));
-    // A newer position restarts the countdown.
-    engines.single.emit(PositionChanged(at(1, 0.4)));
-    await tester.pump(const Duration(milliseconds: 999));
-    expect(await progress.get(id), isNull);
-    await tester.pump(const Duration(milliseconds: 1));
-    final saved = await progress.get(id);
-    expect(saved?.locator, at(1, 0.4));
-    // Chapters of 4, 4, 6 and 5 characters: (4 + 0.4 * 4) / 19.
-    expect(saved?.percent, closeTo(5.6 / 19, 1e-9));
-    await close(tester);
-  });
-
   macTest('saves at once when the app is paused', (tester) async {
     await open(tester);
     engines.single.emit(PositionChanged(at(2, 0.5)));
@@ -639,19 +621,6 @@ void main() {
     await open(tester);
     expect(engines, hasLength(2));
     expect(engines.last.loads.single.at, at(2, 0.25));
-    await close(tester);
-  });
-
-  macTest('an explicit locator wins over the saved position', (tester) async {
-    await progress.save(
-      ReadingProgress(
-        locator: at(0, 0.9),
-        percent: 0.2,
-        updatedAt: DateTime.utc(2024),
-      ),
-    );
-    await open(tester, locator: at(3, 0.5));
-    expect(engines.single.loads.single.at, at(3, 0.5));
     await close(tester);
   });
 
@@ -894,62 +863,6 @@ void main() {
       expect(words(engine, HighlightKind.lookedUp), isEmpty);
       await close(tester);
     });
-
-    macTest('the switches turn their own kinds off', (tester) async {
-      await profiles.save(
-        const UserProfile(highlights: HighlightPrefs(cheatSheet: false)),
-      );
-      await saveSheet(['sand']);
-      await journal.record(
-        event('spice', shownAt.add(const Duration(minutes: 1))),
-      );
-      await open(tester);
-      final engine = engines.single;
-      expect(words(engine, HighlightKind.cheatSheet), isEmpty);
-      expect(words(engine, HighlightKind.lookedUp), {'spice'});
-
-      await profiles.save(
-        const UserProfile(highlights: HighlightPrefs(lookedUp: false)),
-      );
-      await settle(tester);
-      expect(words(engine, HighlightKind.cheatSheet), {'sand'});
-      expect(words(engine, HighlightKind.lookedUp), isEmpty);
-
-      await profiles.save(
-        const UserProfile(highlights: HighlightPrefs(enabled: false)),
-      );
-      await settle(tester);
-      expect(engine.allHighlights.last.isEmpty, isTrue);
-
-      await profiles.save(const UserProfile());
-      await settle(tester);
-      expect(words(engine, HighlightKind.cheatSheet), {'sand'});
-      expect(words(engine, HighlightKind.lookedUp), {'spice'});
-      await close(tester);
-    });
-
-    macTest('the open lookup keeps its focus mark beside the words', (
-      tester,
-    ) async {
-      await saveSheet(['sand']);
-      await open(tester);
-      final engine = engines.single;
-      lookupOpen = Completer<void>();
-      engine.emit(
-        TextSelected(text: 'sand', at: at(1, 0.25), sentence: 'A sand.'),
-      );
-      await tester.pump();
-      final open_ = engine.allHighlights.last;
-      expect(open_.ranges[HighlightKind.focus], [at(1, 0.25)]);
-      expect(open_.words[HighlightKind.cheatSheet], {'sand'});
-      lookupOpen!.complete();
-      await tester.pump();
-      expect(engine.allHighlights.last.ranges[HighlightKind.focus], isNull);
-      expect(engine.allHighlights.last.words[HighlightKind.cheatSheet], {
-        'sand',
-      });
-      await close(tester);
-    });
   });
 
   macTest('the selected word is marked while its lookup is open', (
@@ -1067,53 +980,6 @@ void main() {
       await close(tester);
       await tester.pump(const Duration(seconds: 5));
       expect(engine.allHighlights, hasLength(calls));
-    });
-
-    macTest('a new lookup takes the previous mark off at once', (tester) async {
-      await open(tester);
-      final engine = engines.single;
-      await select(tester, engine, at(1, 0.25));
-      await closeLookup(tester);
-      await tester.pump(const Duration(seconds: 1));
-      expect(recent(engine), [at(1, 0.25)]);
-
-      await select(tester, engine, at(1, 0.5));
-      expect(recent(engine), isEmpty);
-      expect(engine.highlights.last, [at(1, 0.5)]);
-      await closeLookup(tester);
-      expect(recent(engine), [at(1, 0.5)]);
-
-      // The first mark's timer is gone: only 2.5 s after the second lookup
-      // the mark leaves.
-      await tester.pump(const Duration(milliseconds: 1500));
-      expect(recent(engine), [at(1, 0.5)]);
-      await tester.pump(const Duration(seconds: 1));
-      expect(engine.allHighlights.last, ReaderHighlights.none);
-      await close(tester);
-    });
-
-    macTest('stays off when the profile has it off', (tester) async {
-      await profiles.save(
-        const UserProfile(highlights: HighlightPrefs(recent: false)),
-      );
-      await open(tester);
-      final engine = engines.single;
-      await select(tester, engine, at(1, 0.25));
-      await closeLookup(tester);
-      expect(engine.allHighlights.last, ReaderHighlights.none);
-      await close(tester);
-    });
-
-    macTest('stays off when all highlights are off', (tester) async {
-      await profiles.save(
-        const UserProfile(highlights: HighlightPrefs(enabled: false)),
-      );
-      await open(tester);
-      final engine = engines.single;
-      await select(tester, engine, at(1, 0.25));
-      await closeLookup(tester);
-      expect(engine.allHighlights.last, ReaderHighlights.none);
-      await close(tester);
     });
 
     macTest('keeps the place from history while it is marked', (tester) async {

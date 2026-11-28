@@ -16,5 +16,6 @@ dependencies:
   reader_api: any
 dev_dependencies:
   core_testing: any
+  fake_async: ^1.3.0
   flutter_test:
     sdk: flutter

@@ -3,6 +3,7 @@
 library;
 
 export 'src/display_settings.dart' show readerSettingsFrom;
+export 'src/display_sync.dart' show displaySaveDebounce;
 export 'src/locator_param.dart' show encodeLocatorParam, parseLocatorParam;
 export 'src/providers.dart'
     show
@@ -10,7 +11,7 @@ export 'src/providers.dart'
         lookupPresenterProvider,
         openBookProvider,
         saveProgressProvider;
-export 'src/reader_screen.dart'
-    show ReaderScreen, displaySaveDebounce, saveDebounce;
+export 'src/reader_screen.dart' show ReaderScreen;
+export 'src/reading_session.dart' show saveDebounce;
 export 'src/system_chrome.dart'
     show PlatformSystemChrome, SystemChromeGateway, systemChromeProvider;
