@@ -41,6 +41,8 @@
 - Доменные классы в `core` — ручной код (`==`, `hashCode`, `copyWith`), без `freezed` и кодогенерации. Классы с ручным `==` помечаются `@immutable` из `package:meta` (зависимость `core`): этого требует линт `avoid_equals_and_hash_code_on_mutable_classes`.
 - Вид пакета задаёт каталог (проверяет `app/tool/check_imports.dart`): `packages/core`, `packages/core_testing`, `packages/reader_api`, `packages/reader_*` — рендереры (от `core` и `reader_api`), `packages/features/common` — `features_common` (от `core` и `reader_api`), `packages/features/<name>` — фичи (от `core`, `reader_api`, `features_common`; друг от друга — нет), остальное в `packages/` — адаптеры.
 - Условная страница для шпаргалки — 300 слов.
+- Экраны фич ([Architecture-app.md — UI и состояние](../Architecture-app.md#8-ui-и-состояние)): в `State` виджета — только состояние вида; `Timer`, `StreamSubscription`, задержки и сведение данных — в контроллере или чистой функции в `lib/src/` фичи, с модульными тестами без `pumpWidget`. Если в задаче сказано «экран делает X», это про поведение, а не про то, что X пишется в классе экрана.
+- Размер: файл в `lib/` — до 400 строк, метод — до 50. Если правка выводит файл за предел, его делят в пределах «Где» в той же задаче. Файл уже больше предела — новый код идёт в новый файл, а в отчёте («Решения для оркестратора») — что стоит вынести из старого.
 - Riverpod, `go_router`, drift для базы приложения, `package:sqlite3` для чтения пакетов, `package:http`.
 - Сервис: Python 3.12, `uv`, `ruff`, `pytest`.
 - Виджеты Material — из `package:material_ui/material_ui.dart`: в Flutter 3.50 `package:flutter/material.dart` устарел, и `--fatal-infos` на нём падает.
