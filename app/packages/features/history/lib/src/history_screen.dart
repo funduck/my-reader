@@ -10,13 +10,16 @@ import 'package:material_ui/material_ui.dart';
 import 'format.dart';
 import 'phrases_tab.dart';
 import 'providers.dart';
+import 'review_filter.dart';
 
 /// History of lookups. The "Words" tab lists terms, the most recently looked
 /// up first, with a counter and the book (no translation: dictionary senses
 /// may hold markup); a term expands to all its contexts. A "Known" filter shows
 /// the terms marked known, also those never looked up (marked from the cheat
 /// sheet); a known term has a check button that takes the mark off, with
-/// "Undo". The "Phrases" tab lists translated phrases.
+/// "Undo". A "To review" filter shows the terms on the review list; a row has
+/// a bookmark button that puts it on / takes it off. The "Phrases" tab lists
+/// translated phrases, with the same filter and button.
 class HistoryScreen extends ConsumerStatefulWidget {
   /// Creates the screen; [onOpenLocation], if given, is called when a context
   /// with a place in a book is tapped.
@@ -32,6 +35,7 @@ class HistoryScreen extends ConsumerStatefulWidget {
 class _HistoryScreenState extends ConsumerState<HistoryScreen> {
   BookId? _book;
   bool _knownOnly = false;
+  bool _reviewOnly = false;
 
   @override
   Widget build(BuildContext context) {
@@ -82,6 +86,18 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
                   onChanged: (on) => setState(() => _knownOnly = on),
                 ),
               ),
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 4,
+                  vertical: 10,
+                ),
+                child: ToggleButton(
+                  key: const Key('history-review-filter'),
+                  label: l10n.historyReviewFilter,
+                  selected: _reviewOnly,
+                  onChanged: (on) => setState(() => _reviewOnly = on),
+                ),
+              ),
               if (books.isNotEmpty) ...[
                 _chip(l10n.historyAllBooks, _book == null, () => _select(null)),
                 for (final b in books)
@@ -93,14 +109,17 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
         Expanded(
           child: entries.when(
             data: (all) {
-              final items = [
-                for (final e in all)
-                  if (!_knownOnly || e.term.status == TermStatus.known) e,
-              ];
+              final items = filterHistoryEntries(
+                all,
+                knownOnly: _knownOnly,
+                reviewOnly: _reviewOnly,
+              );
               if (items.isEmpty) {
                 return Center(
                   child: Text(
-                    _knownOnly
+                    _reviewOnly
+                        ? l10n.historyNoReview
+                        : _knownOnly
                         ? l10n.historyNoKnownWords
                         : l10n.historyNoLookups,
                   ),
@@ -175,6 +194,20 @@ class _TermTile extends ConsumerWidget {
       );
   }
 
+  /// Puts the term on / takes it off the review list.
+  Future<void> _toggleReview(WidgetRef ref) async {
+    final word = entry.term.normalized;
+    try {
+      await ref.read(setTermReviewProvider)(
+        word,
+        review: !entry.term.review,
+        language: entry.term.language,
+      );
+    } on Object catch (error, stack) {
+      _log.warning('Marking "$word" for review failed', error, stack);
+    }
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
@@ -186,6 +219,12 @@ class _TermTile extends ConsumerWidget {
       children: [
         if (term.lookupCount > 0)
           Text(l10n.historyLookupCount(term.lookupCount)),
+        ReviewButton(
+          review: term.review,
+          tooltipOn: l10n.historyReviewRemove,
+          tooltipOff: l10n.historyReviewAdd,
+          onPressed: () => unawaited(_toggleReview(ref)),
+        ),
         if (known)
           // On, with a check mark; pressing it takes the mark off.
           Tooltip(
