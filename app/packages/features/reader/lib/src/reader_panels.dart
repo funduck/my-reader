@@ -4,6 +4,8 @@ import 'package:features_common/features_common.dart';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'reading_session.dart';
+
 /// The app bar that slides up out of the screen while it is hidden.
 ///
 /// It stays in the tree (the `Scaffold` keeps its height), so the body does
@@ -233,3 +235,21 @@ class _TocDrawerState extends State<TocDrawer> {
     );
   }
 }
+
+/// The bottom panel with the progress of the book of [session] (T-104); it
+/// lies over the text, so the text does not move.
+Widget readerProgressPanel(ReadingSession session, {required bool visible}) =>
+    Positioned(
+      left: 0,
+      right: 0,
+      bottom: 0,
+      child: SlidingPanel(
+        visible: visible,
+        child: ProgressPanel(
+          toc: session.opened?.toc ?? const [],
+          chapterCount: session.opened?.spine.length ?? 0,
+          position: session.position,
+          lengths: session.lengths,
+        ),
+      ),
+    );
