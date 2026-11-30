@@ -50,6 +50,52 @@ void cheatSheetLogContract(FutureOr<CheatSheetLog> Function() create) {
       ]);
     });
 
+    test('the piece and the whole rows are kept', () async {
+      Locator place(double progression) => Locator(
+        book: a,
+        chapter: const ChapterRef(href: 'c2.xhtml', index: 2),
+        progression: progression,
+        quote: const TextQuote(exact: 'spice', prefix: 'the ', suffix: ' must'),
+      );
+      final s = CheatSheetSnapshot(
+        book: a,
+        shownAt: t0,
+        lemmas: const ['spice', 'give up'],
+        from: place(0.1),
+        to: place(0.6),
+        items: const [
+          CheatSheetItem(
+            text: 'spice',
+            kind: CheatSheetItemKind.word,
+            level: CefrLevel.c1,
+            example: 'The spice must flow.',
+            zipf: 3.4,
+            lookupCount: 2,
+          ),
+          CheatSheetItem(
+            text: 'give up',
+            kind: CheatSheetItemKind.expression,
+            level: CefrLevel.b2,
+            translation: 'сдаться',
+          ),
+        ],
+      );
+      await log.save(s);
+      final back = await log.watch(a).first;
+      expect(back, s);
+      expect(back?.from, place(0.1));
+      expect(back?.to, place(0.6));
+      expect(back?.items.map((i) => i.text), ['spice', 'give up']);
+    });
+
+    test('a snapshot without a piece reads with null ends, no rows', () async {
+      await log.save(_snapshot('a', t0));
+      final back = await log.watch(a).first;
+      expect(back?.from, isNull);
+      expect(back?.to, isNull);
+      expect(back?.items, isEmpty);
+    });
+
     test('an empty list is a snapshot, not null', () async {
       final s = _snapshot('a', t0, lemmas: const []);
       await log.save(s);

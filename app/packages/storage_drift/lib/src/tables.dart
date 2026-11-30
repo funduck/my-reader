@@ -228,6 +228,20 @@ class CheatSheetSnapshots extends Table {
   /// The words of the list in the order shown, as a JSON array of strings.
   TextColumn get lemmas => text().map(const StringListConverter())();
 
+  /// `CheatSheetSnapshot.from` as `Locator` JSON; null in a row written
+  /// before v5.
+  TextColumn get fromLocator =>
+      text().map(const LocatorConverter()).nullable()();
+
+  /// `CheatSheetSnapshot.to` as `Locator` JSON; null in a row written before
+  /// v5.
+  TextColumn get toLocator => text().map(const LocatorConverter()).nullable()();
+
+  /// `CheatSheetSnapshot.items` as a JSON array of `CheatSheetItem.toJson`;
+  /// null in a row written before v5 (read as an empty list).
+  TextColumn get items =>
+      text().map(const CheatSheetItemsConverter()).nullable()();
+
   @override
   Set<Column<Object>> get primaryKey => {bookId};
 }

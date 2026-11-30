@@ -2,8 +2,9 @@
 /// before reading it.
 library;
 
-export 'src/cheatsheet_screen.dart' show CheatSheetScreen, WordTapCallback;
+export 'src/cheatsheet_screen.dart' show CheatSheetScreen;
 export 'src/item_labels.dart' show FrequencyBars;
+export 'src/list_parts.dart' show WordTapCallback;
 export 'src/providers.dart'
     show
         CheatSheetKnown,

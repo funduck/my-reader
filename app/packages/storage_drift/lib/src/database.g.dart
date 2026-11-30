@@ -3065,7 +3065,46 @@ class $CheatSheetSnapshotsTable extends CheatSheetSnapshots
         requiredDuringInsert: true,
       ).withConverter<List<String>>($CheatSheetSnapshotsTable.$converterlemmas);
   @override
-  List<GeneratedColumn> get $columns => [bookId, shownAt, lemmas];
+  late final GeneratedColumnWithTypeConverter<Locator?, String> fromLocator =
+      GeneratedColumn<String>(
+        'from_locator',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      ).withConverter<Locator?>(
+        $CheatSheetSnapshotsTable.$converterfromLocatorn,
+      );
+  @override
+  late final GeneratedColumnWithTypeConverter<Locator?, String> toLocator =
+      GeneratedColumn<String>(
+        'to_locator',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      ).withConverter<Locator?>($CheatSheetSnapshotsTable.$convertertoLocatorn);
+  @override
+  late final GeneratedColumnWithTypeConverter<List<CheatSheetItem>?, String>
+  items =
+      GeneratedColumn<String>(
+        'items',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      ).withConverter<List<CheatSheetItem>?>(
+        $CheatSheetSnapshotsTable.$converteritemsn,
+      );
+  @override
+  List<GeneratedColumn> get $columns => [
+    bookId,
+    shownAt,
+    lemmas,
+    fromLocator,
+    toLocator,
+    items,
+  ];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -3111,6 +3150,24 @@ class $CheatSheetSnapshotsTable extends CheatSheetSnapshots
           data['${effectivePrefix}lemmas'],
         )!,
       ),
+      fromLocator: $CheatSheetSnapshotsTable.$converterfromLocatorn.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}from_locator'],
+        ),
+      ),
+      toLocator: $CheatSheetSnapshotsTable.$convertertoLocatorn.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}to_locator'],
+        ),
+      ),
+      items: $CheatSheetSnapshotsTable.$converteritemsn.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}items'],
+        ),
+      ),
     );
   }
 
@@ -3123,6 +3180,18 @@ class $CheatSheetSnapshotsTable extends CheatSheetSnapshots
       const UtcDateTimeConverter();
   static TypeConverter<List<String>, String> $converterlemmas =
       const StringListConverter();
+  static TypeConverter<Locator, String> $converterfromLocator =
+      const LocatorConverter();
+  static TypeConverter<Locator?, String?> $converterfromLocatorn =
+      NullAwareTypeConverter.wrap($converterfromLocator);
+  static TypeConverter<Locator, String> $convertertoLocator =
+      const LocatorConverter();
+  static TypeConverter<Locator?, String?> $convertertoLocatorn =
+      NullAwareTypeConverter.wrap($convertertoLocator);
+  static TypeConverter<List<CheatSheetItem>, String> $converteritems =
+      const CheatSheetItemsConverter();
+  static TypeConverter<List<CheatSheetItem>?, String?> $converteritemsn =
+      NullAwareTypeConverter.wrap($converteritems);
 }
 
 class CheatSheetSnapshotRow extends DataClass
@@ -3135,10 +3204,25 @@ class CheatSheetSnapshotRow extends DataClass
 
   /// The words of the list in the order shown, as a JSON array of strings.
   final List<String> lemmas;
+
+  /// `CheatSheetSnapshot.from` as `Locator` JSON; null in a row written
+  /// before v5.
+  final Locator? fromLocator;
+
+  /// `CheatSheetSnapshot.to` as `Locator` JSON; null in a row written before
+  /// v5.
+  final Locator? toLocator;
+
+  /// `CheatSheetSnapshot.items` as a JSON array of `CheatSheetItem.toJson`;
+  /// null in a row written before v5 (read as an empty list).
+  final List<CheatSheetItem>? items;
   const CheatSheetSnapshotRow({
     required this.bookId,
     required this.shownAt,
     required this.lemmas,
+    this.fromLocator,
+    this.toLocator,
+    this.items,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -3154,6 +3238,21 @@ class CheatSheetSnapshotRow extends DataClass
         $CheatSheetSnapshotsTable.$converterlemmas.toSql(lemmas),
       );
     }
+    if (!nullToAbsent || fromLocator != null) {
+      map['from_locator'] = Variable<String>(
+        $CheatSheetSnapshotsTable.$converterfromLocatorn.toSql(fromLocator),
+      );
+    }
+    if (!nullToAbsent || toLocator != null) {
+      map['to_locator'] = Variable<String>(
+        $CheatSheetSnapshotsTable.$convertertoLocatorn.toSql(toLocator),
+      );
+    }
+    if (!nullToAbsent || items != null) {
+      map['items'] = Variable<String>(
+        $CheatSheetSnapshotsTable.$converteritemsn.toSql(items),
+      );
+    }
     return map;
   }
 
@@ -3162,6 +3261,15 @@ class CheatSheetSnapshotRow extends DataClass
       bookId: Value(bookId),
       shownAt: Value(shownAt),
       lemmas: Value(lemmas),
+      fromLocator: fromLocator == null && nullToAbsent
+          ? const Value.absent()
+          : Value(fromLocator),
+      toLocator: toLocator == null && nullToAbsent
+          ? const Value.absent()
+          : Value(toLocator),
+      items: items == null && nullToAbsent
+          ? const Value.absent()
+          : Value(items),
     );
   }
 
@@ -3174,6 +3282,9 @@ class CheatSheetSnapshotRow extends DataClass
       bookId: serializer.fromJson<String>(json['bookId']),
       shownAt: serializer.fromJson<DateTime>(json['shownAt']),
       lemmas: serializer.fromJson<List<String>>(json['lemmas']),
+      fromLocator: serializer.fromJson<Locator?>(json['fromLocator']),
+      toLocator: serializer.fromJson<Locator?>(json['toLocator']),
+      items: serializer.fromJson<List<CheatSheetItem>?>(json['items']),
     );
   }
   @override
@@ -3183,6 +3294,9 @@ class CheatSheetSnapshotRow extends DataClass
       'bookId': serializer.toJson<String>(bookId),
       'shownAt': serializer.toJson<DateTime>(shownAt),
       'lemmas': serializer.toJson<List<String>>(lemmas),
+      'fromLocator': serializer.toJson<Locator?>(fromLocator),
+      'toLocator': serializer.toJson<Locator?>(toLocator),
+      'items': serializer.toJson<List<CheatSheetItem>?>(items),
     };
   }
 
@@ -3190,16 +3304,27 @@ class CheatSheetSnapshotRow extends DataClass
     String? bookId,
     DateTime? shownAt,
     List<String>? lemmas,
+    Value<Locator?> fromLocator = const Value.absent(),
+    Value<Locator?> toLocator = const Value.absent(),
+    Value<List<CheatSheetItem>?> items = const Value.absent(),
   }) => CheatSheetSnapshotRow(
     bookId: bookId ?? this.bookId,
     shownAt: shownAt ?? this.shownAt,
     lemmas: lemmas ?? this.lemmas,
+    fromLocator: fromLocator.present ? fromLocator.value : this.fromLocator,
+    toLocator: toLocator.present ? toLocator.value : this.toLocator,
+    items: items.present ? items.value : this.items,
   );
   CheatSheetSnapshotRow copyWithCompanion(CheatSheetSnapshotsCompanion data) {
     return CheatSheetSnapshotRow(
       bookId: data.bookId.present ? data.bookId.value : this.bookId,
       shownAt: data.shownAt.present ? data.shownAt.value : this.shownAt,
       lemmas: data.lemmas.present ? data.lemmas.value : this.lemmas,
+      fromLocator: data.fromLocator.present
+          ? data.fromLocator.value
+          : this.fromLocator,
+      toLocator: data.toLocator.present ? data.toLocator.value : this.toLocator,
+      items: data.items.present ? data.items.value : this.items,
     );
   }
 
@@ -3208,20 +3333,27 @@ class CheatSheetSnapshotRow extends DataClass
     return (StringBuffer('CheatSheetSnapshotRow(')
           ..write('bookId: $bookId, ')
           ..write('shownAt: $shownAt, ')
-          ..write('lemmas: $lemmas')
+          ..write('lemmas: $lemmas, ')
+          ..write('fromLocator: $fromLocator, ')
+          ..write('toLocator: $toLocator, ')
+          ..write('items: $items')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(bookId, shownAt, lemmas);
+  int get hashCode =>
+      Object.hash(bookId, shownAt, lemmas, fromLocator, toLocator, items);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is CheatSheetSnapshotRow &&
           other.bookId == this.bookId &&
           other.shownAt == this.shownAt &&
-          other.lemmas == this.lemmas);
+          other.lemmas == this.lemmas &&
+          other.fromLocator == this.fromLocator &&
+          other.toLocator == this.toLocator &&
+          other.items == this.items);
 }
 
 class CheatSheetSnapshotsCompanion
@@ -3229,17 +3361,26 @@ class CheatSheetSnapshotsCompanion
   final Value<String> bookId;
   final Value<DateTime> shownAt;
   final Value<List<String>> lemmas;
+  final Value<Locator?> fromLocator;
+  final Value<Locator?> toLocator;
+  final Value<List<CheatSheetItem>?> items;
   final Value<int> rowid;
   const CheatSheetSnapshotsCompanion({
     this.bookId = const Value.absent(),
     this.shownAt = const Value.absent(),
     this.lemmas = const Value.absent(),
+    this.fromLocator = const Value.absent(),
+    this.toLocator = const Value.absent(),
+    this.items = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   CheatSheetSnapshotsCompanion.insert({
     required String bookId,
     required DateTime shownAt,
     required List<String> lemmas,
+    this.fromLocator = const Value.absent(),
+    this.toLocator = const Value.absent(),
+    this.items = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : bookId = Value(bookId),
        shownAt = Value(shownAt),
@@ -3248,12 +3389,18 @@ class CheatSheetSnapshotsCompanion
     Expression<String>? bookId,
     Expression<int>? shownAt,
     Expression<String>? lemmas,
+    Expression<String>? fromLocator,
+    Expression<String>? toLocator,
+    Expression<String>? items,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
       if (bookId != null) 'book_id': bookId,
       if (shownAt != null) 'shown_at': shownAt,
       if (lemmas != null) 'lemmas': lemmas,
+      if (fromLocator != null) 'from_locator': fromLocator,
+      if (toLocator != null) 'to_locator': toLocator,
+      if (items != null) 'items': items,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -3262,12 +3409,18 @@ class CheatSheetSnapshotsCompanion
     Value<String>? bookId,
     Value<DateTime>? shownAt,
     Value<List<String>>? lemmas,
+    Value<Locator?>? fromLocator,
+    Value<Locator?>? toLocator,
+    Value<List<CheatSheetItem>?>? items,
     Value<int>? rowid,
   }) {
     return CheatSheetSnapshotsCompanion(
       bookId: bookId ?? this.bookId,
       shownAt: shownAt ?? this.shownAt,
       lemmas: lemmas ?? this.lemmas,
+      fromLocator: fromLocator ?? this.fromLocator,
+      toLocator: toLocator ?? this.toLocator,
+      items: items ?? this.items,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -3288,6 +3441,23 @@ class CheatSheetSnapshotsCompanion
         $CheatSheetSnapshotsTable.$converterlemmas.toSql(lemmas.value),
       );
     }
+    if (fromLocator.present) {
+      map['from_locator'] = Variable<String>(
+        $CheatSheetSnapshotsTable.$converterfromLocatorn.toSql(
+          fromLocator.value,
+        ),
+      );
+    }
+    if (toLocator.present) {
+      map['to_locator'] = Variable<String>(
+        $CheatSheetSnapshotsTable.$convertertoLocatorn.toSql(toLocator.value),
+      );
+    }
+    if (items.present) {
+      map['items'] = Variable<String>(
+        $CheatSheetSnapshotsTable.$converteritemsn.toSql(items.value),
+      );
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -3300,6 +3470,9 @@ class CheatSheetSnapshotsCompanion
           ..write('bookId: $bookId, ')
           ..write('shownAt: $shownAt, ')
           ..write('lemmas: $lemmas, ')
+          ..write('fromLocator: $fromLocator, ')
+          ..write('toLocator: $toLocator, ')
+          ..write('items: $items, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -4989,6 +5162,9 @@ typedef $$CheatSheetSnapshotsTableCreateCompanionBuilder =
       required String bookId,
       required DateTime shownAt,
       required List<String> lemmas,
+      Value<Locator?> fromLocator,
+      Value<Locator?> toLocator,
+      Value<List<CheatSheetItem>?> items,
       Value<int> rowid,
     });
 typedef $$CheatSheetSnapshotsTableUpdateCompanionBuilder =
@@ -4996,6 +5172,9 @@ typedef $$CheatSheetSnapshotsTableUpdateCompanionBuilder =
       Value<String> bookId,
       Value<DateTime> shownAt,
       Value<List<String>> lemmas,
+      Value<Locator?> fromLocator,
+      Value<Locator?> toLocator,
+      Value<List<CheatSheetItem>?> items,
       Value<int> rowid,
     });
 
@@ -5024,6 +5203,28 @@ class $$CheatSheetSnapshotsTableFilterComposer
     column: $table.lemmas,
     builder: (column) => ColumnWithTypeConverterFilters(column),
   );
+
+  ColumnWithTypeConverterFilters<Locator?, Locator, String> get fromLocator =>
+      $composableBuilder(
+        column: $table.fromLocator,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
+
+  ColumnWithTypeConverterFilters<Locator?, Locator, String> get toLocator =>
+      $composableBuilder(
+        column: $table.toLocator,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
+
+  ColumnWithTypeConverterFilters<
+    List<CheatSheetItem>?,
+    List<CheatSheetItem>,
+    String
+  >
+  get items => $composableBuilder(
+    column: $table.items,
+    builder: (column) => ColumnWithTypeConverterFilters(column),
+  );
 }
 
 class $$CheatSheetSnapshotsTableOrderingComposer
@@ -5049,6 +5250,21 @@ class $$CheatSheetSnapshotsTableOrderingComposer
     column: $table.lemmas,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get fromLocator => $composableBuilder(
+    column: $table.fromLocator,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get toLocator => $composableBuilder(
+    column: $table.toLocator,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get items => $composableBuilder(
+    column: $table.items,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$CheatSheetSnapshotsTableAnnotationComposer
@@ -5068,6 +5284,18 @@ class $$CheatSheetSnapshotsTableAnnotationComposer
 
   GeneratedColumnWithTypeConverter<List<String>, String> get lemmas =>
       $composableBuilder(column: $table.lemmas, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<Locator?, String> get fromLocator =>
+      $composableBuilder(
+        column: $table.fromLocator,
+        builder: (column) => column,
+      );
+
+  GeneratedColumnWithTypeConverter<Locator?, String> get toLocator =>
+      $composableBuilder(column: $table.toLocator, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<List<CheatSheetItem>?, String> get items =>
+      $composableBuilder(column: $table.items, builder: (column) => column);
 }
 
 class $$CheatSheetSnapshotsTableTableManager
@@ -5116,11 +5344,17 @@ class $$CheatSheetSnapshotsTableTableManager
                 Value<String> bookId = const Value.absent(),
                 Value<DateTime> shownAt = const Value.absent(),
                 Value<List<String>> lemmas = const Value.absent(),
+                Value<Locator?> fromLocator = const Value.absent(),
+                Value<Locator?> toLocator = const Value.absent(),
+                Value<List<CheatSheetItem>?> items = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => CheatSheetSnapshotsCompanion(
                 bookId: bookId,
                 shownAt: shownAt,
                 lemmas: lemmas,
+                fromLocator: fromLocator,
+                toLocator: toLocator,
+                items: items,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -5128,11 +5362,17 @@ class $$CheatSheetSnapshotsTableTableManager
                 required String bookId,
                 required DateTime shownAt,
                 required List<String> lemmas,
+                Value<Locator?> fromLocator = const Value.absent(),
+                Value<Locator?> toLocator = const Value.absent(),
+                Value<List<CheatSheetItem>?> items = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => CheatSheetSnapshotsCompanion.insert(
                 bookId: bookId,
                 shownAt: shownAt,
                 lemmas: lemmas,
+                fromLocator: fromLocator,
+                toLocator: toLocator,
+                items: items,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

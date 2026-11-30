@@ -1,22 +1,17 @@
 import 'dart:async';
 
-import 'package:core/application.dart';
 import 'package:core/domain_books.dart';
 import 'package:core/domain_lookup.dart';
-import 'package:core/ports.dart';
-import 'package:features_common/features_common.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'cheatsheet_controls.dart';
-import 'item_labels.dart';
+import 'item_tile.dart';
+import 'list_jump.dart';
+import 'list_parts.dart';
 import 'providers.dart';
-
-/// Called when the user taps a word of the list; opens the lookup sheet.
-typedef WordTapCallback = void Function(
-  BuildContext context,
-  LookupQuery query,
-);
+import 'saved_cheat_sheet.dart';
+import 'saved_cheatsheet_view.dart';
 
 /// Warm-up before reading: the hard words of the next piece of [bookId], each
 /// with its level, frequency, a short meaning and a quote from the text.
@@ -29,7 +24,13 @@ typedef WordTapCallback = void Function(
 /// saves the shown list to the cheat-sheet log (only this way, B-027), waits
 /// for the write, then calls [onRead], which brings the user back to the
 /// book.
-class CheatSheetScreen extends ConsumerWidget {
+///
+/// When the reader has not yet got to the end of the piece of the last saved
+/// list, the screen shows that saved list instead, view only
+/// (`SavedCheatSheetView`, T-132); "Завершить и начать новую" there builds a
+/// new one from the position of the reader. A button at the corner jumps to
+/// the end of the list and back to its start, in both modes.
+class CheatSheetScreen extends ConsumerStatefulWidget {
   /// Creates the screen.
   const new({
     required this.bookId,
@@ -52,38 +53,95 @@ class CheatSheetScreen extends ConsumerWidget {
   final WordTapCallback? onWordTap;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final request = (bookId: bookId, from: from);
+  ConsumerState<CheatSheetScreen> createState() => _CheatSheetScreenState();
+}
+
+class _CheatSheetScreenState extends ConsumerState<CheatSheetScreen> {
+  final ListJump _jump = ListJump();
+
+  @override
+  void dispose() {
+    _jump.dispose();
+    super.dispose();
+  }
+
+  CheatSheetRequest get _request => (bookId: widget.bookId, from: widget.from);
+
+  @override
+  Widget build(BuildContext context) {
+    final request = _request;
+    final saved = ref.watch(savedCheatSheetProvider(request));
+    if (saved.value case final snapshot?) {
+      return _frame(
+        title: 'Разминка',
+        body: SavedCheatSheetView(
+          request: request,
+          snapshot: snapshot,
+          controller: _jump.controller,
+          onRead: widget.onRead,
+          onStartNew: ref
+              .read(savedCheatSheetProvider(request).notifier)
+              .startNew,
+          onWordTap: widget.onWordTap,
+        ),
+      );
+    }
+    if (saved.isLoading) {
+      // Which sheet to show is not known yet; "Читать" has nothing to save.
+      return _frame(
+        title: 'Разминка',
+        body: ListWithRead(
+          onRead: widget.onRead,
+          controller: _jump.controller,
+          child: const ListSpinner(),
+        ),
+      );
+    }
+    return _newSheet(request);
+  }
+
+  Widget _frame({required String title, required Widget body}) => Scaffold(
+    appBar: AppBar(title: Text(title)),
+    body: NotificationListener<Notification>(
+      onNotification: _jump.onNotification,
+      child: body,
+    ),
+    floatingActionButton: ListJumpButton(jump: _jump),
+  );
+
+  /// The new sheet: the controls, then the list built from the position.
+  Widget _newSheet(CheatSheetRequest request) {
     final load = ref.watch(cheatSheetProvider(request));
     // Subscribed with the sheet, not after it, so the list is ready at once.
     final profile = ref.watch(cheatSheetProfileProvider).value;
     // The title follows the profile: a new piece size shows while the sheet
     // is being built again.
     final scope = profile?.scope ?? load.value?.scope;
-    return Scaffold(
-      appBar: AppBar(title: Text(scope == null ? 'Разминка' : _title(scope))),
+    void read() => unawaited(_read(request));
+    return _frame(
+      title: scope == null ? 'Разминка' : _title(scope),
       body: Column(
         children: [
           // Above the sheet, not inside it: they stay while it is rebuilt.
           if (profile != null) CheatSheetControls(profile: profile),
           Expanded(
             child: load.when(
-              loading: () => _ListWithRead(
-                onRead: () => _read(context, ref, request),
-                child: const Padding(
-                  padding: EdgeInsets.all(32),
-                  child: Center(child: CircularProgressIndicator()),
-                ),
+              loading: () => ListWithRead(
+                onRead: read,
+                controller: _jump.controller,
+                child: const ListSpinner(),
               ),
-              error: (_, _) => _ListWithRead(
-                onRead: () => _read(context, ref, request),
-                child: const _Message('Не удалось подготовить разминку.'),
+              error: (_, _) => ListWithRead(
+                onRead: read,
+                controller: _jump.controller,
+                child: const ListMessage('Не удалось подготовить разминку.'),
               ),
               data: (data) => _Body(
                 request: request,
                 data: data,
-                onWordTap: onWordTap,
-                onRead: () => _read(context, ref, request),
+                controller: _jump.controller,
+                onWordTap: widget.onWordTap,
+                onRead: read,
               ),
             ),
           ),
@@ -94,14 +152,10 @@ class CheatSheetScreen extends ConsumerWidget {
 
   /// Remembers the list on screen (for the highlights in the text), then goes
   /// to the reader. The write is awaited so the reader sees the new snapshot.
-  Future<void> _read(
-    BuildContext context,
-    WidgetRef ref,
-    CheatSheetRequest request,
-  ) async {
+  Future<void> _read(CheatSheetRequest request) async {
     final container = ProviderScope.containerOf(context);
     await saveShownCheatSheet(container, request);
-    if (context.mounted) onRead();
+    if (mounted) widget.onRead();
   }
 
   static String _title(CheatSheetScope scope) => switch (scope) {
@@ -115,12 +169,14 @@ class _Body extends ConsumerWidget {
   const new({
     required this.request,
     required this.data,
+    required this.controller,
     required this.onWordTap,
     required this.onRead,
   });
 
   final CheatSheetRequest request;
   final CheatSheetLoad data;
+  final ScrollController controller;
   final WordTapCallback? onWordTap;
   final VoidCallback onRead;
 
@@ -131,29 +187,30 @@ class _Body extends ConsumerWidget {
         request: request,
         data: data,
         items: value,
+        controller: controller,
         onWordTap: onWordTap,
         onRead: onRead,
       ),
-      AsyncError() => _ListWithRead(
+      AsyncError() => ListWithRead(
         onRead: onRead,
-        child: const _Message('Не удалось подготовить разминку.'),
+        controller: controller,
+        child: const ListMessage('Не удалось подготовить разминку.'),
       ),
-      AsyncLoading() => _ListWithRead(
+      AsyncLoading() => ListWithRead(
         onRead: onRead,
-        child: const Padding(
-          padding: EdgeInsets.all(32),
-          child: Center(child: CircularProgressIndicator()),
-        ),
+        controller: controller,
+        child: const ListSpinner(),
       ),
     };
   }
 }
 
-class _Items extends StatelessWidget {
+class _Items extends ConsumerWidget {
   const new({
     required this.request,
     required this.data,
     required this.items,
+    required this.controller,
     required this.onWordTap,
     required this.onRead,
   });
@@ -161,30 +218,35 @@ class _Items extends StatelessWidget {
   final CheatSheetRequest request;
   final CheatSheetLoad data;
   final List<CheatSheetItem> items;
+  final ScrollController controller;
   final WordTapCallback? onWordTap;
   final VoidCallback onRead;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final from = data.sheet?.from;
     final onWordTap = this.onWordTap;
     if (items.isEmpty) {
-      return _ListWithRead(
+      return ListWithRead(
         onRead: onRead,
-        child: const _Message('Незнакомых слов не нашлось.'),
+        controller: controller,
+        child: const ListMessage('Незнакомых слов не нашлось.'),
       );
     }
     return ListView.builder(
+      controller: controller,
       // The last entry is the "Читать" button, after the last row.
       itemCount: items.length + 1,
       itemBuilder: (context, i) {
-        if (i == items.length) return _ReadButton(onRead: onRead);
+        if (i == items.length) return ReadButton(onRead: onRead);
         final item = items[i];
-        return _ItemTile(
+        return CheatSheetItemTile(
           key: ValueKey(item.text),
-          request: request,
           item: item,
           mode: data.mode,
+          known: KnownButton(
+            () => markKnownWithUndo(context, ref, request, item),
+          ),
           onTap: onWordTap == null
               ? null
               : () => onWordTap(
@@ -200,164 +262,4 @@ class _Items extends StatelessWidget {
       },
     );
   }
-}
-
-/// A [child] (a message or a spinner) followed by the "Читать" button, for the
-/// states without rows: the button is there whatever the sheet holds.
-class _ListWithRead extends StatelessWidget {
-  const new({required this.child, required this.onRead});
-
-  final Widget child;
-  final VoidCallback onRead;
-
-  @override
-  Widget build(BuildContext context) {
-    return ListView(
-      children: [
-        child,
-        _ReadButton(onRead: onRead),
-      ],
-    );
-  }
-}
-
-class _Message extends StatelessWidget {
-  const new(this.text);
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.all(32),
-    child: Center(child: Text(text)),
-  );
-}
-
-/// The end of the list: saves the shown list, then goes to the reader.
-class _ReadButton extends StatelessWidget {
-  const new({required this.onRead});
-
-  final VoidCallback onRead;
-
-  @override
-  Widget build(BuildContext context) {
-    return SafeArea(
-      top: false,
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: FilledButton(onPressed: onRead, child: const Text('Читать')),
-      ),
-    );
-  }
-}
-
-class _ItemTile extends ConsumerWidget {
-  const new({
-    required this.request,
-    required this.item,
-    required this.mode,
-    required this.onTap,
-    super.key,
-  });
-
-  final CheatSheetRequest request;
-  final CheatSheetItem item;
-  final LookupMode mode;
-  final VoidCallback? onTap;
-
-  /// Hides the row and offers to bring it back. What "Undo" needs is captured
-  /// first: the row is gone from the list by then.
-  void _markKnown(BuildContext context, WidgetRef ref) {
-    final messenger = ScaffoldMessenger.of(context);
-    final known = ref.read(cheatSheetKnownProvider(request).notifier);
-    unawaited(known.markKnown(item));
-    messenger
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text('«Знаю»: ${item.text}'),
-          persist: false,
-          action: SnackBarAction(
-            label: 'Undo',
-            onPressed: () => unawaited(known.undo(item)),
-          ),
-        ),
-      );
-  }
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final gloss =
-        item.translation ??
-        ref.watch(itemGlossProvider((text: item.text, mode: mode))).value;
-    final theme = Theme.of(context);
-    final example = item.example;
-    final bars = zipfBars(item.zipf);
-    return ListTile(
-      onTap: onTap,
-      title: Row(
-        children: [
-          Flexible(child: Text(item.text, style: theme.textTheme.titleMedium)),
-          if (item.level.isKnown) ...[
-            const SizedBox(width: 8),
-            LevelBadge(level: WordLevel(item.level)),
-          ],
-          if (bars != null) ...[
-            const SizedBox(width: 8),
-            FrequencyBars(bars: bars),
-          ],
-          if (item.lookupCount > 0) ...[
-            const SizedBox(width: 8),
-            LookedUpMark(
-              key: Key('cheatsheet-looked-up-${item.text}'),
-              count: item.lookupCount,
-            ),
-          ],
-        ],
-      ),
-      subtitle: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          if (gloss != null && gloss.isNotEmpty) Text(gloss),
-          if (example != null && example.isNotEmpty)
-            Text.rich(
-              highlightWord(example, item.text, theme.textTheme.bodyMedium),
-            ),
-        ],
-      ),
-      // A button, not a label: it acts on the row, so it has a border and
-      // a check mark.
-      trailing: OutlinedButton.icon(
-        key: Key('cheatsheet-known-${item.text}'),
-        style: compactButtonStyle,
-        onPressed: () => _markKnown(context, ref),
-        icon: const Icon(Icons.check, size: 18),
-        label: const Text('Знаю'),
-      ),
-    );
-  }
-}
-
-/// [sentence] with the first occurrence of [word] (and its ending) in bold.
-///
-/// [word] is a lemma, the text may hold a form of it (`run` → `running`), so
-/// the match is the word as a prefix of a text word.
-TextSpan highlightWord(String sentence, String word, TextStyle? base) {
-  final match = RegExp(
-    '(?<![\\p{L}\\p{N}])${RegExp.escape(word)}[\\p{L}\\p{N}]*',
-    caseSensitive: false,
-    unicode: true,
-  ).firstMatch(sentence);
-  if (match == null) return TextSpan(text: sentence, style: base);
-  return TextSpan(
-    style: base,
-    children: [
-      TextSpan(text: sentence.substring(0, match.start)),
-      TextSpan(
-        text: match.group(0),
-        style: const TextStyle(fontWeight: FontWeight.bold),
-      ),
-      TextSpan(text: sentence.substring(match.end)),
-    ],
-  );
 }

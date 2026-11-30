@@ -367,6 +367,9 @@ final class DriftCheatSheetLog implements CheatSheetLog {
           bookId: snapshot.book.value,
           shownAt: snapshot.shownAt,
           lemmas: snapshot.lemmas,
+          fromLocator: Value(snapshot.from),
+          toLocator: Value(snapshot.to),
+          items: Value(snapshot.items),
         ),
       );
 
@@ -382,6 +385,9 @@ final class DriftCheatSheetLog implements CheatSheetLog {
                     book: BookId(row.bookId),
                     shownAt: row.shownAt,
                     lemmas: row.lemmas,
+                    from: row.fromLocator,
+                    to: row.toLocator,
+                    items: row.items ?? const [],
                   ),
           )
           // drift re-runs the query on any change of the table.

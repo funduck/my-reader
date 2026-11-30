@@ -38,6 +38,23 @@ final class CheatSheetItem {
     this.isProperName = false,
   });
 
+  /// Restores an item from [toJson] output.
+  ///
+  /// Missing or malformed optional fields get their defaults.
+  factory fromJson(Map<String, Object?> json) => CheatSheetItem(
+    text: json['text']! as String,
+    kind: CheatSheetItemKind.fromJson(json['kind']),
+    level: CefrLevel.values.firstWhere(
+      (value) => value.name == json['level'],
+      orElse: () => CefrLevel.unknown,
+    ),
+    translation: json['translation'] as String?,
+    example: json['example'] as String?,
+    zipf: (json['zipf'] as num?)?.toDouble(),
+    lookupCount: json['lookupCount'] is int ? json['lookupCount']! as int : 0,
+    isProperName: json['isProperName'] == true,
+  );
+
   /// The word or expression.
   final String text;
 
@@ -65,6 +82,18 @@ final class CheatSheetItem {
   /// sentence and never in lower case). Such a word is difficult only by a
   /// positive [lookupCount].
   final bool isProperName;
+
+  /// JSON form for storage; null and default fields are omitted.
+  Map<String, Object?> toJson() => {
+    'text': text,
+    'kind': kind.toJson(),
+    'level': level.name,
+    if (translation != null) 'translation': translation,
+    if (example != null) 'example': example,
+    if (zipf != null) 'zipf': zipf,
+    if (lookupCount != 0) 'lookupCount': lookupCount,
+    if (isProperName) 'isProperName': true,
+  };
 
   /// Copy with [lookupCount] replaced.
   CheatSheetItem copyWith({int? lookupCount}) => CheatSheetItem(

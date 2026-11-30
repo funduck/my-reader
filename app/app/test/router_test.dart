@@ -102,7 +102,7 @@ void main() {
       tester.element(find.byType(Scaffold)),
     );
     container.read(routerProvider).go(Routes.cheatsheetFor('b2'));
-    for (var i = 0; i < 2; i++) {
+    for (var i = 0; i < 3; i++) {
       await tester.runAsync(
         () => Future<void>.delayed(const Duration(milliseconds: 50)),
       );

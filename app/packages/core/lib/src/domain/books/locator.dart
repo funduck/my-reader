@@ -70,6 +70,24 @@ final class Locator {
     engineHint: engineHint ?? this.engineHint,
   );
 
+  /// Compares the place of this locator in the book with [other]'s: negative
+  /// when this one is earlier, zero when the places are the same, positive
+  /// when it is later.
+  ///
+  /// The order is the chapter [ChapterRef.index], then [progression]; the
+  /// quote, the engine hint and the chapter href do not count. The locators
+  /// must belong to one book: [book] is not checked.
+  int comparePosition(Locator other) {
+    final byChapter = chapter.index.compareTo(other.chapter.index);
+    return byChapter != 0
+        ? byChapter
+        : progression.compareTo(other.progression);
+  }
+
+  /// Whether this position is strictly earlier in the book than [other]
+  /// (see [comparePosition]).
+  bool isBefore(Locator other) => comparePosition(other) < 0;
+
   /// JSON form for storage; null fields are omitted.
   Map<String, Object?> toJson() => {
     'book': book.value,
