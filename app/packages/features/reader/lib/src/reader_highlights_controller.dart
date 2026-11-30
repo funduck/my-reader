@@ -17,8 +17,11 @@ final Logger _log = Logger('ReaderHighlightsController');
 /// (the word whose translation is open); `recent` holds [recent]. Word kinds
 /// follow the switches of [prefs]: none while `prefs.enabled` is off. Empty
 /// kinds are left out, so with nothing to show the result equals
-/// [ReaderHighlights.none].
+/// [ReaderHighlights.none]. [cheatSheetMarks] go to `ReaderHighlights.marks`
+/// as they are: they are signs on the margin, not word highlights, so the
+/// switches of [prefs] do not touch them.
 ReaderHighlights composeHighlights({
+  List<ReaderMark> cheatSheetMarks = const [],
   List<Locator> marks = const [],
   Locator? looking,
   Locator? recent,
@@ -41,6 +44,7 @@ ReaderHighlights composeHighlights({
         HighlightKind.lookedUp: words.lookedUp,
       if (on(prefs.difficult, difficult)) HighlightKind.difficult: difficult,
     },
+    marks: cheatSheetMarks,
   );
 }
 
@@ -92,6 +96,7 @@ final class ReaderHighlightsController {
   HighlightPrefs _prefs = const HighlightPrefs();
   WordHighlightSets _words = const WordHighlightSets();
   Set<String> _difficult = const {};
+  List<ReaderMark> _cheatSheetMarks = const [];
 
   WordHighlightSource? _wordSource;
   StreamSubscription<UserProfile>? _profileSub;
@@ -160,6 +165,13 @@ final class ReaderHighlightsController {
     _apply();
   }
 
+  /// The marks of the last cheat sheet changed (T-133); they replace the
+  /// previous ones.
+  void cheatSheetMarksChanged(List<ReaderMark> marks) {
+    _cheatSheetMarks = marks;
+    _apply();
+  }
+
   /// The reader moved to [chapter].
   void chapterChanged(ChapterRef chapter) => _tracker?.setChapter(chapter);
 
@@ -221,6 +233,7 @@ final class ReaderHighlightsController {
       prefs: _prefs,
       words: _words,
       difficult: _difficult,
+      cheatSheetMarks: _cheatSheetMarks,
     );
     if (highlights == _applied) return;
     _applied = highlights;

@@ -10,9 +10,12 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:logging/logging.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:reader_api/reader_api.dart';
 
+import 'cheat_sheet_marks.dart';
 import 'difficult_words.dart';
 import 'display_sync.dart';
+import 'mark_menu.dart';
 import 'providers.dart';
 import 'quick_settings_sheet.dart';
 import 'reader_highlights_controller.dart';
@@ -67,6 +70,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
   late final ReadingSession _session;
   late final DisplaySync _display;
   late final ReaderHighlightsController _highlights;
+  late final CheatSheetMarksSource _marks;
   late final ProfileRepository _profiles;
   late final SystemChromeGateway _chrome;
 
@@ -101,6 +105,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
       engineFactory: ref.read(readerEngineFactoryProvider),
       onTextSelected: _lookup,
       onViewTapped: () => _setMenu(visible: !_menuVisible),
+      onMarkTapped: _markTapped,
       onPositionChanged: (at) => _highlights.chapterChanged(at.chapter),
     );
     _display = DisplaySync(profiles: _profiles);
@@ -123,6 +128,11 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
         terms: () => ref.read(termRepositoryProvider),
         onChanged: onChanged,
       ),
+    );
+    _marks = CheatSheetMarksSource(
+      book: widget.bookId,
+      cheatSheets: () => ref.read(cheatSheetLogProvider),
+      onChanged: _highlights.cheatSheetMarksChanged,
     );
     _phone =
         defaultTargetPlatform == TargetPlatform.android ||
@@ -168,6 +178,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
     // A place opened from a route link (history) is marked in the text.
     final target = widget.locator;
     _highlights.attach(engine, marks: [?target], prefs: profile?.highlights);
+    _marks.start();
     setState(() => _book = book);
     unawaited(_session.measureChapters());
     unawaited(
@@ -230,6 +241,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _applyBars(visible: true);
+    unawaited(_marks.dispose());
     _highlights.dispose();
     _display.dispose();
     unawaited(_session.close());
@@ -260,6 +272,19 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
     }
   }
 
+  /// A mark in the margin was tapped: its menu opens the saved cheat sheet.
+  void _markTapped(ReaderMark mark, Offset position) {
+    final from = _marks.openAt;
+    if (!mounted || from == null || widget.onOpenCheatSheet == null) return;
+    unawaited(
+      showMarkMenu(
+        context,
+        at: position,
+        onOpenCheatSheet: () => _openCheatSheet(from),
+      ),
+    );
+  }
+
   void _openQuickSettings() {
     showModalBottomSheet<void>(
       context: context,
@@ -270,8 +295,9 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
     );
   }
 
-  void _openCheatSheet() {
-    final at = _session.current;
+  /// Opens the cheat sheet at [target], or at the current position.
+  void _openCheatSheet([Locator? target]) {
+    final at = target ?? _session.current;
     if (at != null) {
       _session.flush();
       _leave(() => widget.onOpenCheatSheet?.call(at));

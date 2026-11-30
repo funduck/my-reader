@@ -479,6 +479,125 @@ void main() {
     await close(tester);
   });
 
+  group('cheat sheet marks (T-133)', () {
+    final from = at(1, 0.2);
+    final to = at(1, 0.6);
+
+    Future<void> saveSheet({Locator? from, Locator? to, int hour = 12}) =>
+        cheatSheets.save(
+          CheatSheetSnapshot(
+            book: id,
+            shownAt: DateTime.utc(2024, 5, 1, hour),
+            lemmas: const ['cargo'],
+            from: from,
+            to: to,
+          ),
+        );
+
+    List<ReaderMark> marks(_FakeEngine engine) => engine.allHighlights.isEmpty
+        ? const []
+        : engine.allHighlights.last.marks;
+
+    Future<void> settle(WidgetTester tester) async {
+      await tester.pump();
+      await tester.pump();
+    }
+
+    macTest('the engine gets the start and the end of the last cheat sheet', (
+      tester,
+    ) async {
+      await saveSheet(from: from, to: to);
+      await open(tester);
+      expect(marks(engines.single), [
+        ReaderMark(kind: ReaderMarkKind.cheatSheetStart, at: from),
+        ReaderMark(kind: ReaderMarkKind.cheatSheetEnd, at: to),
+      ]);
+      await close(tester);
+    });
+
+    macTest('an old snapshot without the place gives no marks; a new one '
+        'replaces them', (tester) async {
+      await saveSheet();
+      await open(tester);
+      final engine = engines.single;
+      expect(marks(engine), isEmpty);
+
+      await saveSheet(from: from, to: to, hour: 13);
+      await settle(tester);
+      expect(marks(engine), hasLength(2));
+
+      final other = at(2, 0.1);
+      await saveSheet(from: other, to: at(2, 0.4), hour: 14);
+      await settle(tester);
+      expect(marks(engine).first.at, other);
+      expect(marks(engine), hasLength(2));
+      await close(tester);
+    });
+
+    macTest('a tap on a mark opens a menu; "Open cheat sheet" passes the '
+        'start of the saved piece', (tester) async {
+      await saveSheet(from: from, to: to);
+      final opened = <Locator>[];
+      await tester.pumpWidget(app(onOpenCheatSheet: opened.add));
+      await settle(tester);
+      // Somewhere else than the start of the piece.
+      engines.single.emit(PositionChanged(at(0, 0.9)));
+      await tester.pump();
+
+      engines.single.emit(
+        MarkTapped(
+          mark: marks(engines.single).last,
+          position: const Offset(300, 200),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Open cheat sheet'), findsOneWidget);
+      expect(opened, isEmpty);
+
+      await tester.tap(find.text('Open cheat sheet'));
+      await tester.pumpAndSettle();
+      expect(opened, [from]);
+      expect(find.text('Open cheat sheet'), findsNothing);
+      await close(tester);
+    });
+
+    macTest('the menu closes without opening anything', (tester) async {
+      await saveSheet(from: from, to: to);
+      final opened = <Locator>[];
+      await tester.pumpWidget(app(onOpenCheatSheet: opened.add));
+      await settle(tester);
+
+      engines.single.emit(
+        MarkTapped(
+          mark: marks(engines.single).first,
+          position: const Offset(20, 100),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tapAt(const Offset(700, 500));
+      await tester.pumpAndSettle();
+      expect(find.text('Open cheat sheet'), findsNothing);
+      expect(opened, isEmpty);
+      await close(tester);
+    });
+
+    macTest('without a cheat sheet callback a tap on a mark shows no menu', (
+      tester,
+    ) async {
+      await saveSheet(from: from, to: to);
+      await open(tester);
+      engines.single.emit(
+        MarkTapped(
+          mark: marks(engines.single).first,
+          position: const Offset(20, 100),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Open cheat sheet'), findsNothing);
+      await close(tester);
+    });
+  });
+
   group('progress panel', () {
     // Chapters of 4, 4, 6 and 5 characters: 19 in all.
     String caption(WidgetTester tester) => tester

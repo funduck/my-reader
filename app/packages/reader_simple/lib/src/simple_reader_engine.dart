@@ -356,6 +356,12 @@ class SimpleReaderEngine implements ReaderEngine, TextInteractions {
   void viewTapped(Offset position, Size size) =>
       _emit(ViewTapped(position: position, size: size));
 
+  /// A mark in the margin was tapped; its badge is centred at [center] on
+  /// the screen (T-133).
+  @internal
+  void markTapped(ReaderMark mark, Offset center) =>
+      _emit(MarkTapped(mark: mark, position: center));
+
   @override
   @internal
   void textSelected(TextTarget target, int start, int end) {

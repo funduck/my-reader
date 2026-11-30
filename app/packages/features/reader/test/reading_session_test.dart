@@ -19,6 +19,7 @@ void main() {
   late List<FakeEngine> engines;
   late List<String> selected;
   late int taps;
+  late List<(ReaderMark, Offset)> markTaps;
 
   Locator at(int chapter, double progression) => Locator(
     book: id,
@@ -38,6 +39,7 @@ void main() {
     engines = [];
     selected = [];
     taps = 0;
+    markTaps = [];
     await books.save(
       Book(
         id: id,
@@ -67,6 +69,7 @@ void main() {
         },
         onTextSelected: (text, _, _) => selected.add(text),
         onViewTapped: () => taps++,
+        onMarkTapped: (mark, position) => markTaps.add((mark, position)),
       );
 
   group('start', () {
@@ -152,6 +155,16 @@ void main() {
         ..emit(const ViewTapped(position: Offset.zero, size: Size(10, 10)));
       expect(selected, ['dune']);
       expect(taps, 1);
+      await s.close();
+    });
+
+    test('a tap on a mark goes to its callback, not to the view tap', () async {
+      final s = session();
+      await s.start();
+      final mark = ReaderMark(kind: ReaderMarkKind.cheatSheetEnd, at: at(1, 0));
+      engines.single.emit(MarkTapped(mark: mark, position: const Offset(3, 4)));
+      expect(markTaps, [(mark, const Offset(3, 4))]);
+      expect(taps, 0);
       await s.close();
     });
 

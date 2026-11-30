@@ -10,6 +10,7 @@ import 'package:reader_api/reader_api.dart';
 import 'highlight_plates.dart';
 import 'highlights.dart';
 import 'interactions.dart';
+import 'mark_badges.dart';
 import 'position.dart';
 import 'reader_style.dart';
 
@@ -113,6 +114,8 @@ class BlockView extends StatelessWidget {
     required this.loadResource,
     required this.interactions,
     this.highlights = const [],
+    this.marks = const [],
+    this.onMarkTap,
     this.pulse,
     super.key,
   });
@@ -138,13 +141,24 @@ class BlockView extends StatelessWidget {
   /// The opacity of the `recent` plates (T-124); `null` — full.
   final Animation<double>? pulse;
 
+  /// Marks drawn in the margin next to the block (T-133).
+  final List<ReaderMark> marks;
+
+  /// Called when one of [marks] is tapped.
+  final MarkTapCallback? onMarkTap;
+
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: EdgeInsets.symmetric(
-      horizontal: style.settings.horizontalPadding,
-      vertical: ReaderStyle.blockPadding,
+  Widget build(BuildContext context) => MarkBadges(
+    marks: marks,
+    style: style,
+    onTap: onMarkTap,
+    child: Padding(
+      padding: EdgeInsets.symmetric(
+        horizontal: style.settings.horizontalPadding,
+        vertical: ReaderStyle.blockPadding,
+      ),
+      child: _content(block, 0),
     ),
-    child: _content(block, 0),
   );
 
   /// The widget of [block]; [base] is the offset of its text in the text of
