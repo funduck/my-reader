@@ -5,11 +5,11 @@ import 'package:core/domain_books.dart';
 import 'package:core/domain_lookup.dart';
 import 'package:core/ports.dart';
 import 'package:features_common/features_common.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:logging/logging.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'cheatsheet_controls.dart';
+import 'item_labels.dart';
 import 'providers.dart';
 
 /// Called when the user taps a word of the list; opens the lookup sheet.
@@ -17,20 +17,6 @@ typedef WordTapCallback = void Function(
   BuildContext context,
   LookupQuery query,
 );
-
-final Logger _log = Logger('CheatSheetScreen');
-
-/// The levels offered for "above": a word of the top level has nothing above.
-/// Page counts offered for the piece; the same as in the settings (features
-/// do not import each other, so the list is repeated there).
-const List<int> _pageChoices = [1, 2, 3, 5, 10, 15, 20, 30];
-
-const List<CefrLevel> _pickableLevels = [
-  CefrLevel.a2,
-  CefrLevel.b1,
-  CefrLevel.b2,
-  CefrLevel.c1,
-];
 
 /// Warm-up before reading: the hard words of the next piece of [bookId], each
 /// with its level, frequency, a short meaning and a quote from the text.
@@ -79,7 +65,7 @@ class CheatSheetScreen extends ConsumerWidget {
       body: Column(
         children: [
           // Above the sheet, not inside it: they stay while it is rebuilt.
-          if (profile != null) _Controls(profile: profile),
+          if (profile != null) CheatSheetControls(profile: profile),
           Expanded(
             child: load.when(
               loading: () => _ListWithRead(
@@ -119,8 +105,8 @@ class CheatSheetScreen extends ConsumerWidget {
   }
 
   static String _title(CheatSheetScope scope) => switch (scope) {
-    CheatSheetPages(:final pages) => 'Следующие ~$pages стр.',
     CheatSheetChapter() => 'До конца главы',
+    CheatSheetPages(:final pages) => 'Следующие ~$pages стр.',
   };
 }
 
@@ -160,218 +146,6 @@ class _Body extends ConsumerWidget {
         ),
       ),
     };
-  }
-}
-
-/// Saves the change of the profile; the level and the limit are the same
-/// values as in the settings.
-Future<void> _updateProfile(
-  WidgetRef ref,
-  UserProfile Function(UserProfile) change,
-) async {
-  try {
-    final repository = ref.read(profileRepositoryProvider);
-    await repository.update(change);
-  } on Object catch (error, stack) {
-    _log.warning('Cannot save the profile', error, stack);
-  }
-}
-
-class _Controls extends ConsumerWidget {
-  const new({required this.profile});
-
-  final UserProfile profile;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-      child: Wrap(
-        spacing: 16,
-        runSpacing: 8,
-        crossAxisAlignment: WrapCrossAlignment.center,
-        children: [
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Text('Выше уровня'),
-              const SizedBox(width: 8),
-              SegmentedButton<CefrLevel>(
-                key: const Key('cheatsheet-level'),
-                showSelectedIcon: false,
-                emptySelectionAllowed: true,
-                segments: [
-                  for (final level in _pickableLevels)
-                    ButtonSegment(
-                      value: level,
-                      label: Text(level.name.toUpperCase()),
-                    ),
-                ],
-                selected: {
-                  if (_pickableLevels.contains(profile.level)) profile.level,
-                },
-                onSelectionChanged: (s) => unawaited(
-                  _updateProfile(ref, (p) => p.copyWith(level: s.first)),
-                ),
-              ),
-            ],
-          ),
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Text('Слов'),
-              const SizedBox(width: 8),
-              _LimitField(limit: profile.cheatSheetLimit),
-            ],
-          ),
-          _ScopeControl(scope: profile.scope),
-        ],
-      ),
-    );
-  }
-}
-
-/// The piece of text the sheet covers: a number of pages or the rest of the
-/// chapter. The same value as "Cheat sheet piece" in the settings; a change
-/// builds the sheet again.
-class _ScopeControl extends ConsumerWidget {
-  const new({required this.scope});
-
-  final CheatSheetScope scope;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final pages = switch (scope) {
-      CheatSheetPages(:final pages) => pages,
-      CheatSheetChapter() => null,
-    };
-    final choices = {..._pageChoices, ?pages}.toList()..sort();
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        SegmentedButton<bool>(
-          key: const Key('cheatsheet-scope'),
-          showSelectedIcon: false,
-          segments: const [
-            ButtonSegment(value: true, label: Text('Страниц')),
-            ButtonSegment(value: false, label: Text('До конца главы')),
-          ],
-          selected: {pages != null},
-          onSelectionChanged: (s) => unawaited(
-            _updateProfile(
-              ref,
-              (p) => p.copyWith(
-                scope: s.first
-                    ? CheatSheetScope.defaultScope
-                    : const CheatSheetChapter(),
-              ),
-            ),
-          ),
-        ),
-        if (pages != null) ...[
-          const SizedBox(width: 8),
-          DropdownButton<int>(
-            key: const Key('cheatsheet-pages'),
-            value: pages,
-            items: [
-              for (final n in choices)
-                DropdownMenuItem(value: n, child: Text('$n')),
-            ],
-            onChanged: (n) {
-              if (n != null && n != pages) {
-                unawaited(
-                  _updateProfile(
-                    ref,
-                    (p) => p.copyWith(scope: CheatSheetPages(n)),
-                  ),
-                );
-              }
-            },
-          ),
-        ],
-      ],
-    );
-  }
-}
-
-/// The number of words: digits only, saved when the focus leaves the field or
-/// on Enter. An empty or zero value goes back to the saved number; more than
-/// the maximum becomes the maximum.
-class _LimitField extends ConsumerStatefulWidget {
-  const new({required this.limit});
-
-  final int limit;
-
-  @override
-  ConsumerState<_LimitField> createState() => _LimitFieldState();
-}
-
-class _LimitFieldState extends ConsumerState<_LimitField> {
-  late final TextEditingController _controller = TextEditingController(
-    text: '${widget.limit}',
-  );
-  late final FocusNode _focus = FocusNode()..addListener(_onFocus);
-
-  void _onFocus() {
-    if (!_focus.hasFocus) _commit();
-  }
-
-  /// Shows [value] as the field text, cursor at the end.
-  void _show(int value) {
-    final text = '$value';
-    if (_controller.text == text) return;
-    _controller.value = TextEditingValue(
-      text: text,
-      selection: TextSelection.collapsed(offset: text.length),
-    );
-  }
-
-  void _commit() {
-    final entered = int.tryParse(_controller.text);
-    if (entered == null || entered < minCheatSheetLimit) {
-      _show(widget.limit);
-      return;
-    }
-    final value = entered > maxCheatSheetLimit ? maxCheatSheetLimit : entered;
-    _show(value);
-    if (value != widget.limit) {
-      unawaited(_updateProfile(ref, (p) => p.copyWith(cheatSheetLimit: value)));
-    }
-  }
-
-  @override
-  void didUpdateWidget(_LimitField oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.limit != widget.limit && !_focus.hasFocus) {
-      _show(widget.limit);
-    }
-  }
-
-  @override
-  void dispose() {
-    _focus.dispose();
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      width: 72,
-      child: TextField(
-        key: const Key('cheatsheet-limit'),
-        controller: _controller,
-        focusNode: _focus,
-        keyboardType: TextInputType.number,
-        textInputAction: TextInputAction.done,
-        inputFormatters: [
-          FilteringTextInputFormatter.digitsOnly,
-          LengthLimitingTextInputFormatter(4),
-        ],
-        decoration: const InputDecoration(isDense: true),
-        onSubmitted: (_) => _commit(),
-      ),
-    );
   }
 }
 
@@ -559,75 +333,6 @@ class _ItemTile extends ConsumerWidget {
         onPressed: () => _markKnown(context, ref),
         icon: const Icon(Icons.check, size: 18),
         label: const Text('Знаю'),
-      ),
-    );
-  }
-}
-
-/// The mark of a word the user translated before (T-121): a translate icon
-/// and the number of lookups as `×N`.
-///
-/// An [InfoLabel]: the icon and the number carry the meaning without colour;
-/// a screen reader reads one phrase instead of the two pieces.
-class LookedUpMark extends StatelessWidget {
-  /// Creates the mark for a word looked up [count] times (above 0).
-  const new({required this.count, super.key});
-
-  /// How many times the word was looked up.
-  final int count;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return InfoLabel(
-      semanticsLabel: 'переводил: $count',
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(Icons.translate, size: 14, color: theme.colorScheme.primary),
-          const SizedBox(width: 2),
-          Text('×$count'),
-        ],
-      ),
-    );
-  }
-}
-
-/// Word frequency as signal bars in an [InfoLabel]: [bars] of 5 are filled,
-/// 5 is a very common word. The bars grow in height, so the count reads
-/// without the colour.
-class FrequencyBars extends StatelessWidget {
-  /// Creates the bars; [bars] is from 1 to 5.
-  const new({required this.bars, super.key});
-
-  /// How many bars are filled, 1..5.
-  final int bars;
-
-  /// The number of bars drawn.
-  static const int total = 5;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return InfoLabel(
-      semanticsLabel: 'частотность $bars из $total',
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.end,
-        children: [
-          for (var i = 1; i <= total; i++)
-            Padding(
-              padding: const EdgeInsetsDirectional.only(end: 2),
-              child: Container(
-                width: 3,
-                height: 3.0 + 2 * i,
-                decoration: BoxDecoration(
-                  color: i <= bars ? scheme.primary : scheme.outlineVariant,
-                  borderRadius: BorderRadius.circular(1),
-                ),
-              ),
-            ),
-        ],
       ),
     );
   }

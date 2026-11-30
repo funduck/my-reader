@@ -75,41 +75,42 @@ void main() {
     expect(tile(tester, 'highlights-enabled').onChanged, isNotNull);
   });
 
-  testWidgets('a tap on a bar saves the threshold', (tester) async {
+  Finder thresholdPart(Finder matching) => find.descendant(
+    of: find.byKey(const Key('frequency-threshold')),
+    matching: matching,
+  );
+
+  testWidgets('plus and minus save the threshold', (tester) async {
     final profile = FakeProfileRepository();
     await pump(tester, profile);
     expect((await profile.get()).highlights.minFrequencyBars, 1);
-    await tester.tap(find.byKey(const Key('frequency-bar-4')));
-    await tester.pumpAndSettle();
+    for (var i = 0; i < 3; i++) {
+      await tester.tap(thresholdPart(find.byTooltip('Increase')));
+      await tester.pumpAndSettle();
+    }
     var saved = (await profile.get()).highlights;
     expect(saved.minFrequencyBars, 4);
     // The other fields stay as they were.
     expect(saved.cheatSheet, isTrue);
     expect(saved.difficult, isFalse);
-    expect(
-      tester.widget<FrequencyThreshold>(find.byType(FrequencyThreshold)).bars,
-      4,
-    );
-    await tester.tap(find.byKey(const Key('frequency-bar-1')));
+    expect(find.text('4'), findsOneWidget);
+
+    await tester.tap(thresholdPart(find.byTooltip('Decrease')));
     await tester.pumpAndSettle();
     saved = (await profile.get()).highlights;
-    expect(saved.minFrequencyBars, 1);
+    expect(saved.minFrequencyBars, 3);
   });
 
-  testWidgets('the threshold is a control: framed, bars answer a press', (
-    tester,
-  ) async {
-    await pump(tester, FakeProfileRepository());
+  testWidgets('a typed threshold above 5 saves 5', (tester) async {
+    final profile = FakeProfileRepository();
+    await pump(tester, profile);
 
-    final picker = find.byType(FrequencyThreshold);
-    final frame = tester.widget<DecoratedBox>(
-      find.descendant(of: picker, matching: find.byType(DecoratedBox)).first,
-    );
-    expect((frame.decoration as BoxDecoration).border, isNotNull);
-    expect(
-      find.descendant(of: picker, matching: find.byType(InkWell)),
-      findsNWidgets(5),
-    );
+    await tester.enterText(thresholdPart(find.byType(TextField)), '9');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+
+    expect((await profile.get()).highlights.minFrequencyBars, 5);
+    expect(find.text('5'), findsOneWidget);
   });
 
   testWidgets('the threshold is read from the profile', (tester) async {
@@ -118,20 +119,11 @@ void main() {
     );
     await pump(tester, profile);
     expect(
-      tester.widget<FrequencyThreshold>(find.byType(FrequencyThreshold)).bars,
+      tester
+          .widget<NumberStepper>(find.byKey(const Key('frequency-threshold')))
+          .value,
       3,
     );
-    final handle = tester.ensureSemantics();
-    expect(
-      tester.getSemantics(find.byKey(const Key('frequency-bar-3'))),
-      matchesSemantics(
-        label: 'at least 3 of 5 bars',
-        isButton: true,
-        isSelected: true,
-        hasSelectedState: true,
-        hasTapAction: true,
-      ),
-    );
-    handle.dispose();
+    expect(find.text('3'), findsOneWidget);
   });
 }

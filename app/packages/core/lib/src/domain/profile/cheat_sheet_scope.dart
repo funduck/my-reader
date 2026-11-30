@@ -1,5 +1,11 @@
 import 'package:meta/meta.dart';
 
+/// Fewest conventional pages a cheat sheet covers.
+const minCheatSheetPages = 1;
+
+/// Most conventional pages a cheat sheet covers, as the user can pick them.
+const maxCheatSheetPages = 100;
+
 /// Which piece of text a cheat sheet analyses.
 @immutable
 sealed class CheatSheetScope {

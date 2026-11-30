@@ -87,88 +87,31 @@ class HighlightsSection extends ConsumerWidget {
           (h, v) => h.copyWith(recent: v),
         ),
         const SizedBox(height: 12),
-        const Text('Word frequency threshold'),
-        const SizedBox(height: 4),
-        Text(
-          'Words with fewer bars are left out of the cheat sheet and the '
-          'difficult words highlight. One bar leaves everything in.',
-          style: Theme.of(context).textTheme.bodySmall,
-        ),
-        FrequencyThreshold(
-          bars: highlights.minFrequencyBars,
-          onChanged: (bars) => unawaited(
-            _updateHighlights(ref, (h) => h.copyWith(minFrequencyBars: bars)),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-/// Five frequency bars, the same as in the cheat sheet, that pick a threshold
-/// by a tap: the bars up to [bars] are filled.
-///
-/// The bars grow in height, so the value reads without the colour. Unlike the
-/// frequency label of the cheat sheet it can be pressed, so the bars sit in an
-/// outlined frame and every bar answers a press with a ripple (T-126).
-class FrequencyThreshold extends StatelessWidget {
-  /// Creates the picker; [bars] is from [minHighlightBars] to
-  /// [maxHighlightBars].
-  const new({required this.bars, required this.onChanged, super.key});
-
-  /// The chosen threshold, 1..5.
-  final int bars;
-
-  /// Called with the tapped bar number.
-  final ValueChanged<int> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        border: Border.all(color: scheme.outline),
-        borderRadius: BorderRadius.circular(8),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.end,
-        children: [
-          for (var i = minHighlightBars; i <= maxHighlightBars; i++)
-            Semantics(
-              button: true,
-              selected: i == bars,
-              label: 'at least $i of $maxHighlightBars bars',
-              excludeSemantics: true,
-              onTap: () => onChanged(i),
-              child: InkWell(
-                key: Key('frequency-bar-$i'),
-                borderRadius: BorderRadius.circular(8),
-                onTap: () => onChanged(i),
-                child: SizedBox(
-                  width: 44,
-                  height: 48,
-                  child: Align(
-                    alignment: Alignment.bottomCenter,
-                    child: Padding(
-                      padding: const EdgeInsets.only(bottom: 12),
-                      child: Container(
-                        width: 3,
-                        height: 3.0 + 2 * i,
-                        decoration: BoxDecoration(
-                          color: i <= bars
-                              ? scheme.primary
-                              : scheme.outlineVariant,
-                          borderRadius: BorderRadius.circular(1),
-                        ),
-                      ),
-                    ),
-                  ),
+        Row(
+          children: [
+            const Expanded(child: Text('Word frequency threshold')),
+            NumberStepper(
+              key: const Key('frequency-threshold'),
+              value: highlights.minFrequencyBars,
+              min: minHighlightBars,
+              max: maxHighlightBars,
+              label: 'Word frequency threshold',
+              onChanged: (bars) => unawaited(
+                _updateHighlights(
+                  ref,
+                  (h) => h.copyWith(minFrequencyBars: bars),
                 ),
               ),
             ),
-        ],
-      ),
+          ],
+        ),
+        Text(
+          'Frequency in bars, 1 to 5, as on the cheat sheet. Words with fewer '
+          'bars are left out of the cheat sheet and the difficult words '
+          'highlight. 1 leaves everything in.',
+          style: Theme.of(context).textTheme.bodySmall,
+        ),
+      ],
     );
   }
 }

@@ -276,14 +276,30 @@ void main() {
     }
   }
 
+  Finder limitPart(Finder matching) => find.descendant(
+    of: find.byKey(const Key('cheatsheet-limit')),
+    matching: matching,
+  );
+
   String limitText(WidgetTester tester) => tester
-      .widget<TextField>(find.byKey(const Key('cheatsheet-limit')))
+      .widget<TextField>(limitPart(find.byType(TextField)))
       .controller!
       .text;
 
+  /// Picks [name] ("B2") from the level list above the sheet.
+  Future<void> pickLevel(WidgetTester tester, String name) async {
+    await tester.tap(find.byKey(const Key('cheatsheet-level')));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    await tester.tap(find.text(name).last);
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    await settle(tester);
+  }
+
   /// Types [text] into the limit field and presses Enter.
   Future<void> enterLimit(WidgetTester tester, String text) async {
-    await tester.enterText(find.byKey(const Key('cheatsheet-limit')), text);
+    await tester.enterText(limitPart(find.byType(TextField)), text);
     await tester.testTextInput.receiveAction(TextInputAction.done);
     await settle(tester);
   }
@@ -330,23 +346,11 @@ void main() {
       // The profile of the test: B1, limit 10. w4 is B1, not above B1.
       expect(shownWords(tester), ['w1', 'w2', 'w3', 'w5']);
 
-      await tester.tap(
-        find.descendant(
-          of: find.byKey(const Key('cheatsheet-level')),
-          matching: find.text('A2'),
-        ),
-      );
-      await settle(tester);
+      await pickLevel(tester, 'A2');
       expect(shownWords(tester), ['w1', 'w2', 'w3', 'w4', 'w5']);
       expect((await profiles.get()).level, CefrLevel.a2);
 
-      await tester.tap(
-        find.descendant(
-          of: find.byKey(const Key('cheatsheet-level')),
-          matching: find.text('B2'),
-        ),
-      );
-      await settle(tester);
+      await pickLevel(tester, 'B2');
       expect(shownWords(tester), ['w2', 'w5']);
 
       await enterLimit(tester, '3');
@@ -383,7 +387,7 @@ void main() {
       expect(generator.calls, hasLength(1));
     });
 
-    testWidgets('an empty or zero value returns to the saved number', (
+    testWidgets('an empty value returns to the saved number; 0 becomes 1', (
       tester,
     ) async {
       await open(tester, from: at(0, 0));
@@ -391,8 +395,39 @@ void main() {
       expect(limitText(tester), '10');
       expect((await profiles.get()).cheatSheetLimit, 10);
       await enterLimit(tester, '0');
-      expect(limitText(tester), '10');
-      expect((await profiles.get()).cheatSheetLimit, 10);
+      expect(limitText(tester), '1');
+      expect((await profiles.get()).cheatSheetLimit, 1);
+    });
+
+    testWidgets('"Больше" and "Меньше" change the limit by one', (
+      tester,
+    ) async {
+      await open(tester, from: at(0, 0));
+      await tester.tap(limitPart(find.byTooltip('Больше')));
+      await settle(tester);
+      expect((await profiles.get()).cheatSheetLimit, 11);
+      await tester.tap(limitPart(find.byTooltip('Меньше')));
+      await tester.pump();
+      await tester.tap(limitPart(find.byTooltip('Меньше')));
+      await settle(tester);
+      expect((await profiles.get()).cheatSheetLimit, 9);
+      expect(limitText(tester), '9');
+      expect(generator.calls, hasLength(1));
+    });
+
+    testWidgets('a level below A2 shows as a hint with nothing picked', (
+      tester,
+    ) async {
+      await profiles.save(const UserProfile(level: CefrLevel.a1));
+      await open(tester, from: at(0, 0));
+      final select = tester.widget<DropdownButton<CefrLevel>>(
+        find.descendant(
+          of: find.byKey(const Key('cheatsheet-level')),
+          matching: find.byType(DropdownButton<CefrLevel>),
+        ),
+      );
+      expect(select.value, isNull);
+      expect(find.text('A1'), findsOneWidget);
     });
 
     testWidgets('more than 500 becomes 500; the field keeps digits only', (
@@ -403,13 +438,13 @@ void main() {
       expect(limitText(tester), '500');
       expect((await profiles.get()).cheatSheetLimit, 500);
 
-      await tester.enterText(find.byKey(const Key('cheatsheet-limit')), '1a2');
+      await tester.enterText(limitPart(find.byType(TextField)), '1a2');
       expect(limitText(tester), '12');
     });
 
     testWidgets('losing the focus saves the value', (tester) async {
       await open(tester, from: at(0, 0));
-      await tester.enterText(find.byKey(const Key('cheatsheet-limit')), '4');
+      await tester.enterText(limitPart(find.byType(TextField)), '4');
       FocusManager.instance.primaryFocus?.unfocus();
       await settle(tester);
       expect((await profiles.get()).cheatSheetLimit, 4);
@@ -542,13 +577,7 @@ void main() {
       tester,
     ) async {
       await open(tester, from: at(0, 0));
-      await tester.tap(
-        find.descendant(
-          of: find.byKey(const Key('cheatsheet-level')),
-          matching: find.text('B2'),
-        ),
-      );
-      await settle(tester);
+      await pickLevel(tester, 'B2');
       clock.advance(const Duration(minutes: 1));
 
       await pressRead(tester);
@@ -688,9 +717,14 @@ void main() {
     ) async {
       await open(tester, from: at(0, 0));
       expect(find.text('Следующие ~10 стр.'), findsOneWidget);
-      await tester.tap(find.byKey(const Key('cheatsheet-pages')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('3').last);
+      await tester.enterText(
+        find.descendant(
+          of: find.byKey(const Key('cheatsheet-pages')),
+          matching: find.byType(TextField),
+        ),
+        '3',
+      );
+      await tester.testTextInput.receiveAction(TextInputAction.done);
       await settle(tester);
       expect((await profiles.get()).scope, const CheatSheetPages(3));
       expect(find.text('Следующие ~3 стр.'), findsOneWidget);
@@ -701,13 +735,7 @@ void main() {
         lessThanOrEqualTo(generator.calls.first.to.progression),
       );
 
-      await tester.tap(
-        find.descendant(
-          of: find.byKey(const Key('cheatsheet-level')),
-          matching: find.text('A2'),
-        ),
-      );
-      await settle(tester);
+      await pickLevel(tester, 'A2');
       expect(generator.calls, hasLength(2));
     });
   });

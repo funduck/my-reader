@@ -17,9 +17,6 @@ final Logger _log = Logger('SettingsScreen');
 /// Address of the service used when none is configured.
 const defaultServiceUrl = 'http://localhost:8080';
 
-/// Page counts offered for the cheat sheet piece.
-const _pageChoices = [1, 2, 3, 5, 10, 15, 20, 30];
-
 /// Profile from storage, updated on every change.
 final StreamProvider<UserProfile> profileProvider = StreamProvider<UserProfile>(
   (ref) => ref.watch(profileRepositoryProvider).watch(),
@@ -186,22 +183,15 @@ class _LevelSetting extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     return _Labeled(
       label: 'My level',
-      child: DropdownButton<CefrLevel>(
+      child: LevelSelect(
         key: const Key('level'),
-        value: profile.level,
-        items: [
+        level: profile.level,
+        levels: [
           for (final level in CefrLevel.values)
-            if (level.isKnown)
-              DropdownMenuItem(
-                value: level,
-                child: Text(level.name.toUpperCase()),
-              ),
+            if (level.isKnown) level,
         ],
-        onChanged: (level) {
-          if (level != null) {
-            unawaited(_update(ref, (p) => p.copyWith(level: level)));
-          }
-        },
+        onChanged: (level) =>
+            unawaited(_update(ref, (p) => p.copyWith(level: level))),
       ),
     );
   }
@@ -216,15 +206,17 @@ class _ScopeSetting extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final scope = profile.scope;
     final pages = scope is CheatSheetPages ? scope.pages : null;
-    final choices = {..._pageChoices, ?pages}.toList()..sort();
     return _Labeled(
       label: 'Cheat sheet piece',
-      child: Row(
+      child: Wrap(
+        spacing: 12,
+        runSpacing: 8,
+        crossAxisAlignment: WrapCrossAlignment.center,
         children: [
           SegmentedButton<bool>(
             segments: const [
-              ButtonSegment(value: true, label: Text('Pages')),
               ButtonSegment(value: false, label: Text('To end of chapter')),
+              ButtonSegment(value: true, label: Text('Pages')),
             ],
             selected: {pages != null},
             onSelectionChanged: (s) => unawaited(
@@ -238,22 +230,16 @@ class _ScopeSetting extends ConsumerWidget {
               ),
             ),
           ),
-          const SizedBox(width: 12),
           if (pages != null)
-            DropdownButton<int>(
+            NumberStepper(
               key: const Key('pages'),
               value: pages,
-              items: [
-                for (final n in choices)
-                  DropdownMenuItem(value: n, child: Text('$n')),
-              ],
-              onChanged: (n) {
-                if (n != null) {
-                  unawaited(
-                    _update(ref, (p) => p.copyWith(scope: CheatSheetPages(n))),
-                  );
-                }
-              },
+              min: minCheatSheetPages,
+              max: maxCheatSheetPages,
+              label: 'Pages',
+              onChanged: (n) => unawaited(
+                _update(ref, (p) => p.copyWith(scope: CheatSheetPages(n))),
+              ),
             ),
         ],
       ),

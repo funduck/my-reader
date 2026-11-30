@@ -119,15 +119,24 @@ void main() {
       expect((await profile.get()).level, CefrLevel.c2);
     });
 
-    testWidgets('saves the number of pages', (tester) async {
+    testWidgets('saves the number of pages from plus and the field', (
+      tester,
+    ) async {
       final profile = FakeProfileRepository();
       await pump(tester, profile: profile, packs: FakePackStore());
+      Finder part(Finder matching) => find.descendant(
+        of: find.byKey(const Key('pages')),
+        matching: matching,
+      );
 
-      await tester.tap(find.byKey(const Key('pages')));
+      await tester.ensureVisible(find.byKey(const Key('pages')));
+      await tester.tap(part(find.byTooltip('Increase')));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('20').last);
-      await tester.pumpAndSettle();
+      expect((await profile.get()).scope, const CheatSheetPages(11));
 
+      await tester.enterText(part(find.byType(TextField)), '20');
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pumpAndSettle();
       expect((await profile.get()).scope, const CheatSheetPages(20));
     });
 
