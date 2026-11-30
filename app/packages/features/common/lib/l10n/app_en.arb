@@ -512,6 +512,46 @@
   "cheatsheetStartNew": "Finish and start a new one",
   "cheatsheetJumpToEnd": "To the end",
   "cheatsheetJumpToStart": "To the start",
+  "quizTitle": "Quiz",
+  "quizLoadFailed": "Could not prepare the quiz.",
+  "quizEmpty": "Nothing to check: no new words were translated after the cheat sheet.",
+  "quizDone": "Done",
+  "quizShowTranslation": "Show translation",
+  "quizRemember": "Remember",
+  "quizDontRemember": "Don't remember",
+  "quizToReview": "To review",
+  "quizProgress": "{current} / {total}",
+  "@quizProgress": {
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "quizSummaryTitle": "Result",
+  "quizSummaryRemembered": "Remember: {count}",
+  "@quizSummaryRemembered": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "quizSummaryForgotten": "Don't remember: {count}",
+  "@quizSummaryForgotten": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "quizAnswerRemembered": "Remembered",
+  "quizAnswerForgotten": "Not remembered",
+  "quizSave": "Save",
+  "quizSaveFailed": "Could not save. Try again.",
   "readerTitle": "Reader",
   "readerDayNight": "Day / Night",
   "readerTranslateOn": "Translate: on",

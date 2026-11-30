@@ -661,6 +661,61 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cheatsheetJumpToStart => 'To the start';
 
   @override
+  String get quizTitle => 'Quiz';
+
+  @override
+  String get quizLoadFailed => 'Could not prepare the quiz.';
+
+  @override
+  String get quizEmpty =>
+      'Nothing to check: no new words were translated after the cheat sheet.';
+
+  @override
+  String get quizDone => 'Done';
+
+  @override
+  String get quizShowTranslation => 'Show translation';
+
+  @override
+  String get quizRemember => 'Remember';
+
+  @override
+  String get quizDontRemember => 'Don\'t remember';
+
+  @override
+  String get quizToReview => 'To review';
+
+  @override
+  String quizProgress(int current, int total) {
+    return '$current / $total';
+  }
+
+  @override
+  String get quizSummaryTitle => 'Result';
+
+  @override
+  String quizSummaryRemembered(int count) {
+    return 'Remember: $count';
+  }
+
+  @override
+  String quizSummaryForgotten(int count) {
+    return 'Don\'t remember: $count';
+  }
+
+  @override
+  String get quizAnswerRemembered => 'Remembered';
+
+  @override
+  String get quizAnswerForgotten => 'Not remembered';
+
+  @override
+  String get quizSave => 'Save';
+
+  @override
+  String get quizSaveFailed => 'Could not save. Try again.';
+
+  @override
   String get readerTitle => 'Reader';
 
   @override

@@ -4,6 +4,7 @@ import 'package:core/domain_books.dart';
 import 'package:features_cheatsheet/features_cheatsheet.dart';
 import 'package:features_history/features_history.dart';
 import 'package:features_library/features_library.dart';
+import 'package:features_quiz/features_quiz.dart';
 import 'package:features_reader/features_reader.dart';
 import 'package:features_settings/features_settings.dart';
 import 'package:flutter/foundation.dart';
@@ -28,6 +29,10 @@ abstract final class Routes {
   /// Cheat sheet before reading: `/cheatsheet/<bookId>`.
   static const cheatsheet = '/cheatsheet/:bookId';
 
+  /// Quiz after the cheat sheet: `/quiz/<bookId>`. Pops with `true` when the
+  /// quiz was saved, with nothing when the user went back.
+  static const quiz = '/quiz/:bookId';
+
   /// Location of the reader for [bookId], optionally at [locator].
   static String readerAt(String bookId, {String? locator}) => Uri(
     path: '/reader/$bookId',
@@ -36,6 +41,9 @@ abstract final class Routes {
 
   /// Location of the cheat sheet for [bookId].
   static String cheatsheetFor(String bookId) => '/cheatsheet/$bookId';
+
+  /// Location of the quiz for [bookId].
+  static String quizFor(String bookId) => '/quiz/$bookId';
 }
 
 /// Builds the app router, starting at [initialLocation].
@@ -105,6 +113,23 @@ GoRouter createRouter({String initialLocation = Routes.library}) {
             onRead: () {
               if (context.canPop()) {
                 context.pop();
+              } else {
+                context.go(Routes.readerAt(bookId.value));
+              }
+            },
+          );
+        },
+      ),
+      GoRoute(
+        path: Routes.quiz,
+        builder: (context, state) {
+          final bookId = BookId(state.pathParameters['bookId']!);
+          return QuizScreen(
+            key: ValueKey(bookId.value),
+            bookId: bookId,
+            onDone: ({required saved}) {
+              if (context.canPop()) {
+                context.pop(saved);
               } else {
                 context.go(Routes.readerAt(bookId.value));
               }

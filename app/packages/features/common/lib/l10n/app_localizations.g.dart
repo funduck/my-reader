@@ -1150,6 +1150,102 @@ abstract class AppLocalizations {
   /// **'To the start'**
   String get cheatsheetJumpToStart;
 
+  /// No description provided for @quizTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Quiz'**
+  String get quizTitle;
+
+  /// No description provided for @quizLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not prepare the quiz.'**
+  String get quizLoadFailed;
+
+  /// No description provided for @quizEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing to check: no new words were translated after the cheat sheet.'**
+  String get quizEmpty;
+
+  /// No description provided for @quizDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get quizDone;
+
+  /// No description provided for @quizShowTranslation.
+  ///
+  /// In en, this message translates to:
+  /// **'Show translation'**
+  String get quizShowTranslation;
+
+  /// No description provided for @quizRemember.
+  ///
+  /// In en, this message translates to:
+  /// **'Remember'**
+  String get quizRemember;
+
+  /// No description provided for @quizDontRemember.
+  ///
+  /// In en, this message translates to:
+  /// **'Don\'t remember'**
+  String get quizDontRemember;
+
+  /// No description provided for @quizToReview.
+  ///
+  /// In en, this message translates to:
+  /// **'To review'**
+  String get quizToReview;
+
+  /// No description provided for @quizProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'{current} / {total}'**
+  String quizProgress(int current, int total);
+
+  /// No description provided for @quizSummaryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Result'**
+  String get quizSummaryTitle;
+
+  /// No description provided for @quizSummaryRemembered.
+  ///
+  /// In en, this message translates to:
+  /// **'Remember: {count}'**
+  String quizSummaryRemembered(int count);
+
+  /// No description provided for @quizSummaryForgotten.
+  ///
+  /// In en, this message translates to:
+  /// **'Don\'t remember: {count}'**
+  String quizSummaryForgotten(int count);
+
+  /// No description provided for @quizAnswerRemembered.
+  ///
+  /// In en, this message translates to:
+  /// **'Remembered'**
+  String get quizAnswerRemembered;
+
+  /// No description provided for @quizAnswerForgotten.
+  ///
+  /// In en, this message translates to:
+  /// **'Not remembered'**
+  String get quizAnswerForgotten;
+
+  /// No description provided for @quizSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get quizSave;
+
+  /// No description provided for @quizSaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save. Try again.'**
+  String get quizSaveFailed;
+
   /// No description provided for @readerTitle.
   ///
   /// In en, this message translates to:
