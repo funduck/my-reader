@@ -1300,6 +1300,42 @@ abstract class AppLocalizations {
   /// **'Open cheat sheet'**
   String get readerOpenCheatSheet;
 
+  /// No description provided for @readerQuizOfferTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'ve reached the end of the cheat sheet'**
+  String get readerQuizOfferTitle;
+
+  /// No description provided for @readerQuizTake.
+  ///
+  /// In en, this message translates to:
+  /// **'Take a quiz'**
+  String get readerQuizTake;
+
+  /// No description provided for @readerQuizNotNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Not now'**
+  String get readerQuizNotNow;
+
+  /// No description provided for @readerNextCheatSheetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Start the next cheat sheet?'**
+  String get readerNextCheatSheetTitle;
+
+  /// No description provided for @readerNextCheatSheetStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Start'**
+  String get readerNextCheatSheetStart;
+
+  /// No description provided for @readerNextCheatSheetLater.
+  ///
+  /// In en, this message translates to:
+  /// **'Later'**
+  String get readerNextCheatSheetLater;
+
   /// No description provided for @readerNoToc.
   ///
   /// In en, this message translates to:
