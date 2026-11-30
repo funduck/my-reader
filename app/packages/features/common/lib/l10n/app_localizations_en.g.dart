@@ -680,13 +680,16 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get quizEmpty =>
-      'Nothing to check: no new words were translated after the cheat sheet.';
+      'Nothing to check: no words are left in the cheat sheet.';
 
   @override
   String get quizDone => 'Done';
 
   @override
   String get quizShowTranslation => 'Show translation';
+
+  @override
+  String get quizNoTranslation => 'No translation';
 
   @override
   String get quizRemember => 'Remember';

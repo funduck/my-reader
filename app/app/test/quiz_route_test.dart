@@ -27,28 +27,15 @@ void main() {
       CheatSheetSnapshot(
         book: book,
         shownAt: DateTime.utc(2024),
-        lemmas: const [],
-      ),
-    );
-    final journal = FakeLookupJournal();
-    await journal.record(
-      LookupEvent(
-        id: const LookupEventId('e1'),
-        query: const LookupQuery(
-          text: 'dust',
-          mode: LookupMode.enRu,
-          sentence: 'The dust settled.',
-          locator: Locator(
-            book: book,
-            chapter: ChapterRef(href: 'c1.xhtml', index: 0),
-            progression: 0.2,
+        lemmas: const ['dust'],
+        items: const [
+          CheatSheetItem(
+            text: 'dust',
+            kind: CheatSheetItemKind.word,
+            translation: 'пыль',
+            example: 'The dust settled.',
           ),
-        ),
-        result: const LookupResult(
-          provider: ProviderId('p'),
-          senses: [Sense(text: 'пыль')],
-        ),
-        at: DateTime.utc(2024, 1, 1, 1),
+        ],
       ),
     );
     final terms = FakeTermRepository();
@@ -58,8 +45,6 @@ void main() {
           ...buildOverrides(),
           bookRepositoryProvider.overrideWithValue(FakeBookRepository()),
           cheatSheetLogProvider.overrideWithValue(log),
-          lookupJournalProvider.overrideWithValue(journal),
-          phraseJournalProvider.overrideWithValue(FakePhraseJournal()),
           termRepositoryProvider.overrideWithValue(terms),
           textAnalyzerProvider.overrideWithValue(const EnglishTextAnalyzer()),
           levelDictionaryProvider.overrideWithValue(_NoLevels()),

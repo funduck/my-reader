@@ -2,14 +2,8 @@ import 'package:core/domain_lookup.dart';
 import 'package:features_quiz/features_quiz.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-QuizItem _item(String key, {bool review = false}) => QuizItem(
-  kind: QuizItemKind.word,
-  key: key,
-  text: key,
-  translation: 'tr-$key',
-  at: DateTime.utc(2024),
-  review: review,
-);
+QuizItem _item(String key, {bool review = false, String? translation}) =>
+    QuizItem(key: key, text: key, translation: translation, review: review);
 
 void main() {
   group('QuizState', () {
@@ -91,5 +85,25 @@ void main() {
       expect(state.answer(remembered: false).remembered, {0: true});
       expect(state.setReview(5, review: true), same(state));
     });
+
+    test(
+      'the translation of a row wins; a missing one waits for the lookup',
+      () {
+        var state = QuizState.start([
+          _item('a', translation: 'tr-a'),
+          _item('b'),
+        ]);
+        expect(state.glossOf(0), const GlossFound('tr-a'));
+        expect(state.glossOf(1), isNull);
+        state = state.withGloss(1, const GlossLoading());
+        expect(state.glossOf(1), isA<GlossLoading>());
+        state = state.withGloss(1, const GlossFound('tr-b'));
+        expect(state.glossOf(1), const GlossFound('tr-b'));
+        // A lookup never replaces the translation of the row.
+        state = state.withGloss(0, const GlossMissing());
+        expect(state.glossOf(0), const GlossFound('tr-a'));
+        expect(state.glossOf(5), isNull);
+      },
+    );
   });
 }

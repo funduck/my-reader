@@ -13,8 +13,8 @@ import 'quiz_summary.dart';
 /// Called when the quiz is written; [saved] is always `true` for now.
 typedef QuizDoneCallback = void Function({required bool saved});
 
-/// Self-assessment after a cheat sheet: the words and phrases translated in
-/// [bookId] since the cheat sheet was shown (T-140, B-012).
+/// Self-assessment after a cheat sheet: the words of the last cheat sheet of
+/// [bookId], except the known ones (T-140, T-143, B-012).
 ///
 /// Each card shows the word and its sentence; the user may look at the
 /// translation and answers "Remember" or "Don't remember" (the latter puts the
@@ -72,6 +72,7 @@ class QuizScreen extends ConsumerWidget {
             position: state.index + 1,
             total: state.items.length,
             revealed: state.revealed,
+            gloss: state.glossOf(state.index),
             review: state.review[state.index],
             onReveal: controller.reveal,
             onReviewChanged: (value) =>

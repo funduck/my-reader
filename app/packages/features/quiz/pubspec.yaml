@@ -1,5 +1,5 @@
 name: features_quiz
-description: Quiz after a cheat sheet, a self-assessment of the words translated since.
+description: Quiz after a cheat sheet, a self-assessment of the words of the sheet.
 publish_to: none
 version: 0.1.0
 resolution: workspace
