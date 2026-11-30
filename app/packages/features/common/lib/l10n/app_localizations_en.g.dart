@@ -743,6 +743,25 @@ class AppLocalizationsEn extends AppLocalizations {
   String get readerOpenCheatSheet => 'Open cheat sheet';
 
   @override
+  String get readerQuizOfferTitle =>
+      'You\'ve reached the end of the cheat sheet';
+
+  @override
+  String get readerQuizTake => 'Take a quiz';
+
+  @override
+  String get readerQuizNotNow => 'Not now';
+
+  @override
+  String get readerNextCheatSheetTitle => 'Start the next cheat sheet?';
+
+  @override
+  String get readerNextCheatSheetStart => 'Start';
+
+  @override
+  String get readerNextCheatSheetLater => 'Later';
+
+  @override
   String get readerNoToc => 'No table of contents.';
 
   @override

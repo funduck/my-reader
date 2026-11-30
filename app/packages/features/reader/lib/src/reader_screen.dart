@@ -1,30 +1,28 @@
 import 'dart:async';
 
-import 'package:core/application.dart';
 import 'package:core/domain_books.dart';
 import 'package:core/domain_lookup.dart';
 import 'package:core/ports.dart';
 import 'package:features_common/features_common.dart';
-import 'package:flutter/foundation.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:logging/logging.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:reader_api/reader_api.dart';
 
 import 'cheat_sheet_marks.dart';
-import 'difficult_words.dart';
 import 'display_sync.dart';
+import 'highlights_wiring.dart';
 import 'mark_menu.dart';
 import 'providers.dart';
 import 'quick_settings_sheet.dart';
+import 'quiz_offer.dart';
+import 'quiz_offer_widgets.dart';
 import 'reader_app_bar.dart';
 import 'reader_highlights_controller.dart';
 import 'reader_panels.dart';
 import 'reader_text_view.dart';
 import 'reading_session.dart';
 import 'system_chrome.dart';
-import 'word_highlights.dart';
 
 final Logger _log = Logger('ReaderScreen');
 
@@ -39,6 +37,7 @@ class ReaderScreen extends ConsumerStatefulWidget {
     required this.bookId,
     this.locator,
     this.onOpenCheatSheet,
+    this.onOpenQuiz,
     this.onOpenHistory,
     this.onOpenSettings,
     super.key,
@@ -53,6 +52,12 @@ class ReaderScreen extends ConsumerStatefulWidget {
   /// Called by the "Cheat sheet" button with the current position; without it
   /// the button is not shown.
   final void Function(Locator at)? onOpenCheatSheet;
+
+  /// Opens the quiz of the last cheat sheet (T-141) and completes with whether
+  /// it was saved; without it the quiz is not offered. After a saved quiz the
+  /// reader is asked whether to start the next cheat sheet, which needs
+  /// [onOpenCheatSheet] too.
+  final Future<bool> Function()? onOpenQuiz;
 
   /// Called by the "History" button; without it the button is not shown.
   final VoidCallback? onOpenHistory;
@@ -73,18 +78,9 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
   late final DisplaySync _display;
   late final ReaderHighlightsController _highlights;
   late final CheatSheetMarksSource _marks;
+  late final QuizOfferController _quiz;
   late final ProfileRepository _profiles;
-  late final SystemChromeGateway _chrome;
-
-  /// Fullscreen reading (T-087): only on a phone. On a desktop the menu is
-  /// always shown and `SystemChrome` is not touched.
-  late final bool _phone;
-
-  /// Whether the menu (the app bar and the system bars) is shown; phone only.
-  bool _menuVisible = false;
-
-  /// The screen left through a menu button and is not back yet.
-  bool _away = false;
+  late final ReaderBars _bars;
 
   /// The last top inset seen while the menu was hidden; kept while it is
   /// shown so that the text does not move.
@@ -98,7 +94,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _profiles = ref.read(profileRepositoryProvider);
-    _chrome = ref.read(systemChromeProvider);
+    _bars = ReaderBars(ref.read(systemChromeProvider));
     _session = ReadingSession(
       bookId: widget.bookId,
       locator: widget.locator,
@@ -106,40 +102,28 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
       saveProgress: ref.read(saveProgressProvider),
       engineFactory: ref.read(readerEngineFactoryProvider),
       onTextSelected: _lookup,
-      onViewTapped: () => _setMenu(visible: !_menuVisible),
+      onViewTapped: () => _setMenu(visible: !_bars.menuVisible),
       onMarkTapped: _markTapped,
       onPositionChanged: (at) => _highlights.chapterChanged(at.chapter),
     );
     _display = DisplaySync(profiles: _profiles);
-    _highlights = ReaderHighlightsController(
+    _highlights = buildHighlightsController(
+      ref,
+      bookId: widget.bookId,
       profiles: _profiles,
-      wordSource: (onChanged) => WordHighlightSource(
-        book: widget.bookId,
-        cheatSheets: ref.read(cheatSheetLogProvider),
-        journal: ref.read(lookupJournalProvider),
-        terms: ref.read(termRepositoryProvider),
-        analyzer: ref.read(textAnalyzerProvider),
-        onChanged: onChanged,
-      ),
-      difficultTracker: (book, onChanged) => DifficultWordsTracker(
-        bookId: widget.bookId,
-        book: book,
-        useCase: () => ChapterDifficultWords(
-          generator: ref.read(cheatSheetGeneratorProvider),
-        ),
-        terms: () => ref.read(termRepositoryProvider),
-        onChanged: onChanged,
-      ),
     );
     _marks = CheatSheetMarksSource(
       book: widget.bookId,
       cheatSheets: () => ref.read(cheatSheetLogProvider),
       onChanged: _highlights.cheatSheetMarksChanged,
     );
-    _phone =
-        defaultTargetPlatform == TargetPlatform.android ||
-        defaultTargetPlatform == TargetPlatform.iOS;
-    _applyBars();
+    _quiz = QuizOfferController(
+      book: widget.bookId,
+      cheatSheets: () => ref.read(cheatSheetLogProvider),
+      position: _session.position,
+      now: () => ref.read(clockProvider).now(),
+    );
+    _bars.apply();
     _highlights.watchProfile(_profiles.watch());
     _display.watchProfile(_profiles.watch());
     unawaited(_start());
@@ -181,6 +165,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
     final target = widget.locator;
     _highlights.attach(engine, marks: [?target], prefs: profile?.highlights);
     _marks.start();
+    if (widget.onOpenQuiz != null) _quiz.start();
     setState(() => _book = book);
     unawaited(_session.measureChapters());
     unawaited(
@@ -188,40 +173,23 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
     );
   }
 
-  /// Puts the system bars in the state of [_menuVisible], or of [visible].
-  void _applyBars({bool? visible}) {
-    if (!_phone) return;
-    final mode = (visible ?? _menuVisible)
-        ? SystemUiMode.edgeToEdge
-        : SystemUiMode.immersiveSticky;
-    unawaited(
-      _chrome.setMode(mode).catchError((Object e, StackTrace s) {
-        _log.warning('Switching the system bars failed', e, s);
-      }),
-    );
-  }
-
   void _setMenu({required bool visible}) {
-    if (!_phone || _menuVisible == visible) return;
-    setState(() => _menuVisible = visible);
-    _applyBars();
+    if (!_bars.phone || _bars.menuVisible == visible) return;
+    setState(() => _bars.menuVisible = visible);
+    _bars.apply();
   }
 
   /// Runs a menu button's [action]; the bars are back to normal until the
   /// screen is current again.
   void _leave(VoidCallback action) {
-    _away = true;
-    _applyBars(visible: true);
+    _bars.leave();
     action();
   }
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (_away && (ModalRoute.of(context)?.isCurrent ?? true)) {
-      _away = false;
-      _applyBars();
-    }
+    if (ModalRoute.of(context)?.isCurrent ?? true) _bars.returned();
   }
 
   @override
@@ -232,8 +200,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
       case AppLifecycleState.detached:
         _session.flush();
       case AppLifecycleState.resumed:
-        // Android may bring the bars back while the app is in the background.
-        if (!_menuVisible && !_away) _applyBars();
+        _bars.resumed();
       case AppLifecycleState.inactive:
         break;
     }
@@ -242,8 +209,9 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
-    _applyBars(visible: true);
+    _bars.apply(visible: true);
     unawaited(_marks.dispose());
+    unawaited(_quiz.dispose());
     _highlights.dispose();
     _display.dispose();
     unawaited(_session.close());
@@ -274,15 +242,41 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
     }
   }
 
-  /// A mark in the margin was tapped: its menu opens the saved cheat sheet.
+  /// A mark in the margin was tapped: its menu opens the saved cheat sheet or
+  /// the quiz.
   void _markTapped(ReaderMark mark, Offset position) {
     final from = _marks.openAt;
-    if (!mounted || from == null || widget.onOpenCheatSheet == null) return;
+    final openSheet = widget.onOpenCheatSheet;
+    if (!mounted || from == null) return;
+    if (openSheet == null && widget.onOpenQuiz == null) return;
     unawaited(
       showMarkMenu(
         context,
         at: position,
-        onOpenCheatSheet: () => _openCheatSheet(from),
+        onOpenCheatSheet: openSheet == null
+            ? null
+            : () => _openCheatSheet(from),
+        onTakeQuiz: widget.onOpenQuiz == null ? null : _takeQuiz,
+      ),
+    );
+  }
+
+  /// Opens the quiz; after a saved one asks whether to start the next cheat
+  /// sheet from the current position.
+  void _takeQuiz() {
+    final open = widget.onOpenQuiz;
+    if (open == null) return;
+    _session.flush();
+    unawaited(
+      _quiz.takeQuiz(
+        openQuiz: () {
+          _bars.leave();
+          return open();
+        },
+        askNext: () => mounted && widget.onOpenCheatSheet != null
+            ? askStartNextCheatSheet(context)
+            : Future.value(false),
+        startNext: _openCheatSheet,
       ),
     );
   }
@@ -325,7 +319,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
       );
     }
     final appBar = _appBar(book);
-    if (!_phone) {
+    if (!_bars.phone) {
       return Scaffold(
         appBar: appBar,
         drawer: _drawer(),
@@ -333,6 +327,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
           children: [
             Positioned.fill(child: engine.buildView(context)),
             readerProgressPanel(_session, visible: true),
+            _quizCard(panelVisible: true),
           ],
         ),
       );
@@ -359,26 +354,34 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
   /// never changes its height or its place.
   Widget _fullscreen(PreferredSizeWidget appBar, ReaderEngine engine) {
     final top = MediaQuery.viewPaddingOf(context).top;
-    if (!_menuVisible) _hiddenTop = top;
+    if (!_bars.menuVisible) _hiddenTop = top;
     return Scaffold(
       extendBodyBehindAppBar: true,
-      appBar: SlidingAppBar(visible: _menuVisible, child: appBar),
+      appBar: SlidingAppBar(visible: _bars.menuVisible, child: appBar),
       drawer: _drawer(),
       body: Stack(
         children: [
           Positioned.fill(
             child: FullscreenTextView(
               engine: engine,
-              menuVisible: _menuVisible,
+              menuVisible: _bars.menuVisible,
               topPadding: _hiddenTop,
               onHideMenu: () => _setMenu(visible: false),
             ),
           ),
-          readerProgressPanel(_session, visible: _menuVisible),
+          readerProgressPanel(_session, visible: _bars.menuVisible),
+          _quizCard(panelVisible: _bars.menuVisible),
         ],
       ),
     );
   }
+
+  Widget _quizCard({required bool panelVisible}) => QuizOfferCard(
+    offered: _quiz.offered,
+    panelVisible: panelVisible,
+    onTakeQuiz: _takeQuiz,
+    onNotNow: () => unawaited(_quiz.decline()),
+  );
 
   Widget _drawer() => TocDrawer(
     toc: _session.opened?.toc ?? const [],

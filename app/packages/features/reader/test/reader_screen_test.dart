@@ -195,6 +195,7 @@ void main() {
     BookId bookId = id,
     Key? key,
     void Function(Locator)? onOpenCheatSheet,
+    Future<bool> Function()? onOpenQuiz,
     VoidCallback? onOpenHistory,
   }) => ProviderScope(
     overrides: [
@@ -233,6 +234,7 @@ void main() {
         bookId: bookId,
         locator: locator,
         onOpenCheatSheet: onOpenCheatSheet,
+        onOpenQuiz: onOpenQuiz,
         onOpenHistory: onOpenHistory,
       ),
     ),
@@ -596,6 +598,176 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
+      expect(find.text('Open cheat sheet'), findsNothing);
+      await close(tester);
+    });
+  });
+
+  group('quiz offer (T-141)', () {
+    final from = at(1, 0.2);
+    final to = at(1, 0.6);
+    const offerText = "You've reached the end of the cheat sheet";
+
+    Future<void> saveSheet({DateTime? quizAt, int hour = 12}) =>
+        cheatSheets.save(
+          CheatSheetSnapshot(
+            book: id,
+            shownAt: DateTime.utc(2024, 5, 1, hour),
+            lemmas: const ['cargo'],
+            from: from,
+            to: to,
+            quizAt: quizAt,
+          ),
+        );
+
+    late List<Locator> sheets;
+    late Completer<bool> quiz;
+    late int quizOpened;
+
+    /// Opens the reader with both callbacks and reads up to [place].
+    Future<void> openAt(WidgetTester tester, Locator place) async {
+      await tester.pumpWidget(
+        app(
+          onOpenCheatSheet: sheets.add,
+          onOpenQuiz: () {
+            quizOpened++;
+            quiz = Completer<bool>();
+            return quiz.future;
+          },
+        ),
+      );
+      await tester.pump();
+      await tester.pump();
+      engines.single.emit(PositionChanged(place));
+      // The snapshot of the log reaches the controller a moment later.
+      await tester.pump();
+      await tester.pump();
+    }
+
+    setUp(() {
+      sheets = [];
+      quizOpened = 0;
+      quiz = Completer<bool>();
+    });
+
+    macTest('the card appears at the end of the cheat sheet and not before', (
+      tester,
+    ) async {
+      await saveSheet();
+      await openAt(tester, at(1, 0.4));
+      expect(find.text(offerText), findsNothing);
+      final viewTop = tester.getTopLeft(find.text('engine view'));
+
+      engines.single.emit(PositionChanged(at(1, 0.7)));
+      await tester.pump();
+      await tester.pump();
+      expect(find.text(offerText), findsOneWidget);
+      expect(find.text('Take a quiz'), findsOneWidget);
+      expect(find.text('Not now'), findsOneWidget);
+      // It lies over the text: the text stays where it was.
+      expect(tester.getTopLeft(find.text('engine view')), viewTop);
+      await close(tester);
+    });
+
+    macTest('no card once the quiz was taken or declined', (tester) async {
+      await saveSheet(quizAt: DateTime.utc(2024, 5, 2));
+      await openAt(tester, at(2, 0));
+      expect(find.text(offerText), findsNothing);
+      await close(tester);
+    });
+
+    macTest('no card without the quiz callback', (tester) async {
+      await saveSheet();
+      await tester.pumpWidget(app(onOpenCheatSheet: sheets.add));
+      await tester.pump();
+      await tester.pump();
+      engines.single.emit(PositionChanged(at(2, 0)));
+      await tester.pump();
+      expect(find.text(offerText), findsNothing);
+      await close(tester);
+    });
+
+    macTest('"Not now" writes quizAt and hides the card', (tester) async {
+      await saveSheet();
+      await openAt(tester, at(2, 0));
+      await tester.tap(find.text('Not now'));
+      await tester.pump();
+      await tester.pump();
+      expect(find.text(offerText), findsNothing);
+      expect(quizOpened, 0);
+      final snapshot = await tester.runAsync(() => cheatSheets.watch(id).first);
+      expect(snapshot!.quizAt, isNotNull);
+      await close(tester);
+    });
+
+    macTest('"Take a quiz" opens the quiz; saved, it asks about the next '
+        'cheat sheet and "Start" opens it at the current position', (
+      tester,
+    ) async {
+      await saveSheet();
+      await openAt(tester, at(2, 0));
+      await tester.tap(find.text('Take a quiz'));
+      await tester.pump();
+      expect(quizOpened, 1);
+      expect(find.text('Start the next cheat sheet?'), findsNothing);
+
+      quiz.complete(true);
+      await tester.pumpAndSettle();
+      expect(find.text('Start the next cheat sheet?'), findsOneWidget);
+      expect(sheets, isEmpty);
+
+      await tester.tap(find.text('Start'));
+      await tester.pumpAndSettle();
+      expect(sheets, [at(2, 0)]);
+      expect(find.text('Start the next cheat sheet?'), findsNothing);
+      await close(tester);
+    });
+
+    macTest('"Later" closes the dialog and does nothing', (tester) async {
+      await saveSheet();
+      await openAt(tester, at(2, 0));
+      await tester.tap(find.text('Take a quiz'));
+      await tester.pump();
+      quiz.complete(true);
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Later'));
+      await tester.pumpAndSettle();
+      expect(find.text('Start the next cheat sheet?'), findsNothing);
+      expect(sheets, isEmpty);
+      await close(tester);
+    });
+
+    macTest('going back from the quiz shows no dialog; the card stays', (
+      tester,
+    ) async {
+      await saveSheet();
+      await openAt(tester, at(2, 0));
+      await tester.tap(find.text('Take a quiz'));
+      await tester.pump();
+      quiz.complete(false);
+      await tester.pumpAndSettle();
+      expect(find.text('Start the next cheat sheet?'), findsNothing);
+      expect(find.text(offerText), findsOneWidget);
+      await close(tester);
+    });
+
+    macTest('the mark menu offers "Take a quiz" even after the quiz', (
+      tester,
+    ) async {
+      await saveSheet(quizAt: DateTime.utc(2024, 5, 2));
+      await openAt(tester, at(0, 0.1));
+      final mark = engines.single.allHighlights.last.marks.first;
+      engines.single.emit(
+        MarkTapped(mark: mark, position: const Offset(300, 200)),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Open cheat sheet'), findsOneWidget);
+      expect(find.text('Take a quiz'), findsOneWidget);
+
+      await tester.tap(find.text('Take a quiz'));
+      await tester.pumpAndSettle();
+      expect(quizOpened, 1);
       expect(find.text('Open cheat sheet'), findsNothing);
       await close(tester);
     });

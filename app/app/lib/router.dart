@@ -73,6 +73,8 @@ GoRouter createRouter({String initialLocation = Routes.library}) {
             locator: parseLocatorParam(param),
             onOpenHistory: () => context.push(Routes.history),
             onOpenSettings: () => context.push(Routes.settings),
+            onOpenQuiz: () async =>
+                await context.push<bool>(Routes.quizFor(bookId.value)) ?? false,
             onOpenCheatSheet: (at) => context.push(
               Uri(
                 path: Routes.cheatsheetFor(bookId.value),
