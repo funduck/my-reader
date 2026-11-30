@@ -5,7 +5,8 @@
 #   scripts/check.sh --package <dir>      one package, e.g. packages/text_en
 #
 # <dir> is relative to app/ (a leading "app/" is accepted). Test output shows
-# failures only.
+# failures only. Formatting is applied in place; CHECK_STRICT_FORMAT=1 makes a
+# needed reformat fail the run instead (for CI).
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
@@ -20,6 +21,24 @@ fi
 
 dart pub get >/dev/null
 
+format_flags=""
+[ "${CHECK_STRICT_FORMAT:-}" = 1 ] && format_flags="--set-exit-if-changed"
+
+# Mechanical lints are fixed in place, not reported. Only codes that edit the
+# file itself: other fixes (missing_dependency) would touch pubspec.yaml.
+apply_fixes() {
+  dart fix --apply \
+    --code=unnecessary_type_name_in_constructor \
+    --code=prefer_const_constructors \
+    --code=prefer_const_literals_to_create_immutables \
+    --code=prefer_const_declarations \
+    --code=unnecessary_const \
+    --code=unnecessary_new \
+    --code=unnecessary_import \
+    --code=directives_ordering \
+    "$1" | grep -v '^Nothing to fix' || true
+}
+
 run_tests() {
   local dir="$1"
   [ -d "$dir/test" ] || return 0
@@ -33,14 +52,16 @@ run_tests() {
 }
 
 if [ -n "$package" ]; then
-  dart format --set-exit-if-changed "$package"
+  apply_fixes "$package"
+  dart format $format_flags "$package"
   dart analyze --fatal-infos "$package"
   dart run tool/check_imports.dart
   run_tests "$package"
   exit 0
 fi
 
-dart format --set-exit-if-changed .
+apply_fixes .
+dart format $format_flags .
 dart analyze --fatal-infos
 
 # Dependency rules between packages (docs/Architecture-app.md, section 1),
