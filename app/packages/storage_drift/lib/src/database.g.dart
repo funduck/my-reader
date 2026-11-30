@@ -1865,6 +1865,19 @@ class $TermsTable extends Terms with TableInfo<$TermsTable, TermRow> {
         type: DriftSqlType.string,
         requiredDuringInsert: true,
       ).withConverter<CefrLevel>($TermsTable.$converterlevel);
+  static const VerificationMeta _reviewMeta = const VerificationMeta('review');
+  @override
+  late final GeneratedColumn<bool> review = GeneratedColumn<bool>(
+    'review',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("review" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -1873,6 +1886,7 @@ class $TermsTable extends Terms with TableInfo<$TermsTable, TermRow> {
     lookupCount,
     status,
     level,
+    review,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -1918,6 +1932,12 @@ class $TermsTable extends Terms with TableInfo<$TermsTable, TermRow> {
     } else if (isInserting) {
       context.missing(_lookupCountMeta);
     }
+    if (data.containsKey('review')) {
+      context.handle(
+        _reviewMeta,
+        review.isAcceptableOrUnknown(data['review']!, _reviewMeta),
+      );
+    }
     return context;
   }
 
@@ -1955,6 +1975,10 @@ class $TermsTable extends Terms with TableInfo<$TermsTable, TermRow> {
           data['${effectivePrefix}level'],
         )!,
       ),
+      review: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}review'],
+      )!,
     );
   }
 
@@ -1987,6 +2011,10 @@ class TermRow extends DataClass implements Insertable<TermRow> {
 
   /// `CefrLevel` name.
   final CefrLevel level;
+
+  /// `Term.review`: the term is in the repetition. Added in v6; rows written
+  /// before read as false.
+  final bool review;
   const TermRow({
     required this.id,
     required this.normalized,
@@ -1994,6 +2022,7 @@ class TermRow extends DataClass implements Insertable<TermRow> {
     required this.lookupCount,
     required this.status,
     required this.level,
+    required this.review,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -2010,6 +2039,7 @@ class TermRow extends DataClass implements Insertable<TermRow> {
     {
       map['level'] = Variable<String>($TermsTable.$converterlevel.toSql(level));
     }
+    map['review'] = Variable<bool>(review);
     return map;
   }
 
@@ -2021,6 +2051,7 @@ class TermRow extends DataClass implements Insertable<TermRow> {
       lookupCount: Value(lookupCount),
       status: Value(status),
       level: Value(level),
+      review: Value(review),
     );
   }
 
@@ -2040,6 +2071,7 @@ class TermRow extends DataClass implements Insertable<TermRow> {
       level: $TermsTable.$converterlevel.fromJson(
         serializer.fromJson<String>(json['level']),
       ),
+      review: serializer.fromJson<bool>(json['review']),
     );
   }
   @override
@@ -2056,6 +2088,7 @@ class TermRow extends DataClass implements Insertable<TermRow> {
       'level': serializer.toJson<String>(
         $TermsTable.$converterlevel.toJson(level),
       ),
+      'review': serializer.toJson<bool>(review),
     };
   }
 
@@ -2066,6 +2099,7 @@ class TermRow extends DataClass implements Insertable<TermRow> {
     int? lookupCount,
     TermStatus? status,
     CefrLevel? level,
+    bool? review,
   }) => TermRow(
     id: id ?? this.id,
     normalized: normalized ?? this.normalized,
@@ -2073,6 +2107,7 @@ class TermRow extends DataClass implements Insertable<TermRow> {
     lookupCount: lookupCount ?? this.lookupCount,
     status: status ?? this.status,
     level: level ?? this.level,
+    review: review ?? this.review,
   );
   TermRow copyWithCompanion(TermsCompanion data) {
     return TermRow(
@@ -2086,6 +2121,7 @@ class TermRow extends DataClass implements Insertable<TermRow> {
           : this.lookupCount,
       status: data.status.present ? data.status.value : this.status,
       level: data.level.present ? data.level.value : this.level,
+      review: data.review.present ? data.review.value : this.review,
     );
   }
 
@@ -2097,14 +2133,15 @@ class TermRow extends DataClass implements Insertable<TermRow> {
           ..write('language: $language, ')
           ..write('lookupCount: $lookupCount, ')
           ..write('status: $status, ')
-          ..write('level: $level')
+          ..write('level: $level, ')
+          ..write('review: $review')
           ..write(')'))
         .toString();
   }
 
   @override
   int get hashCode =>
-      Object.hash(id, normalized, language, lookupCount, status, level);
+      Object.hash(id, normalized, language, lookupCount, status, level, review);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -2114,7 +2151,8 @@ class TermRow extends DataClass implements Insertable<TermRow> {
           other.language == this.language &&
           other.lookupCount == this.lookupCount &&
           other.status == this.status &&
-          other.level == this.level);
+          other.level == this.level &&
+          other.review == this.review);
 }
 
 class TermsCompanion extends UpdateCompanion<TermRow> {
@@ -2124,6 +2162,7 @@ class TermsCompanion extends UpdateCompanion<TermRow> {
   final Value<int> lookupCount;
   final Value<TermStatus> status;
   final Value<CefrLevel> level;
+  final Value<bool> review;
   final Value<int> rowid;
   const TermsCompanion({
     this.id = const Value.absent(),
@@ -2132,6 +2171,7 @@ class TermsCompanion extends UpdateCompanion<TermRow> {
     this.lookupCount = const Value.absent(),
     this.status = const Value.absent(),
     this.level = const Value.absent(),
+    this.review = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   TermsCompanion.insert({
@@ -2141,6 +2181,7 @@ class TermsCompanion extends UpdateCompanion<TermRow> {
     required int lookupCount,
     required TermStatus status,
     required CefrLevel level,
+    this.review = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        normalized = Value(normalized),
@@ -2155,6 +2196,7 @@ class TermsCompanion extends UpdateCompanion<TermRow> {
     Expression<int>? lookupCount,
     Expression<String>? status,
     Expression<String>? level,
+    Expression<bool>? review,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -2164,6 +2206,7 @@ class TermsCompanion extends UpdateCompanion<TermRow> {
       if (lookupCount != null) 'lookup_count': lookupCount,
       if (status != null) 'status': status,
       if (level != null) 'level': level,
+      if (review != null) 'review': review,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -2175,6 +2218,7 @@ class TermsCompanion extends UpdateCompanion<TermRow> {
     Value<int>? lookupCount,
     Value<TermStatus>? status,
     Value<CefrLevel>? level,
+    Value<bool>? review,
     Value<int>? rowid,
   }) {
     return TermsCompanion(
@@ -2184,6 +2228,7 @@ class TermsCompanion extends UpdateCompanion<TermRow> {
       lookupCount: lookupCount ?? this.lookupCount,
       status: status ?? this.status,
       level: level ?? this.level,
+      review: review ?? this.review,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -2213,6 +2258,9 @@ class TermsCompanion extends UpdateCompanion<TermRow> {
         $TermsTable.$converterlevel.toSql(level.value),
       );
     }
+    if (review.present) {
+      map['review'] = Variable<bool>(review.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -2228,6 +2276,7 @@ class TermsCompanion extends UpdateCompanion<TermRow> {
           ..write('lookupCount: $lookupCount, ')
           ..write('status: $status, ')
           ..write('level: $level, ')
+          ..write('review: $review, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -2587,6 +2636,19 @@ class $PhraseLookupsTable extends PhraseLookups
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _reviewMeta = const VerificationMeta('review');
+  @override
+  late final GeneratedColumn<bool> review = GeneratedColumn<bool>(
+    'review',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("review" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -2597,6 +2659,7 @@ class $PhraseLookupsTable extends PhraseLookups
     locator,
     bookId,
     sentence,
+    review,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -2656,6 +2719,12 @@ class $PhraseLookupsTable extends PhraseLookups
         sentence.isAcceptableOrUnknown(data['sentence']!, _sentenceMeta),
       );
     }
+    if (data.containsKey('review')) {
+      context.handle(
+        _reviewMeta,
+        review.isAcceptableOrUnknown(data['review']!, _reviewMeta),
+      );
+    }
     return context;
   }
 
@@ -2701,6 +2770,10 @@ class $PhraseLookupsTable extends PhraseLookups
         DriftSqlType.string,
         data['${effectivePrefix}sentence'],
       ),
+      review: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}review'],
+      )!,
     );
   }
 
@@ -2739,6 +2812,10 @@ class PhraseLookupRow extends DataClass implements Insertable<PhraseLookupRow> {
 
   /// Context sentence, if known.
   final String? sentence;
+
+  /// `PhraseLookup.review`: the phrase is in the repetition. Added in v6; rows
+  /// written before read as false.
+  final bool review;
   const PhraseLookupRow({
     required this.id,
     required this.phrase,
@@ -2748,6 +2825,7 @@ class PhraseLookupRow extends DataClass implements Insertable<PhraseLookupRow> {
     required this.locator,
     required this.bookId,
     this.sentence,
+    required this.review,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -2768,6 +2846,7 @@ class PhraseLookupRow extends DataClass implements Insertable<PhraseLookupRow> {
     if (!nullToAbsent || sentence != null) {
       map['sentence'] = Variable<String>(sentence);
     }
+    map['review'] = Variable<bool>(review);
     return map;
   }
 
@@ -2783,6 +2862,7 @@ class PhraseLookupRow extends DataClass implements Insertable<PhraseLookupRow> {
       sentence: sentence == null && nullToAbsent
           ? const Value.absent()
           : Value(sentence),
+      review: Value(review),
     );
   }
 
@@ -2800,6 +2880,7 @@ class PhraseLookupRow extends DataClass implements Insertable<PhraseLookupRow> {
       locator: serializer.fromJson<Locator>(json['locator']),
       bookId: serializer.fromJson<String>(json['bookId']),
       sentence: serializer.fromJson<String?>(json['sentence']),
+      review: serializer.fromJson<bool>(json['review']),
     );
   }
   @override
@@ -2814,6 +2895,7 @@ class PhraseLookupRow extends DataClass implements Insertable<PhraseLookupRow> {
       'locator': serializer.toJson<Locator>(locator),
       'bookId': serializer.toJson<String>(bookId),
       'sentence': serializer.toJson<String?>(sentence),
+      'review': serializer.toJson<bool>(review),
     };
   }
 
@@ -2826,6 +2908,7 @@ class PhraseLookupRow extends DataClass implements Insertable<PhraseLookupRow> {
     Locator? locator,
     String? bookId,
     Value<String?> sentence = const Value.absent(),
+    bool? review,
   }) => PhraseLookupRow(
     id: id ?? this.id,
     phrase: phrase ?? this.phrase,
@@ -2835,6 +2918,7 @@ class PhraseLookupRow extends DataClass implements Insertable<PhraseLookupRow> {
     locator: locator ?? this.locator,
     bookId: bookId ?? this.bookId,
     sentence: sentence.present ? sentence.value : this.sentence,
+    review: review ?? this.review,
   );
   PhraseLookupRow copyWithCompanion(PhraseLookupsCompanion data) {
     return PhraseLookupRow(
@@ -2848,6 +2932,7 @@ class PhraseLookupRow extends DataClass implements Insertable<PhraseLookupRow> {
       locator: data.locator.present ? data.locator.value : this.locator,
       bookId: data.bookId.present ? data.bookId.value : this.bookId,
       sentence: data.sentence.present ? data.sentence.value : this.sentence,
+      review: data.review.present ? data.review.value : this.review,
     );
   }
 
@@ -2861,7 +2946,8 @@ class PhraseLookupRow extends DataClass implements Insertable<PhraseLookupRow> {
           ..write('at: $at, ')
           ..write('locator: $locator, ')
           ..write('bookId: $bookId, ')
-          ..write('sentence: $sentence')
+          ..write('sentence: $sentence, ')
+          ..write('review: $review')
           ..write(')'))
         .toString();
   }
@@ -2876,6 +2962,7 @@ class PhraseLookupRow extends DataClass implements Insertable<PhraseLookupRow> {
     locator,
     bookId,
     sentence,
+    review,
   );
   @override
   bool operator ==(Object other) =>
@@ -2888,7 +2975,8 @@ class PhraseLookupRow extends DataClass implements Insertable<PhraseLookupRow> {
           other.at == this.at &&
           other.locator == this.locator &&
           other.bookId == this.bookId &&
-          other.sentence == this.sentence);
+          other.sentence == this.sentence &&
+          other.review == this.review);
 }
 
 class PhraseLookupsCompanion extends UpdateCompanion<PhraseLookupRow> {
@@ -2900,6 +2988,7 @@ class PhraseLookupsCompanion extends UpdateCompanion<PhraseLookupRow> {
   final Value<Locator> locator;
   final Value<String> bookId;
   final Value<String?> sentence;
+  final Value<bool> review;
   final Value<int> rowid;
   const PhraseLookupsCompanion({
     this.id = const Value.absent(),
@@ -2910,6 +2999,7 @@ class PhraseLookupsCompanion extends UpdateCompanion<PhraseLookupRow> {
     this.locator = const Value.absent(),
     this.bookId = const Value.absent(),
     this.sentence = const Value.absent(),
+    this.review = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   PhraseLookupsCompanion.insert({
@@ -2921,6 +3011,7 @@ class PhraseLookupsCompanion extends UpdateCompanion<PhraseLookupRow> {
     required Locator locator,
     required String bookId,
     this.sentence = const Value.absent(),
+    this.review = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        phrase = Value(phrase),
@@ -2938,6 +3029,7 @@ class PhraseLookupsCompanion extends UpdateCompanion<PhraseLookupRow> {
     Expression<String>? locator,
     Expression<String>? bookId,
     Expression<String>? sentence,
+    Expression<bool>? review,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -2949,6 +3041,7 @@ class PhraseLookupsCompanion extends UpdateCompanion<PhraseLookupRow> {
       if (locator != null) 'locator': locator,
       if (bookId != null) 'book_id': bookId,
       if (sentence != null) 'sentence': sentence,
+      if (review != null) 'review': review,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -2962,6 +3055,7 @@ class PhraseLookupsCompanion extends UpdateCompanion<PhraseLookupRow> {
     Value<Locator>? locator,
     Value<String>? bookId,
     Value<String?>? sentence,
+    Value<bool>? review,
     Value<int>? rowid,
   }) {
     return PhraseLookupsCompanion(
@@ -2973,6 +3067,7 @@ class PhraseLookupsCompanion extends UpdateCompanion<PhraseLookupRow> {
       locator: locator ?? this.locator,
       bookId: bookId ?? this.bookId,
       sentence: sentence ?? this.sentence,
+      review: review ?? this.review,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -3008,6 +3103,9 @@ class PhraseLookupsCompanion extends UpdateCompanion<PhraseLookupRow> {
     if (sentence.present) {
       map['sentence'] = Variable<String>(sentence.value);
     }
+    if (review.present) {
+      map['review'] = Variable<bool>(review.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -3025,6 +3123,7 @@ class PhraseLookupsCompanion extends UpdateCompanion<PhraseLookupRow> {
           ..write('locator: $locator, ')
           ..write('bookId: $bookId, ')
           ..write('sentence: $sentence, ')
+          ..write('review: $review, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -3097,6 +3196,15 @@ class $CheatSheetSnapshotsTable extends CheatSheetSnapshots
         $CheatSheetSnapshotsTable.$converteritemsn,
       );
   @override
+  late final GeneratedColumnWithTypeConverter<DateTime?, int> quizAt =
+      GeneratedColumn<int>(
+        'quiz_at',
+        aliasedName,
+        true,
+        type: DriftSqlType.int,
+        requiredDuringInsert: false,
+      ).withConverter<DateTime?>($CheatSheetSnapshotsTable.$converterquizAtn);
+  @override
   List<GeneratedColumn> get $columns => [
     bookId,
     shownAt,
@@ -3104,6 +3212,7 @@ class $CheatSheetSnapshotsTable extends CheatSheetSnapshots
     fromLocator,
     toLocator,
     items,
+    quizAt,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -3168,6 +3277,12 @@ class $CheatSheetSnapshotsTable extends CheatSheetSnapshots
           data['${effectivePrefix}items'],
         ),
       ),
+      quizAt: $CheatSheetSnapshotsTable.$converterquizAtn.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}quiz_at'],
+        ),
+      ),
     );
   }
 
@@ -3192,6 +3307,10 @@ class $CheatSheetSnapshotsTable extends CheatSheetSnapshots
       const CheatSheetItemsConverter();
   static TypeConverter<List<CheatSheetItem>?, String?> $converteritemsn =
       NullAwareTypeConverter.wrap($converteritems);
+  static TypeConverter<DateTime, int> $converterquizAt =
+      const UtcDateTimeConverter();
+  static TypeConverter<DateTime?, int?> $converterquizAtn =
+      NullAwareTypeConverter.wrap($converterquizAt);
 }
 
 class CheatSheetSnapshotRow extends DataClass
@@ -3216,6 +3335,10 @@ class CheatSheetSnapshotRow extends DataClass
   /// `CheatSheetSnapshot.items` as a JSON array of `CheatSheetItem.toJson`;
   /// null in a row written before v5 (read as an empty list).
   final List<CheatSheetItem>? items;
+
+  /// `CheatSheetSnapshot.quizAt`, microseconds since epoch (UTC); null while
+  /// the quiz was not passed or dismissed, and in a row written before v6.
+  final DateTime? quizAt;
   const CheatSheetSnapshotRow({
     required this.bookId,
     required this.shownAt,
@@ -3223,6 +3346,7 @@ class CheatSheetSnapshotRow extends DataClass
     this.fromLocator,
     this.toLocator,
     this.items,
+    this.quizAt,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -3253,6 +3377,11 @@ class CheatSheetSnapshotRow extends DataClass
         $CheatSheetSnapshotsTable.$converteritemsn.toSql(items),
       );
     }
+    if (!nullToAbsent || quizAt != null) {
+      map['quiz_at'] = Variable<int>(
+        $CheatSheetSnapshotsTable.$converterquizAtn.toSql(quizAt),
+      );
+    }
     return map;
   }
 
@@ -3270,6 +3399,9 @@ class CheatSheetSnapshotRow extends DataClass
       items: items == null && nullToAbsent
           ? const Value.absent()
           : Value(items),
+      quizAt: quizAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(quizAt),
     );
   }
 
@@ -3285,6 +3417,7 @@ class CheatSheetSnapshotRow extends DataClass
       fromLocator: serializer.fromJson<Locator?>(json['fromLocator']),
       toLocator: serializer.fromJson<Locator?>(json['toLocator']),
       items: serializer.fromJson<List<CheatSheetItem>?>(json['items']),
+      quizAt: serializer.fromJson<DateTime?>(json['quizAt']),
     );
   }
   @override
@@ -3297,6 +3430,7 @@ class CheatSheetSnapshotRow extends DataClass
       'fromLocator': serializer.toJson<Locator?>(fromLocator),
       'toLocator': serializer.toJson<Locator?>(toLocator),
       'items': serializer.toJson<List<CheatSheetItem>?>(items),
+      'quizAt': serializer.toJson<DateTime?>(quizAt),
     };
   }
 
@@ -3307,6 +3441,7 @@ class CheatSheetSnapshotRow extends DataClass
     Value<Locator?> fromLocator = const Value.absent(),
     Value<Locator?> toLocator = const Value.absent(),
     Value<List<CheatSheetItem>?> items = const Value.absent(),
+    Value<DateTime?> quizAt = const Value.absent(),
   }) => CheatSheetSnapshotRow(
     bookId: bookId ?? this.bookId,
     shownAt: shownAt ?? this.shownAt,
@@ -3314,6 +3449,7 @@ class CheatSheetSnapshotRow extends DataClass
     fromLocator: fromLocator.present ? fromLocator.value : this.fromLocator,
     toLocator: toLocator.present ? toLocator.value : this.toLocator,
     items: items.present ? items.value : this.items,
+    quizAt: quizAt.present ? quizAt.value : this.quizAt,
   );
   CheatSheetSnapshotRow copyWithCompanion(CheatSheetSnapshotsCompanion data) {
     return CheatSheetSnapshotRow(
@@ -3325,6 +3461,7 @@ class CheatSheetSnapshotRow extends DataClass
           : this.fromLocator,
       toLocator: data.toLocator.present ? data.toLocator.value : this.toLocator,
       items: data.items.present ? data.items.value : this.items,
+      quizAt: data.quizAt.present ? data.quizAt.value : this.quizAt,
     );
   }
 
@@ -3336,14 +3473,22 @@ class CheatSheetSnapshotRow extends DataClass
           ..write('lemmas: $lemmas, ')
           ..write('fromLocator: $fromLocator, ')
           ..write('toLocator: $toLocator, ')
-          ..write('items: $items')
+          ..write('items: $items, ')
+          ..write('quizAt: $quizAt')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode =>
-      Object.hash(bookId, shownAt, lemmas, fromLocator, toLocator, items);
+  int get hashCode => Object.hash(
+    bookId,
+    shownAt,
+    lemmas,
+    fromLocator,
+    toLocator,
+    items,
+    quizAt,
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -3353,7 +3498,8 @@ class CheatSheetSnapshotRow extends DataClass
           other.lemmas == this.lemmas &&
           other.fromLocator == this.fromLocator &&
           other.toLocator == this.toLocator &&
-          other.items == this.items);
+          other.items == this.items &&
+          other.quizAt == this.quizAt);
 }
 
 class CheatSheetSnapshotsCompanion
@@ -3364,6 +3510,7 @@ class CheatSheetSnapshotsCompanion
   final Value<Locator?> fromLocator;
   final Value<Locator?> toLocator;
   final Value<List<CheatSheetItem>?> items;
+  final Value<DateTime?> quizAt;
   final Value<int> rowid;
   const CheatSheetSnapshotsCompanion({
     this.bookId = const Value.absent(),
@@ -3372,6 +3519,7 @@ class CheatSheetSnapshotsCompanion
     this.fromLocator = const Value.absent(),
     this.toLocator = const Value.absent(),
     this.items = const Value.absent(),
+    this.quizAt = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   CheatSheetSnapshotsCompanion.insert({
@@ -3381,6 +3529,7 @@ class CheatSheetSnapshotsCompanion
     this.fromLocator = const Value.absent(),
     this.toLocator = const Value.absent(),
     this.items = const Value.absent(),
+    this.quizAt = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : bookId = Value(bookId),
        shownAt = Value(shownAt),
@@ -3392,6 +3541,7 @@ class CheatSheetSnapshotsCompanion
     Expression<String>? fromLocator,
     Expression<String>? toLocator,
     Expression<String>? items,
+    Expression<int>? quizAt,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -3401,6 +3551,7 @@ class CheatSheetSnapshotsCompanion
       if (fromLocator != null) 'from_locator': fromLocator,
       if (toLocator != null) 'to_locator': toLocator,
       if (items != null) 'items': items,
+      if (quizAt != null) 'quiz_at': quizAt,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -3412,6 +3563,7 @@ class CheatSheetSnapshotsCompanion
     Value<Locator?>? fromLocator,
     Value<Locator?>? toLocator,
     Value<List<CheatSheetItem>?>? items,
+    Value<DateTime?>? quizAt,
     Value<int>? rowid,
   }) {
     return CheatSheetSnapshotsCompanion(
@@ -3421,6 +3573,7 @@ class CheatSheetSnapshotsCompanion
       fromLocator: fromLocator ?? this.fromLocator,
       toLocator: toLocator ?? this.toLocator,
       items: items ?? this.items,
+      quizAt: quizAt ?? this.quizAt,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -3458,6 +3611,11 @@ class CheatSheetSnapshotsCompanion
         $CheatSheetSnapshotsTable.$converteritemsn.toSql(items.value),
       );
     }
+    if (quizAt.present) {
+      map['quiz_at'] = Variable<int>(
+        $CheatSheetSnapshotsTable.$converterquizAtn.toSql(quizAt.value),
+      );
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -3473,6 +3631,7 @@ class CheatSheetSnapshotsCompanion
           ..write('fromLocator: $fromLocator, ')
           ..write('toLocator: $toLocator, ')
           ..write('items: $items, ')
+          ..write('quizAt: $quizAt, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -4500,6 +4659,7 @@ typedef $$TermsTableCreateCompanionBuilder = TermsCompanion Function({
   required int lookupCount,
   required TermStatus status,
   required CefrLevel level,
+  Value<bool> review,
   Value<int> rowid,
 });
 typedef $$TermsTableUpdateCompanionBuilder = TermsCompanion Function({
@@ -4509,6 +4669,7 @@ typedef $$TermsTableUpdateCompanionBuilder = TermsCompanion Function({
   Value<int> lookupCount,
   Value<TermStatus> status,
   Value<CefrLevel> level,
+  Value<bool> review,
   Value<int> rowid,
 });
 
@@ -4551,6 +4712,11 @@ class $$TermsTableFilterComposer extends Composer<_$AppDatabase, $TermsTable> {
         column: $table.level,
         builder: (column) => ColumnWithTypeConverterFilters(column),
       );
+
+  ColumnFilters<bool> get review => $composableBuilder(
+    column: $table.review,
+    builder: (column) => ColumnFilters(column),
+  );
 }
 
 class $$TermsTableOrderingComposer
@@ -4591,6 +4757,11 @@ class $$TermsTableOrderingComposer
     column: $table.level,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<bool> get review => $composableBuilder(
+    column: $table.review,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$TermsTableAnnotationComposer
@@ -4623,6 +4794,9 @@ class $$TermsTableAnnotationComposer
 
   GeneratedColumnWithTypeConverter<CefrLevel, String> get level =>
       $composableBuilder(column: $table.level, builder: (column) => column);
+
+  GeneratedColumn<bool> get review =>
+      $composableBuilder(column: $table.review, builder: (column) => column);
 }
 
 class $$TermsTableTableManager
@@ -4659,6 +4833,7 @@ class $$TermsTableTableManager
                 Value<int> lookupCount = const Value.absent(),
                 Value<TermStatus> status = const Value.absent(),
                 Value<CefrLevel> level = const Value.absent(),
+                Value<bool> review = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => TermsCompanion(
                 id: id,
@@ -4667,6 +4842,7 @@ class $$TermsTableTableManager
                 lookupCount: lookupCount,
                 status: status,
                 level: level,
+                review: review,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -4677,6 +4853,7 @@ class $$TermsTableTableManager
                 required int lookupCount,
                 required TermStatus status,
                 required CefrLevel level,
+                Value<bool> review = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => TermsCompanion.insert(
                 id: id,
@@ -4685,6 +4862,7 @@ class $$TermsTableTableManager
                 lookupCount: lookupCount,
                 status: status,
                 level: level,
+                review: review,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -4897,6 +5075,7 @@ typedef $$PhraseLookupsTableCreateCompanionBuilder =
       required Locator locator,
       required String bookId,
       Value<String?> sentence,
+      Value<bool> review,
       Value<int> rowid,
     });
 typedef $$PhraseLookupsTableUpdateCompanionBuilder =
@@ -4909,6 +5088,7 @@ typedef $$PhraseLookupsTableUpdateCompanionBuilder =
       Value<Locator> locator,
       Value<String> bookId,
       Value<String?> sentence,
+      Value<bool> review,
       Value<int> rowid,
     });
 
@@ -4962,6 +5142,11 @@ class $$PhraseLookupsTableFilterComposer
     column: $table.sentence,
     builder: (column) => ColumnFilters(column),
   );
+
+  ColumnFilters<bool> get review => $composableBuilder(
+    column: $table.review,
+    builder: (column) => ColumnFilters(column),
+  );
 }
 
 class $$PhraseLookupsTableOrderingComposer
@@ -5012,6 +5197,11 @@ class $$PhraseLookupsTableOrderingComposer
     column: $table.sentence,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<bool> get review => $composableBuilder(
+    column: $table.review,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$PhraseLookupsTableAnnotationComposer
@@ -5048,6 +5238,9 @@ class $$PhraseLookupsTableAnnotationComposer
 
   GeneratedColumn<String> get sentence =>
       $composableBuilder(column: $table.sentence, builder: (column) => column);
+
+  GeneratedColumn<bool> get review =>
+      $composableBuilder(column: $table.review, builder: (column) => column);
 }
 
 class $$PhraseLookupsTableTableManager
@@ -5089,6 +5282,7 @@ class $$PhraseLookupsTableTableManager
                 Value<Locator> locator = const Value.absent(),
                 Value<String> bookId = const Value.absent(),
                 Value<String?> sentence = const Value.absent(),
+                Value<bool> review = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => PhraseLookupsCompanion(
                 id: id,
@@ -5099,6 +5293,7 @@ class $$PhraseLookupsTableTableManager
                 locator: locator,
                 bookId: bookId,
                 sentence: sentence,
+                review: review,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -5111,6 +5306,7 @@ class $$PhraseLookupsTableTableManager
                 required Locator locator,
                 required String bookId,
                 Value<String?> sentence = const Value.absent(),
+                Value<bool> review = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => PhraseLookupsCompanion.insert(
                 id: id,
@@ -5121,6 +5317,7 @@ class $$PhraseLookupsTableTableManager
                 locator: locator,
                 bookId: bookId,
                 sentence: sentence,
+                review: review,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -5165,6 +5362,7 @@ typedef $$CheatSheetSnapshotsTableCreateCompanionBuilder =
       Value<Locator?> fromLocator,
       Value<Locator?> toLocator,
       Value<List<CheatSheetItem>?> items,
+      Value<DateTime?> quizAt,
       Value<int> rowid,
     });
 typedef $$CheatSheetSnapshotsTableUpdateCompanionBuilder =
@@ -5175,6 +5373,7 @@ typedef $$CheatSheetSnapshotsTableUpdateCompanionBuilder =
       Value<Locator?> fromLocator,
       Value<Locator?> toLocator,
       Value<List<CheatSheetItem>?> items,
+      Value<DateTime?> quizAt,
       Value<int> rowid,
     });
 
@@ -5225,6 +5424,12 @@ class $$CheatSheetSnapshotsTableFilterComposer
     column: $table.items,
     builder: (column) => ColumnWithTypeConverterFilters(column),
   );
+
+  ColumnWithTypeConverterFilters<DateTime?, DateTime, int> get quizAt =>
+      $composableBuilder(
+        column: $table.quizAt,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
 }
 
 class $$CheatSheetSnapshotsTableOrderingComposer
@@ -5265,6 +5470,11 @@ class $$CheatSheetSnapshotsTableOrderingComposer
     column: $table.items,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<int> get quizAt => $composableBuilder(
+    column: $table.quizAt,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$CheatSheetSnapshotsTableAnnotationComposer
@@ -5296,6 +5506,9 @@ class $$CheatSheetSnapshotsTableAnnotationComposer
 
   GeneratedColumnWithTypeConverter<List<CheatSheetItem>?, String> get items =>
       $composableBuilder(column: $table.items, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<DateTime?, int> get quizAt =>
+      $composableBuilder(column: $table.quizAt, builder: (column) => column);
 }
 
 class $$CheatSheetSnapshotsTableTableManager
@@ -5347,6 +5560,7 @@ class $$CheatSheetSnapshotsTableTableManager
                 Value<Locator?> fromLocator = const Value.absent(),
                 Value<Locator?> toLocator = const Value.absent(),
                 Value<List<CheatSheetItem>?> items = const Value.absent(),
+                Value<DateTime?> quizAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => CheatSheetSnapshotsCompanion(
                 bookId: bookId,
@@ -5355,6 +5569,7 @@ class $$CheatSheetSnapshotsTableTableManager
                 fromLocator: fromLocator,
                 toLocator: toLocator,
                 items: items,
+                quizAt: quizAt,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -5365,6 +5580,7 @@ class $$CheatSheetSnapshotsTableTableManager
                 Value<Locator?> fromLocator = const Value.absent(),
                 Value<Locator?> toLocator = const Value.absent(),
                 Value<List<CheatSheetItem>?> items = const Value.absent(),
+                Value<DateTime?> quizAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => CheatSheetSnapshotsCompanion.insert(
                 bookId: bookId,
@@ -5373,6 +5589,7 @@ class $$CheatSheetSnapshotsTableTableManager
                 fromLocator: fromLocator,
                 toLocator: toLocator,
                 items: items,
+                quizAt: quizAt,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

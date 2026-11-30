@@ -16,6 +16,7 @@ final class Term {
     required this.eventIds,
     this.status = TermStatus.learning,
     this.level = CefrLevel.unknown,
+    this.review = false,
   });
 
   /// Term id.
@@ -39,12 +40,17 @@ final class Term {
   /// CEFR level, [CefrLevel.unknown] if not known.
   final CefrLevel level;
 
+  /// Whether the user put the term into the repetition (the quiz after the
+  /// cheat sheet, T-139). The schedule of repetitions is a later feature.
+  final bool review;
+
   /// Copy with some fields replaced.
   Term copyWith({
     int? lookupCount,
     List<LookupEventId>? eventIds,
     TermStatus? status,
     CefrLevel? level,
+    bool? review,
   }) => Term(
     id: id,
     normalized: normalized,
@@ -53,6 +59,7 @@ final class Term {
     eventIds: eventIds ?? this.eventIds,
     status: status ?? this.status,
     level: level ?? this.level,
+    review: review ?? this.review,
   );
 
   @override
@@ -64,6 +71,7 @@ final class Term {
         other.lookupCount != lookupCount ||
         other.status != status ||
         other.level != level ||
+        other.review != review ||
         other.eventIds.length != eventIds.length) {
       return false;
     }
@@ -81,6 +89,7 @@ final class Term {
     lookupCount,
     status,
     level,
+    review,
     Object.hashAll(eventIds),
   );
 }

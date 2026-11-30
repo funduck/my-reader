@@ -12,6 +12,7 @@ PhraseLookup _phrase(
   String translation = 'сдался',
   String book = 'b1',
   String? sentence = 'He gave up.',
+  bool review = false,
 }) => PhraseLookup(
   id: PhraseLookupId(id),
   text: text,
@@ -24,6 +25,7 @@ PhraseLookup _phrase(
     progression: 0.25,
   ),
   sentence: sentence,
+  review: review,
 );
 
 /// Behaviour every [PhraseJournal] must have.
@@ -102,6 +104,61 @@ void phraseJournalContract(FutureOr<PhraseJournal> Function() create) {
       expect(await journal.byBook(const BookId('b1')), [a2, a1]);
       expect(await journal.byBook(const BookId('none')), isEmpty);
     });
+
+    test(
+      'a new entry is not in the repetition; the flag round-trips',
+      () async {
+        await journal.record(_phrase('p1', at(0)));
+        await journal.record(_phrase('p2', at(1), review: true));
+        final back = await journal.watchAll().first;
+        expect(back.map((p) => (p.id.value, p.review)), [
+          ('p2', true),
+          ('p1', false),
+        ]);
+      },
+    );
+
+    test('setReview changes only the flag, both ways', () async {
+      final p = _phrase('p1', at(0));
+      await journal.record(p);
+      await journal.record(_phrase('p2', at(1)));
+      await journal.setReview(p.id, review: true);
+      expect(await journal.byBook(const BookId('b1')), [
+        _phrase('p2', at(1)),
+        p.copyWith(review: true),
+      ]);
+      await journal.setReview(p.id, review: false);
+      expect((await journal.watchAll().first).map((e) => e.review), [
+        false,
+        false,
+      ]);
+    });
+
+    test('setReview emits again; an unknown id does nothing', () async {
+      final p = _phrase('p1', at(0));
+      await journal.record(p);
+      final emitted = <List<PhraseLookup>>[];
+      final sub = journal.watchAll().listen(emitted.add);
+      addTearDown(sub.cancel);
+      await pumpEventQueue();
+
+      await journal.setReview(const PhraseLookupId('nope'), review: true);
+      await pumpEventQueue();
+      expect(emitted.last, [p]);
+
+      await journal.setReview(p.id, review: true);
+      await pumpEventQueue();
+      expect(emitted.last, [p.copyWith(review: true)]);
+    });
+
+    test(
+      'a recorded flag is kept when the same id is recorded again',
+      () async {
+        await journal.record(_phrase('p1', at(0), review: true));
+        await journal.record(_phrase('p1', at(1)));
+        expect((await journal.watchAll().first).single.review, isTrue);
+      },
+    );
 
     test('delete removes the entry; an unknown id does nothing', () async {
       final p1 = _phrase('p1', at(0));

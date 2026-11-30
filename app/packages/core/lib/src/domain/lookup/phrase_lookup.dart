@@ -19,6 +19,7 @@ final class PhraseLookup {
     required this.at,
     required this.locator,
     this.sentence,
+    this.review = false,
   });
 
   /// Restores an entry from [toJson] output.
@@ -30,6 +31,7 @@ final class PhraseLookup {
     at: DateTime.fromMicrosecondsSinceEpoch(json['at']! as int, isUtc: true),
     locator: Locator.fromJson(json['locator']! as Map<String, Object?>),
     sentence: json['sentence'] as String?,
+    review: json['review'] == true,
   );
 
   /// Stable id of the entry.
@@ -53,7 +55,25 @@ final class PhraseLookup {
   /// Sentence around the selection, if known.
   final String? sentence;
 
+  /// Whether the user put the phrase into the repetition (the quiz after the
+  /// cheat sheet, T-139).
+  final bool review;
+
+  /// Copy with [review] replaced.
+  PhraseLookup copyWith({bool? review}) => PhraseLookup(
+    id: id,
+    text: text,
+    translation: translation,
+    provider: provider,
+    at: at,
+    locator: locator,
+    sentence: sentence,
+    review: review ?? this.review,
+  );
+
   /// Serializes the entry; [at] is microseconds since the epoch (UTC).
+  /// [review] is written only when set; an entry without the key is read as
+  /// not in the repetition.
   Map<String, Object?> toJson() => {
     'id': id.value,
     'text': text,
@@ -62,6 +82,7 @@ final class PhraseLookup {
     'at': at.microsecondsSinceEpoch,
     'locator': locator.toJson(),
     if (sentence != null) 'sentence': sentence,
+    if (review) 'review': true,
   };
 
   @override
@@ -73,11 +94,20 @@ final class PhraseLookup {
       other.provider == provider &&
       other.at == at &&
       other.locator == locator &&
-      other.sentence == sentence;
+      other.sentence == sentence &&
+      other.review == review;
 
   @override
-  int get hashCode =>
-      Object.hash(id, text, translation, provider, at, locator, sentence);
+  int get hashCode => Object.hash(
+    id,
+    text,
+    translation,
+    provider,
+    at,
+    locator,
+    sentence,
+    review,
+  );
 
   @override
   String toString() => 'PhraseLookup($id, $text)';

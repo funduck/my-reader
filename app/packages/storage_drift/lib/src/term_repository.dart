@@ -71,6 +71,7 @@ final class DriftTermRepository implements TermRepository {
             lookupCount: term.lookupCount,
             status: term.status,
             level: term.level,
+            review: Value(term.review),
           ),
         );
     await (_db.delete(
@@ -140,6 +141,7 @@ final class DriftTermRepository implements TermRepository {
           eventIds: byTerm[row.id] ?? const [],
           status: row.status,
           level: row.level,
+          review: row.review,
         ),
     ];
   }

@@ -24,15 +24,17 @@ final class CheatSheetSnapshot {
     this.from,
     this.to,
     Iterable<CheatSheetItem> items = const [],
+    this.quizAt,
   }) : lemmas = List.unmodifiable(lemmas),
        items = List.unmodifiable(items);
 
   /// Restores a snapshot from [toJson] output; the keys added in T-132
-  /// (`from`, `to`, `items`) may be missing.
+  /// (`from`, `to`, `items`) and `quizAt` may be missing.
   factory fromJson(Map<String, Object?> json) {
     final from = json['from'];
     final to = json['to'];
     final items = json['items'];
+    final quizAt = json['quizAt'];
     return CheatSheetSnapshot(
       book: BookId(json['book']! as String),
       shownAt: DateTime.fromMicrosecondsSinceEpoch(
@@ -48,6 +50,9 @@ final class CheatSheetSnapshot {
                 CheatSheetItem.fromJson(item! as Map<String, Object?>),
             ]
           : const [],
+      quizAt: quizAt is int
+          ? DateTime.fromMicrosecondsSinceEpoch(quizAt, isUtc: true)
+          : null,
     );
   }
 
@@ -73,8 +78,23 @@ final class CheatSheetSnapshot {
   /// saved before T-132, and in the snapshot of an empty list.
   final List<CheatSheetItem> items;
 
-  /// Serializes the snapshot; [shownAt] is microseconds since the epoch (UTC).
-  /// [from], [to] and an empty [items] are omitted.
+  /// When the quiz after this cheat sheet was passed or dismissed (UTC); null
+  /// while it was not, and in a snapshot saved before T-139.
+  final DateTime? quizAt;
+
+  /// Copy with [quizAt] replaced; the rest is the same.
+  CheatSheetSnapshot copyWith({DateTime? quizAt}) => CheatSheetSnapshot(
+    book: book,
+    shownAt: shownAt,
+    lemmas: lemmas,
+    from: from,
+    to: to,
+    items: items,
+    quizAt: quizAt ?? this.quizAt,
+  );
+
+  /// Serializes the snapshot; [shownAt] and [quizAt] are microseconds since
+  /// the epoch (UTC). [from], [to], [quizAt] and an empty [items] are omitted.
   Map<String, Object?> toJson() => {
     'book': book.value,
     'shownAt': shownAt.microsecondsSinceEpoch,
@@ -82,6 +102,7 @@ final class CheatSheetSnapshot {
     if (from != null) 'from': from!.toJson(),
     if (to != null) 'to': to!.toJson(),
     if (items.isNotEmpty) 'items': [for (final item in items) item.toJson()],
+    if (quizAt != null) 'quizAt': quizAt!.microsecondsSinceEpoch,
   };
 
   @override
@@ -92,11 +113,19 @@ final class CheatSheetSnapshot {
       listEquals(other.lemmas, lemmas) &&
       other.from == from &&
       other.to == to &&
-      listEquals(other.items, items);
+      listEquals(other.items, items) &&
+      other.quizAt == quizAt;
 
   @override
-  int get hashCode =>
-      Object.hash(book, shownAt, listHash(lemmas), from, to, listHash(items));
+  int get hashCode => Object.hash(
+    book,
+    shownAt,
+    listHash(lemmas),
+    from,
+    to,
+    listHash(items),
+    quizAt,
+  );
 
   @override
   String toString() => 'CheatSheetSnapshot($book, ${lemmas.length} words)';
