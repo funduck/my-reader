@@ -18,8 +18,10 @@ import 'display_sync.dart';
 import 'mark_menu.dart';
 import 'providers.dart';
 import 'quick_settings_sheet.dart';
+import 'reader_app_bar.dart';
 import 'reader_highlights_controller.dart';
 import 'reader_panels.dart';
+import 'reader_text_view.dart';
 import 'reading_session.dart';
 import 'system_chrome.dart';
 import 'word_highlights.dart';
@@ -322,69 +324,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
         body: const Center(child: CircularProgressIndicator()),
       );
     }
-    final appBar = AppBar(
-      title: Text(book.metadata.title),
-      actions: [
-        ValueListenableBuilder<DisplayPrefs>(
-          valueListenable: _display.display,
-          builder: (context, prefs, _) => IconButton(
-            icon: Icon(
-              prefs.mode == DisplayMode.day
-                  ? Icons.light_mode
-                  : Icons.dark_mode,
-            ),
-            tooltip: l10n.readerDayNight,
-            onPressed: _display.toggleMode,
-          ),
-        ),
-        ValueListenableBuilder<DisplayPrefs>(
-          valueListenable: _display.display,
-          builder: (context, prefs, _) => IconButton(
-            // On: filled button with a check mark; off: plain icon.
-            isSelected: prefs.translateOnSelect,
-            icon: const Icon(Icons.translate),
-            selectedIcon: const Badge(
-              label: Icon(Icons.check, size: 10),
-              child: Icon(Icons.translate),
-            ),
-            style: prefs.translateOnSelect
-                ? IconButton.styleFrom(
-                    backgroundColor: Theme.of(context)
-                        .colorScheme
-                        .secondaryContainer,
-                  )
-                : null,
-            tooltip: prefs.translateOnSelect
-                ? l10n.readerTranslateOn
-                : l10n.readerTranslateOff,
-            onPressed: _display.toggleTranslate,
-          ),
-        ),
-        IconButton(
-          icon: const Text('Aa'),
-          tooltip: l10n.readerText,
-          onPressed: _openQuickSettings,
-        ),
-        if (widget.onOpenCheatSheet != null)
-          IconButton(
-            icon: const Icon(Icons.lightbulb_outline),
-            tooltip: l10n.readerCheatSheet,
-            onPressed: _openCheatSheet,
-          ),
-        if (widget.onOpenHistory != null)
-          IconButton(
-            icon: const Icon(Icons.history),
-            tooltip: l10n.readerHistory,
-            onPressed: () => _leave(widget.onOpenHistory!),
-          ),
-        if (widget.onOpenSettings != null)
-          IconButton(
-            icon: const Icon(Icons.settings_outlined),
-            tooltip: l10n.readerSettings,
-            onPressed: () => _leave(widget.onOpenSettings!),
-          ),
-      ],
-    );
+    final appBar = _appBar(book);
     if (!_phone) {
       return Scaffold(
         appBar: appBar,
@@ -392,13 +332,32 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
         body: Stack(
           children: [
             Positioned.fill(child: engine.buildView(context)),
-            _progressPanel(visible: true),
+            readerProgressPanel(_session, visible: true),
           ],
         ),
       );
     }
-    // Fullscreen: the app bar lies over the text and slides in, so the text
-    // never changes its height or its place.
+    return _fullscreen(appBar, engine);
+  }
+
+  ReaderAppBar _appBar(Book book) => ReaderAppBar(
+    title: book.metadata.title,
+    display: _display.display,
+    onToggleMode: _display.toggleMode,
+    onToggleTranslate: _display.toggleTranslate,
+    onOpenQuickSettings: _openQuickSettings,
+    onOpenCheatSheet: widget.onOpenCheatSheet == null ? null : _openCheatSheet,
+    onOpenHistory: widget.onOpenHistory == null
+        ? null
+        : () => _leave(widget.onOpenHistory!),
+    onOpenSettings: widget.onOpenSettings == null
+        ? null
+        : () => _leave(widget.onOpenSettings!),
+  );
+
+  /// Fullscreen: the app bar lies over the text and slides in, so the text
+  /// never changes its height or its place.
+  Widget _fullscreen(PreferredSizeWidget appBar, ReaderEngine engine) {
     final top = MediaQuery.viewPaddingOf(context).top;
     if (!_menuVisible) _hiddenTop = top;
     return Scaffold(
@@ -408,51 +367,18 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
       body: Stack(
         children: [
           Positioned.fill(
-            child: NotificationListener<ScrollStartNotification>(
-              onNotification: (n) {
-                if (n.dragDetails != null && _menuVisible) {
-                  _setMenu(visible: false);
-                }
-                return false;
-              },
-              child: Builder(
-                builder: (context) {
-                  final data = MediaQuery.of(context);
-                  // The cutout of the camera stays free of text; the bars
-                  // are hidden, so the body would otherwise start at the
-                  // very top.
-                  return MediaQuery(
-                    data: data.copyWith(
-                      padding: data.padding.copyWith(top: _hiddenTop),
-                    ),
-                    child: Builder(builder: engine.buildView),
-                  );
-                },
-              ),
+            child: FullscreenTextView(
+              engine: engine,
+              menuVisible: _menuVisible,
+              topPadding: _hiddenTop,
+              onHideMenu: () => _setMenu(visible: false),
             ),
           ),
-          _progressPanel(visible: _menuVisible),
+          readerProgressPanel(_session, visible: _menuVisible),
         ],
       ),
     );
   }
-
-  /// The bottom panel with the progress of the book (T-104); it lies over the
-  /// text, so the text does not move.
-  Widget _progressPanel({required bool visible}) => Positioned(
-    left: 0,
-    right: 0,
-    bottom: 0,
-    child: SlidingPanel(
-      visible: visible,
-      child: ProgressPanel(
-        toc: _session.opened?.toc ?? const [],
-        chapterCount: _session.opened?.spine.length ?? 0,
-        position: _session.position,
-        lengths: _session.lengths,
-      ),
-    ),
-  );
 
   Widget _drawer() => TocDrawer(
     toc: _session.opened?.toc ?? const [],
