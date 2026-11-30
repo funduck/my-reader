@@ -1,0 +1,123 @@
+import 'package:core/domain_lookup.dart';
+import 'package:features_common/features_common.dart';
+import 'package:material_ui/material_ui.dart';
+
+/// One question of the quiz: the word or phrase with its sentence, the button
+/// that shows the translation, the flag "To review" and the two answers.
+///
+/// Draws what it is given; every action goes out through a callback.
+class QuizCard extends StatelessWidget {
+  /// Creates the card.
+  const new({
+    required this.item,
+    required this.position,
+    required this.total,
+    required this.revealed,
+    required this.review,
+    required this.onReveal,
+    required this.onReviewChanged,
+    required this.onAnswer,
+    super.key,
+  });
+
+  /// The question.
+  final QuizItem item;
+
+  /// The number of the card, from 1.
+  final int position;
+
+  /// How many cards the quiz has.
+  final int total;
+
+  /// Whether the translation is shown.
+  final bool revealed;
+
+  /// The flag "To review" of this card.
+  final bool review;
+
+  /// Called by "Show translation".
+  final VoidCallback onReveal;
+
+  /// Called with the new state of "To review".
+  final ValueChanged<bool> onReviewChanged;
+
+  /// Called with `true` for "Remember", `false` for "Don't remember".
+  final ValueChanged<bool> onAnswer;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final sentence = item.sentence;
+    return ListView(
+      padding: const EdgeInsets.all(24),
+      children: [
+        Align(
+          alignment: AlignmentDirectional.centerEnd,
+          child: Text(
+            l10n.quizProgress(position, total),
+            key: const ValueKey('quiz-progress'),
+            style: theme.textTheme.labelLarge,
+          ),
+        ),
+        const SizedBox(height: 16),
+        Text(
+          item.text,
+          key: const ValueKey('quiz-text'),
+          style: theme.textTheme.headlineMedium,
+        ),
+        if (sentence != null && sentence.isNotEmpty) ...[
+          const SizedBox(height: 12),
+          Text(
+            sentence,
+            key: const ValueKey('quiz-sentence'),
+            style: theme.textTheme.bodyLarge,
+          ),
+        ],
+        const SizedBox(height: 24),
+        if (revealed)
+          Text(
+            item.translation,
+            key: const ValueKey('quiz-translation'),
+            style: theme.textTheme.titleLarge,
+          )
+        else
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: OutlinedButton(
+              key: const ValueKey('quiz-reveal'),
+              onPressed: onReveal,
+              child: Text(l10n.quizShowTranslation),
+            ),
+          ),
+        const SizedBox(height: 24),
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: ToggleButton(
+            key: const ValueKey('quiz-review'),
+            label: l10n.quizToReview,
+            selected: review,
+            onChanged: onReviewChanged,
+          ),
+        ),
+        const SizedBox(height: 24),
+        Wrap(
+          spacing: 12,
+          runSpacing: 12,
+          children: [
+            OutlinedButton(
+              key: const ValueKey('quiz-forget'),
+              onPressed: () => onAnswer(false),
+              child: Text(l10n.quizDontRemember),
+            ),
+            FilledButton(
+              key: const ValueKey('quiz-remember'),
+              onPressed: () => onAnswer(true),
+              child: Text(l10n.quizRemember),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+}

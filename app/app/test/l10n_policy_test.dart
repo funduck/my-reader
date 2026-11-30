@@ -11,6 +11,7 @@ const _localized = [
   '../packages/features/history/lib',
   '../packages/features/library/lib',
   '../packages/features/lookup_sheet/lib',
+  '../packages/features/quiz/lib',
   '../packages/features/reader/lib',
   '../packages/features/settings/lib',
   '../packages/reader_simple/lib',
