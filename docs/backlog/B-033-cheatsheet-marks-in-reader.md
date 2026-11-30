@@ -1,6 +1,6 @@
 # B-033. Метки начала и конца шпаргалки в тексте
 
-**Статус:** в задаче [T-133](../tasks/T-133.md)  
+**Статус:** в задаче [T-133](../tasks/T-133.md), done  
 **Тип:** новая функция  
 **Связано с:** [B-012](B-012-reading-quiz.md), [B-027](B-027-cheatsheet-seen-on-read.md), [B-034](B-034-cheatsheet-after-read.md), `features/reader`, `features/cheatsheet`
 
