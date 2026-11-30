@@ -74,9 +74,9 @@ class ChapterLemmas {
 
 /// What [ReaderHighlights] mark in one chapter, by block.
 ///
-/// The places are resolved at once; the words are looked up in a block when
-/// the block is drawn ([forBlock]), so the cost of a change does not depend
-/// on the length of the chapter.
+/// The places and the margin marks are resolved at once; the words are looked
+/// up in a block when the block is drawn ([forBlock]), so the cost of a change
+/// does not depend on the length of the chapter.
 class ChapterHighlights {
   /// Resolves the places of [highlights] in [text], the chapter with index
   /// [chapter]; words are looked up in [lemmas].
@@ -100,14 +100,34 @@ class ChapterHighlights {
         });
       }
     }
-    return ChapterHighlights._(highlights, text, ranges, [
-      for (final kind in HighlightKind.values)
-        if (highlights.words[kind] case final words? when words.isNotEmpty)
-          (kind, words),
-    ], lemmas);
+    final marks = <int, List<ReaderMark>>{};
+    for (final mark in highlights.marks) {
+      if (mark.at.chapter.index != chapter) continue;
+      final at = resolveLocator(locator: mark.at, chapter: chapter, text: text);
+      (marks[at.block] ??= []).add(mark);
+    }
+    return ChapterHighlights._(
+      highlights,
+      text,
+      ranges,
+      [
+        for (final kind in HighlightKind.values)
+          if (highlights.words[kind] case final words? when words.isNotEmpty)
+            (kind, words),
+      ],
+      lemmas,
+      marks,
+    );
   }
 
-  new _(this.source, this.text, this._ranges, this._words, this._lemmas);
+  new _(
+    this.source,
+    this.text,
+    this._ranges,
+    this._words,
+    this._lemmas,
+    this._marks,
+  );
 
   /// The highlights this was resolved from.
   final ReaderHighlights source;
@@ -120,7 +140,11 @@ class ChapterHighlights {
   // Kinds that have words, in priority order.
   final List<(HighlightKind, Set<String>)> _words;
   final ChapterLemmas _lemmas;
+  final Map<int, List<ReaderMark>> _marks;
   final Map<int, List<BlockHighlight>> _blocks = {};
+
+  /// The margin marks of block [block], in the order they were given.
+  List<ReaderMark> marksForBlock(int block) => _marks[block] ?? const [];
 
   /// Everything marked in block [block]; the same list every time.
   List<BlockHighlight> forBlock(int block) =>

@@ -152,7 +152,12 @@ class _ChapterListState extends State<_ChapterList>
   final Map<int, GlobalKey> _blockKeys = {};
   final Map<
     int,
-    ({ReaderStyle style, List<BlockHighlight> highlights, Widget widget})
+    ({
+      ReaderStyle style,
+      List<BlockHighlight> highlights,
+      List<ReaderMark> marks,
+      Widget widget,
+    })
   >
   _items = {};
   late final VoidCallback _detach;
@@ -336,10 +341,12 @@ class _ChapterListState extends State<_ChapterList>
     SimpleReaderEngine engine,
   ) {
     final highlights = widget.highlights.forBlock(index);
+    final marks = widget.highlights.marksForBlock(index);
     final kept = _items[index];
     if (kept != null &&
         kept.style == style &&
-        listEquals(kept.highlights, highlights)) {
+        listEquals(kept.highlights, highlights) &&
+        listEquals(kept.marks, marks)) {
       return kept.widget;
     }
     final item = _Column(
@@ -353,11 +360,18 @@ class _ChapterListState extends State<_ChapterList>
           loadResource: engine.loadResource,
           interactions: engine,
           highlights: highlights,
+          marks: marks,
+          onMarkTap: engine.markTapped,
           pulse: _pulse,
         ),
       ),
     );
-    _items[index] = (style: style, highlights: highlights, widget: item);
+    _items[index] = (
+      style: style,
+      highlights: highlights,
+      marks: marks,
+      widget: item,
+    );
     return item;
   }
 }

@@ -14,6 +14,7 @@ String describe(ReaderEvent event) => switch (event) {
   TextSelected(:final text) => 'selected $text',
   ViewTapped(:final position) => 'view tapped ${position.dx}',
   ChapterFinished(:final chapter) => 'finished ${chapter.index}',
+  MarkTapped(:final mark) => 'mark ${mark.kind.name}',
 };
 
 class _FakeEngine implements ReaderEngine {
@@ -160,6 +161,45 @@ void main() {
       ).isEmpty,
       isFalse,
     );
+  });
+
+  group('ReaderMark (T-133)', () {
+    const at = Locator(book: BookId('b'), chapter: _chapter, progression: 0.5);
+    const start = ReaderMark(kind: ReaderMarkKind.cheatSheetStart, at: at);
+    const end = ReaderMark(kind: ReaderMarkKind.cheatSheetEnd, at: at);
+
+    test('has value equality over kind and place', () {
+      expect(
+        start,
+        const ReaderMark(kind: ReaderMarkKind.cheatSheetStart, at: at),
+      );
+      expect(
+        start.hashCode,
+        const ReaderMark(kind: ReaderMarkKind.cheatSheetStart, at: at).hashCode,
+      );
+      expect(start, isNot(end));
+    });
+
+    test('marks are part of the highlights: equality, emptiness', () {
+      const marked = ReaderHighlights(marks: [start]);
+      expect(marked.isEmpty, isFalse);
+      expect(marked, const ReaderHighlights(marks: [start]));
+      expect(marked.hashCode, const ReaderHighlights(marks: [start]).hashCode);
+      expect(marked, isNot(ReaderHighlights.none));
+      expect(marked, isNot(const ReaderHighlights(marks: [end])));
+      expect(ReaderHighlights.none.marks, isEmpty);
+    });
+
+    test('MarkTapped has value equality and is not a ViewTapped', () {
+      const event = MarkTapped(mark: start, position: Offset(3, 4));
+      expect(event, const MarkTapped(mark: start, position: Offset(3, 4)));
+      expect(
+        event,
+        isNot(const MarkTapped(mark: start, position: Offset.zero)),
+      );
+      expect(describe(event), 'mark cheatSheetStart');
+      expect(event, isNot(isA<ViewTapped>()));
+    });
   });
 
   test('ReaderEngineFactory produces an engine whose events can be listened '

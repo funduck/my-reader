@@ -1,6 +1,8 @@
 import 'package:core/domain_books.dart';
 import 'package:flutter/foundation.dart';
 
+import 'reader_marks.dart';
+
 /// How long the engine pulses a `recent` highlight (T-124).
 ///
 /// The engine animates [HighlightKind.recent] itself for this long from the
@@ -32,16 +34,21 @@ enum HighlightKind {
 }
 
 /// Everything the engine marks in the text: places and words by
-/// [HighlightKind].
+/// [HighlightKind], and the [marks] in the margin.
 ///
 /// [ranges] are places given as [Locator]s (they need a `quote`); [words] are
 /// lemmas (lower case, as `TextAnalyzer.lemma` returns them) that the engine
-/// looks for in the chapter on its own. The maps are not changed after
+/// looks for in the chapter on its own; [marks] are signs on the margin,
+/// apart from the words (T-133). The collections are not changed after
 /// construction.
 @immutable
 final class ReaderHighlights {
   /// Creates highlights; both maps may omit kinds.
-  const new({this.ranges = const {}, this.words = const {}});
+  const new({
+    this.ranges = const {},
+    this.words = const {},
+    this.marks = const [],
+  });
 
   /// No highlights: passed to `ReaderEngine.highlight` it clears all.
   static const ReaderHighlights none = ReaderHighlights();
@@ -52,16 +59,22 @@ final class ReaderHighlights {
   /// Lemmas by kind: every form of such a word is marked.
   final Map<HighlightKind, Set<String>> words;
 
-  /// Whether nothing is marked: no kind has a place or a word.
+  /// Signs on the margin, in no particular order; they do not take part in
+  /// the priority of the kinds.
+  final List<ReaderMark> marks;
+
+  /// Whether nothing is marked: no kind has a place or a word, no mark.
   bool get isEmpty =>
       ranges.values.every((r) => r.isEmpty) &&
-      words.values.every((w) => w.isEmpty);
+      words.values.every((w) => w.isEmpty) &&
+      marks.isEmpty;
 
   @override
   bool operator ==(Object other) =>
       other is ReaderHighlights &&
       _sameMap(ranges, other.ranges, listEquals<Locator>) &&
-      _sameMap(words, other.words, setEquals<String>);
+      _sameMap(words, other.words, setEquals<String>) &&
+      listEquals(marks, other.marks);
 
   @override
   int get hashCode => Object.hash(
@@ -73,10 +86,12 @@ final class ReaderHighlights {
       for (final e in words.entries)
         Object.hash(e.key, Object.hashAllUnordered(e.value)),
     ]),
+    Object.hashAll(marks),
   );
 
   @override
-  String toString() => 'ReaderHighlights(ranges: $ranges, words: $words)';
+  String toString() =>
+      'ReaderHighlights(ranges: $ranges, words: $words, marks: $marks)';
 }
 
 bool _sameMap<V>(

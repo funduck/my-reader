@@ -4,6 +4,7 @@ import 'package:core/domain_books.dart';
 import 'package:meta/meta.dart';
 
 import 'reader_engine.dart';
+import 'reader_marks.dart';
 
 /// Something that happened in the reader and the app may react to.
 ///
@@ -101,4 +102,27 @@ final class ViewTapped extends ReaderEvent {
 
   @override
   int get hashCode => Object.hash(ViewTapped, position, size);
+}
+
+/// The user tapped a [ReaderMark] in the margin (T-133).
+///
+/// Instead of a [ViewTapped]: a tap on a mark does not toggle the menu and
+/// selects nothing. The app answers with a small menu at [position].
+final class MarkTapped extends ReaderEvent {
+  /// Creates the event for [mark], tapped at [position].
+  const new({required this.mark, required this.position});
+
+  /// The mark that was tapped, as it was passed in `ReaderHighlights.marks`.
+  final ReaderMark mark;
+
+  /// The centre of the mark on the screen, in global coordinates, so that a
+  /// menu can open next to it.
+  final Offset position;
+
+  @override
+  bool operator ==(Object other) =>
+      other is MarkTapped && other.mark == mark && other.position == position;
+
+  @override
+  int get hashCode => Object.hash(MarkTapped, mark, position);
 }

@@ -4,6 +4,7 @@ import 'package:core/application.dart';
 import 'package:core/domain_books.dart';
 import 'package:core/ports.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/painting.dart' show Offset;
 import 'package:logging/logging.dart';
 import 'package:reader_api/reader_api.dart';
 
@@ -46,7 +47,8 @@ final class SessionClosed extends SessionStart {
 /// The position is restored on [start] (from `locator` if given, else from
 /// the saved progress, else the start of the first chapter) and saved
 /// [saveDelay] after the last [PositionChanged], on [flush] and on [close].
-/// The engine's other events go to [onTextSelected] and [onViewTapped].
+/// The engine's other events go to [onTextSelected], [onViewTapped] and
+/// [onMarkTapped].
 final class ReadingSession {
   /// Creates the session; nothing is opened before [start].
   new({
@@ -58,6 +60,7 @@ final class ReadingSession {
     this.saveDelay = saveDebounce,
     this.onTextSelected,
     this.onViewTapped,
+    this.onMarkTapped,
     this.onPositionChanged,
   });
 
@@ -75,6 +78,10 @@ final class ReadingSession {
 
   /// The reader tapped the text outside a selection.
   final VoidCallback? onViewTapped;
+
+  /// The reader tapped a mark in the margin; `position` is where it is on the
+  /// screen (T-133).
+  final void Function(ReaderMark mark, Offset position)? onMarkTapped;
 
   /// The engine reported a new position.
   final void Function(Locator at)? onPositionChanged;
@@ -164,6 +171,8 @@ final class ReadingSession {
         onTextSelected?.call(text, at, sentence);
       case ViewTapped():
         onViewTapped?.call();
+      case MarkTapped(:final mark, :final position):
+        onMarkTapped?.call(mark, position);
       case ChapterFinished():
         break;
       case PositionChanged(:final locator):
