@@ -84,12 +84,17 @@ void main() {
     expect(find.text('dust'), findsOneWidget);
     expect(find.text('A sentence with dust.'), findsOneWidget);
     expect(find.text(strings.quizProgress(1, 2)), findsOneWidget);
-    // The translation is hidden until asked.
+    // The translation is hidden until "Don't remember"; there is no
+    // separate "Show translation".
     expect(find.text('пыль'), findsNothing);
-    await tapKey(tester, 'quiz-reveal');
+    expect(find.byKey(const ValueKey('quiz-reveal')), findsNothing);
+    await tapKey(tester, 'quiz-forget');
     await settle(tester);
     expect(find.text('пыль'), findsOneWidget);
-    await tapKey(tester, 'quiz-forget');
+    // The card stays until "Next"; the answers are gone.
+    expect(find.text('dust'), findsOneWidget);
+    expect(find.byKey(const ValueKey('quiz-remember')), findsNothing);
+    await tapKey(tester, 'quiz-next');
 
     expect(find.text('wind'), findsOneWidget);
     expect(find.text(strings.quizProgress(2, 2)), findsOneWidget);
@@ -122,6 +127,7 @@ void main() {
     await open(tester);
 
     await tapKey(tester, 'quiz-forget');
+    await tapKey(tester, 'quiz-next');
     expect(find.byKey(const ValueKey('quiz-save')), findsOneWidget);
     await tester.pageBack();
     await tester.pumpAndSettle();
@@ -141,6 +147,7 @@ void main() {
 
     await tapKey(tester, 'quiz-remember');
     await tapKey(tester, 'quiz-forget');
+    await tapKey(tester, 'quiz-next');
     // Summary: "dust" off, "wind" on.
     bool selected(String key) =>
         tester.widget<ToggleButton>(find.byKey(ValueKey(key))).selected;
@@ -186,7 +193,7 @@ void main() {
       ports.dictionary.delay = const Duration(milliseconds: 100);
       await open(tester);
 
-      await tapKey(tester, 'quiz-reveal');
+      await tapKey(tester, 'quiz-forget');
       expect(
         find.byKey(const ValueKey('quiz-translation-loading')),
         findsOneWidget,

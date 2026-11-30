@@ -68,6 +68,8 @@ void main() {
 
     await tester.tap(find.byKey(const ValueKey('quiz-forget')));
     await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('quiz-next')));
+    await tester.pump();
     await tester.tap(find.byKey(const ValueKey('quiz-save')));
     for (var i = 0; i < 4; i++) {
       await tester.runAsync(

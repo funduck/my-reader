@@ -23,19 +23,31 @@ void main() {
       expect(state.changes, isEmpty);
     });
 
-    test('reveal shows the translation; the next card hides it again', () {
-      var state = QuizState.start([_item('a'), _item('b')]).reveal();
+    test('"Don\'t remember" shows the translation; "Next" goes on', () {
+      var state = QuizState.start([_item('a'), _item('b')]);
+      state = state.answer(remembered: false);
+      expect(state.index, 0);
       expect(state.revealed, isTrue);
-      state = state.answer(remembered: true);
+      // A second answer on a shown translation is ignored.
+      expect(state.answer(remembered: true), same(state));
+      state = state.next();
       expect(state.index, 1);
       expect(state.revealed, isFalse);
+      expect(state.next(), same(state));
+    });
+
+    test('"Remember" goes straight to the next card', () {
+      final state = QuizState.start([_item('a'), _item('b')]);
+      final after = state.answer(remembered: true);
+      expect(after.index, 1);
+      expect(after.revealed, isFalse);
     });
 
     test('"Remember" leaves the flag, "Don\'t remember" switches it on', () {
       var state = QuizState.start([_item('a'), _item('b')]);
       state = state.answer(remembered: true);
       expect(state.review, [false, false]);
-      state = state.answer(remembered: false);
+      state = state.answer(remembered: false).next();
       expect(state.review, [false, true]);
       expect(state.remembered, {0: true, 1: false});
     });
@@ -45,7 +57,10 @@ void main() {
       state = state.setReview(0, review: true).answer(remembered: true);
       expect(state.review[0], isTrue);
       // The user switched it off on purpose, then said "Don't remember".
-      state = state.setReview(1, review: false).answer(remembered: false);
+      state = state
+          .setReview(1, review: false)
+          .answer(remembered: false)
+          .next();
       expect(state.review[1], isFalse);
     });
 
@@ -54,7 +69,9 @@ void main() {
       state = state
           .answer(remembered: true)
           .answer(remembered: false)
-          .answer(remembered: false);
+          .next()
+          .answer(remembered: false)
+          .next();
       expect(state.stage, QuizStage.summary);
       expect(state.current, isNull);
       expect(state.rememberedCount, 1);
@@ -68,9 +85,11 @@ void main() {
         _item('c'),
       ]);
       state = state
-          .answer(remembered: false) // a: on
+          .answer(remembered: false)
+          .next() // a: on
           .answer(remembered: true) // b: stays on
-          .answer(remembered: false); // c: on
+          .answer(remembered: false)
+          .next(); // c: on
       expect(state.changes.map((c) => c.item.key), ['a', 'c']);
       // Switch c back off and b off: c is as at the start, b changed.
       state = state.setReview(2, review: false).setReview(1, review: false);
@@ -82,7 +101,7 @@ void main() {
 
     test('answer after the last card and a bad index change nothing', () {
       final state = QuizState.start([_item('a')]).answer(remembered: true);
-      expect(state.answer(remembered: false).remembered, {0: true});
+      expect(state.answer(remembered: false).next().remembered, {0: true});
       expect(state.setReview(5, review: true), same(state));
     });
 

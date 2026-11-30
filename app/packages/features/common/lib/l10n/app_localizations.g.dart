@@ -1198,11 +1198,11 @@ abstract class AppLocalizations {
   /// **'Done'**
   String get quizDone;
 
-  /// No description provided for @quizShowTranslation.
+  /// No description provided for @quizNext.
   ///
   /// In en, this message translates to:
-  /// **'Show translation'**
-  String get quizShowTranslation;
+  /// **'Next'**
+  String get quizNext;
 
   /// No description provided for @quizNoTranslation.
   ///

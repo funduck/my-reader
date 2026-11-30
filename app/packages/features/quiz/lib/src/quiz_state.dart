@@ -103,23 +103,27 @@ final class QuizState {
       if (review[i] != items[i].review) (item: items[i], review: review[i]),
   ];
 
-  /// Shows the translation of the current card.
-  QuizState reveal() => copyWith(revealed: true);
-
-  /// Answers the current card and goes to the next one.
+  /// Answers the current card.
   ///
-  /// "Don't remember" puts the card on the review list, unless the user
-  /// already set the flag of this card by hand.
+  /// "Remember" goes to the next card. "Don't remember" stays on the card and
+  /// shows its translation; [next] moves on. It also puts the card on the
+  /// review list, unless the user already set the flag of this card by hand.
   QuizState answer({required bool remembered}) {
-    if (current == null) return this;
+    if (current == null || revealed) return this;
     final flags = [...review];
     if (!remembered && !touched.contains(index)) flags[index] = true;
     return copyWith(
       review: flags,
       remembered: {...this.remembered, index: remembered},
-      index: index + 1,
-      revealed: false,
+      index: remembered ? index + 1 : index,
+      revealed: !remembered,
     );
+  }
+
+  /// Leaves the card whose translation is shown and goes to the next one.
+  QuizState next() {
+    if (current == null || !revealed) return this;
+    return copyWith(index: index + 1, revealed: false);
   }
 
   /// Sets the flag of the item [i] by hand.

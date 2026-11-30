@@ -520,7 +520,7 @@
   "quizLoadFailed": "Could not prepare the quiz.",
   "quizEmpty": "Nothing to check: no words are left in the cheat sheet.",
   "quizDone": "Done",
-  "quizShowTranslation": "Show translation",
+  "quizNext": "Next",
   "quizNoTranslation": "No translation",
   "quizRemember": "Remember",
   "quizDontRemember": "Don't remember",

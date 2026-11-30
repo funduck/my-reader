@@ -686,7 +686,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get quizDone => 'Done';
 
   @override
-  String get quizShowTranslation => 'Show translation';
+  String get quizNext => 'Next';
 
   @override
   String get quizNoTranslation => 'No translation';

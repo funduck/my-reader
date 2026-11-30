@@ -4,8 +4,9 @@ import 'package:material_ui/material_ui.dart';
 
 import 'quiz_gloss.dart';
 
-/// One question of the quiz: the word or phrase with its sentence, the button
-/// that shows the translation, the flag "To review" and the two answers.
+/// One question of the quiz: the word with its sentence, the flag "To review"
+/// and the two answers; after "Don't remember" the translation and "Next"
+/// instead of the answers.
 ///
 /// Draws what it is given; every action goes out through a callback.
 class QuizCard extends StatelessWidget {
@@ -17,7 +18,7 @@ class QuizCard extends StatelessWidget {
     required this.revealed,
     required this.gloss,
     required this.review,
-    required this.onReveal,
+    required this.onNext,
     required this.onReviewChanged,
     required this.onAnswer,
     super.key,
@@ -41,8 +42,8 @@ class QuizCard extends StatelessWidget {
   /// The flag "To review" of this card.
   final bool review;
 
-  /// Called by "Show translation".
-  final VoidCallback onReveal;
+  /// Called by "Next" under a shown translation.
+  final VoidCallback onNext;
 
   /// Called with the new state of "To review".
   final ValueChanged<bool> onReviewChanged;
@@ -81,18 +82,10 @@ class QuizCard extends StatelessWidget {
           ),
         ],
         const SizedBox(height: 24),
-        if (revealed)
-          _Translation(gloss: gloss)
-        else
-          Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: OutlinedButton(
-              key: const ValueKey('quiz-reveal'),
-              onPressed: onReveal,
-              child: Text(l10n.quizShowTranslation),
-            ),
-          ),
-        const SizedBox(height: 24),
+        if (revealed) ...[
+          _Translation(gloss: gloss),
+          const SizedBox(height: 24),
+        ],
         Align(
           alignment: AlignmentDirectional.centerStart,
           child: ToggleButton(
@@ -103,22 +96,32 @@ class QuizCard extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 24),
-        Wrap(
-          spacing: 12,
-          runSpacing: 12,
-          children: [
-            OutlinedButton(
-              key: const ValueKey('quiz-forget'),
-              onPressed: () => onAnswer(false),
-              child: Text(l10n.quizDontRemember),
+        if (revealed)
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: FilledButton(
+              key: const ValueKey('quiz-next'),
+              onPressed: onNext,
+              child: Text(l10n.quizNext),
             ),
-            FilledButton(
-              key: const ValueKey('quiz-remember'),
-              onPressed: () => onAnswer(true),
-              child: Text(l10n.quizRemember),
-            ),
-          ],
-        ),
+          )
+        else
+          Wrap(
+            spacing: 12,
+            runSpacing: 12,
+            children: [
+              OutlinedButton(
+                key: const ValueKey('quiz-forget'),
+                onPressed: () => onAnswer(false),
+                child: Text(l10n.quizDontRemember),
+              ),
+              FilledButton(
+                key: const ValueKey('quiz-remember'),
+                onPressed: () => onAnswer(true),
+                child: Text(l10n.quizRemember),
+              ),
+            ],
+          ),
       ],
     );
   }

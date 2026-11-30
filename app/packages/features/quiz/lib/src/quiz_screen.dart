@@ -74,7 +74,7 @@ class QuizScreen extends ConsumerWidget {
             revealed: state.revealed,
             gloss: state.glossOf(state.index),
             review: state.review[state.index],
-            onReveal: controller.reveal,
+            onNext: controller.next,
             onReviewChanged: (value) =>
                 controller.setReview(state.index, review: value),
             onAnswer: (remembered) => controller.answer(remembered: remembered),

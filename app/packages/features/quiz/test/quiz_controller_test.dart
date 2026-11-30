@@ -77,7 +77,8 @@ void main() {
     final quiz = await open();
     quiz
       ..answer(remembered: true)
-      ..reveal();
+      ..answer(remembered: false);
+    expect(state().revealed, isTrue);
     expect(state().glossOf(1), const GlossFound('ветер'));
     expect(ports.dictionary.calls, isEmpty);
   });
@@ -88,12 +89,11 @@ void main() {
       final quiz = await open();
       ports.teach('dust', 'пыль');
       ports.dictionary.delay = const Duration(milliseconds: 10);
-      quiz.reveal();
+      quiz.answer(remembered: false);
       expect(state().revealed, isTrue);
       expect(state().glossOf(0), isA<GlossLoading>());
       await Future<void>.delayed(const Duration(milliseconds: 50));
       expect(state().glossOf(0), const GlossFound('пыль'));
-      quiz.reveal();
       expect(ports.dictionary.calls, hasLength(1));
       expect(ports.dictionary.calls.single.text, 'dust');
       // The lookup is not a translation of the reader: nothing is written.
@@ -103,7 +103,7 @@ void main() {
 
   test('a word no dictionary has: "No translation"', () async {
     final quiz = await open();
-    quiz.reveal();
+    quiz.answer(remembered: false);
     await Future<void>.delayed(const Duration(milliseconds: 20));
     expect(state().glossOf(0), isA<GlossMissing>());
   });
@@ -111,21 +111,23 @@ void main() {
   test('a failing dictionary is "No translation" too', () async {
     final quiz = await open();
     ports.dictionary.failure = const ProviderUnavailable('offline');
-    quiz.reveal();
+    quiz.answer(remembered: false);
     await Future<void>.delayed(const Duration(milliseconds: 20));
     expect(state().glossOf(0), isA<GlossMissing>());
   });
 
   test('answers walk through the cards to the summary', () async {
     final quiz = await open();
-    quiz.reveal();
+    quiz.answer(remembered: false);
     expect(state().revealed, isTrue);
-    quiz.answer(remembered: true);
+    expect(state().index, 0);
+    quiz.next();
     expect(state().index, 1);
     expect(state().revealed, isFalse);
     quiz
+      ..answer(remembered: true)
       ..answer(remembered: false)
-      ..answer(remembered: false);
+      ..next();
     expect(state().stage, QuizStage.summary);
     expect(state().rememberedCount, 1);
     expect(state().forgottenCount, 2);
@@ -143,8 +145,10 @@ void main() {
       final quiz = await open();
       quiz
         ..answer(remembered: false) // dust: on
+        ..next()
         ..answer(remembered: true) // wind: unchanged
         ..answer(remembered: false) // spice: on
+        ..next()
         ..setReview(2, review: false); // changed my mind about spice
       expect(await quiz.save(), isTrue);
 
@@ -169,7 +173,9 @@ void main() {
     final quiz = await open();
     quiz
       ..answer(remembered: false)
+      ..next()
       ..answer(remembered: false)
+      ..next()
       ..answer(remembered: false);
     expect(await ports.terms.watchAll().first, isEmpty);
     expect((await snapshot())?.quizAt, isNull);

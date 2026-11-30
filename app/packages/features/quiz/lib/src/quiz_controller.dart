@@ -60,17 +60,23 @@ class QuizController extends AsyncNotifier<QuizState> {
     state = AsyncData(change(current));
   }
 
-  /// Shows the translation of the current card.
+  /// Answers the current card: "Remember" goes on, "Don't remember" shows
+  /// the translation (see [QuizState.answer]).
   ///
   /// A row of the cheat sheet without a translation gets it from the
   /// dictionaries: the card shows "loading" until the chain answers.
-  void reveal() {
+  void answer({required bool remembered}) {
     final current = state.value;
     if (current == null || current.current == null) return;
     final index = current.index;
-    _update((s) => s.reveal());
-    if (current.glossOf(index) == null) unawaited(_loadGloss(index));
+    _update((s) => s.answer(remembered: remembered));
+    if (!remembered && current.glossOf(index) == null) {
+      unawaited(_loadGloss(index));
+    }
   }
+
+  /// Goes from a shown translation to the next card.
+  void next() => _update((s) => s.next());
 
   Future<void> _loadGloss(int index) async {
     _setGloss(index, const GlossLoading());
@@ -107,10 +113,6 @@ class QuizController extends AsyncNotifier<QuizState> {
       return const GlossMissing();
     }
   }
-
-  /// Answers the current card: "Remember" or "Don't remember".
-  void answer({required bool remembered}) =>
-      _update((s) => s.answer(remembered: remembered));
 
   /// Sets the "to review" flag of the item [index].
   void setReview(int index, {required bool review}) =>
