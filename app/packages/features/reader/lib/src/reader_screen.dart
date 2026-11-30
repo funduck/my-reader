@@ -48,7 +48,7 @@ class ReaderScreen extends ConsumerStatefulWidget {
   /// Where to open the book; `null` resumes from the saved position.
   final Locator? locator;
 
-  /// Called by the "Разминка" button with the current position; without it
+  /// Called by the "Cheat sheet" button with the current position; without it
   /// the button is not shown.
   final void Function(Locator at)? onOpenCheatSheet;
 
@@ -89,7 +89,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
   double _hiddenTop = 0;
 
   Book? _book;
-  String? _error;
+  LocalizedText? _error;
 
   @override
   void initState() {
@@ -159,7 +159,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
       await _show(started.book);
     } on Object catch (e, s) {
       _log.severe('Opening ${widget.bookId} failed', e, s);
-      if (mounted) setState(() => _error = 'The book cannot be opened.');
+      if (mounted) setState(() => _error = (l10n) => l10n.readerBookCannotOpen);
     }
   }
 
@@ -309,15 +309,16 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
     final book = _book;
     final engine = _session.engine;
     final error = _error;
+    final l10n = AppLocalizations.of(context);
     if (error != null) {
       return Scaffold(
-        appBar: AppBar(title: const Text('Reader')),
-        body: Center(child: Text(error)),
+        appBar: AppBar(title: Text(l10n.readerTitle)),
+        body: Center(child: Text(error(l10n))),
       );
     }
     if (book == null || engine == null) {
       return Scaffold(
-        appBar: AppBar(title: const Text('Reader')),
+        appBar: AppBar(title: Text(l10n.readerTitle)),
         body: const Center(child: CircularProgressIndicator()),
       );
     }
@@ -332,7 +333,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
                   ? Icons.light_mode
                   : Icons.dark_mode,
             ),
-            tooltip: 'Day / Night',
+            tooltip: l10n.readerDayNight,
             onPressed: _display.toggleMode,
           ),
         ),
@@ -354,32 +355,32 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
                   )
                 : null,
             tooltip: prefs.translateOnSelect
-                ? 'Translate: on'
-                : 'Translate: off',
+                ? l10n.readerTranslateOn
+                : l10n.readerTranslateOff,
             onPressed: _display.toggleTranslate,
           ),
         ),
         IconButton(
-          icon: const Text('Аа'),
-          tooltip: 'Text',
+          icon: const Text('Aa'),
+          tooltip: l10n.readerText,
           onPressed: _openQuickSettings,
         ),
         if (widget.onOpenCheatSheet != null)
           IconButton(
             icon: const Icon(Icons.lightbulb_outline),
-            tooltip: 'Разминка',
+            tooltip: l10n.readerCheatSheet,
             onPressed: _openCheatSheet,
           ),
         if (widget.onOpenHistory != null)
           IconButton(
             icon: const Icon(Icons.history),
-            tooltip: 'History',
+            tooltip: l10n.readerHistory,
             onPressed: () => _leave(widget.onOpenHistory!),
           ),
         if (widget.onOpenSettings != null)
           IconButton(
             icon: const Icon(Icons.settings_outlined),
-            tooltip: 'Settings',
+            tooltip: l10n.readerSettings,
             onPressed: () => _leave(widget.onOpenSettings!),
           ),
       ],

@@ -5,6 +5,7 @@ import 'package:core/domain_lookup.dart';
 import 'package:core/ports.dart';
 import 'package:core_testing/core_testing.dart';
 import 'package:features_common/features_common.dart';
+import 'package:features_common/testing.dart';
 import 'package:features_reader/features_reader.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -224,6 +225,8 @@ void main() {
       }),
     ],
     child: MaterialApp(
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
       navigatorKey: navigator,
       home: ReaderScreen(
         key: key,
@@ -463,19 +466,19 @@ void main() {
     await tester.pump();
     await tester.pump();
     // Nothing reported yet: the start of the book.
-    await tester.tap(find.byTooltip('Разминка'));
+    await tester.tap(find.byTooltip('Cheat sheet'));
     expect(opened.single.chapter.index, 0);
     expect(opened.single.progression, 0);
     engines.single.emit(PositionChanged(at(2, 0.5)));
     await tester.pump();
-    await tester.tap(find.byTooltip('Разминка'));
+    await tester.tap(find.byTooltip('Cheat sheet'));
     expect(opened.last, at(2, 0.5));
     await close(tester);
   });
 
   macTest('no warm-up button without a callback', (tester) async {
     await open(tester);
-    expect(find.byTooltip('Разминка'), findsNothing);
+    expect(find.byTooltip('Cheat sheet'), findsNothing);
     await close(tester);
   });
 
@@ -1374,7 +1377,7 @@ void main() {
             return engine;
           }),
         ],
-        child: const MaterialApp(home: ReaderScreen(bookId: id)),
+        child: localizedApp(const ReaderScreen(bookId: id)),
       ),
     );
     await tester.pump();
@@ -1498,7 +1501,7 @@ void main() {
               return engine;
             }),
           ],
-          child: const MaterialApp(home: ReaderScreen(bookId: id)),
+          child: localizedApp(const ReaderScreen(bookId: id)),
         ),
       );
       await tester.pump();

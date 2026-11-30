@@ -460,5 +460,96 @@
         "type": "int"
       }
     }
+  },
+  "cheatsheetTitle": "Cheat sheet",
+  "cheatsheetTitleChapter": "To end of chapter",
+  "cheatsheetTitlePages": "Next ~{pages, plural, one{{pages} page} other{{pages} pages}}",
+  "@cheatsheetTitlePages": {
+    "placeholders": {
+      "pages": {
+        "type": "int"
+      }
+    }
+  },
+  "cheatsheetLoadFailed": "Could not prepare the cheat sheet.",
+  "cheatsheetEmpty": "No unfamiliar words found.",
+  "cheatsheetRead": "Read",
+  "cheatsheetKnow": "Know",
+  "cheatsheetMarkedKnown": "Marked as known: {word}",
+  "@cheatsheetMarkedKnown": {
+    "placeholders": {
+      "word": {
+        "type": "String"
+      }
+    }
+  },
+  "cheatsheetLookedUp": "{count, plural, one{Looked up {count} time} other{Looked up {count} times}}",
+  "@cheatsheetLookedUp": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "cheatsheetFrequency": "Frequency {bars} of {total}",
+  "@cheatsheetFrequency": {
+    "placeholders": {
+      "bars": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "cheatsheetAboveLevel": "Above level",
+  "cheatsheetWords": "Words",
+  "cheatsheetPages": "Pages",
+  "cheatsheetFewer": "Fewer",
+  "cheatsheetMore": "More",
+  "cheatsheetSavedTitle": "Saved cheat sheet",
+  "cheatsheetSavedHint": "The list you read before. It stays until you finish it.",
+  "cheatsheetStartNew": "Finish and start a new one",
+  "cheatsheetJumpToEnd": "To the end",
+  "cheatsheetJumpToStart": "To the start",
+  "readerTitle": "Reader",
+  "readerDayNight": "Day / Night",
+  "readerTranslateOn": "Translate: on",
+  "readerTranslateOff": "Translate: off",
+  "readerText": "Text",
+  "readerCheatSheet": "Cheat sheet",
+  "readerHistory": "History",
+  "readerSettings": "Settings",
+  "readerOpenCheatSheet": "Open cheat sheet",
+  "readerNoToc": "No table of contents.",
+  "readerProgress": "Reading progress",
+  "readerProgressWithTitle": "{title} · {percent}",
+  "@readerProgressWithTitle": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "readerFontSize": "Font size",
+  "readerLineSpacing": "Line spacing",
+  "readerDimming": "Dimming",
+  "readerHighlights": "Highlights",
+  "readerHighlightDifficult": "Difficult words",
+  "readerHighlightCheatSheet": "Cheat sheet",
+  "readerHighlightLookedUp": "Looked up",
+  "readerHighlightRecent": "Just translated",
+  "readerBookNotInLibrary": "This book is not in the library.",
+  "readerBookCannotOpen": "The book cannot be opened.",
+  "readerBookCannotOpenReason": "The book cannot be opened: {reason}",
+  "@readerBookCannotOpenReason": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
   }
 }

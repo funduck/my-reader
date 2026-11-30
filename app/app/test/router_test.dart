@@ -108,9 +108,9 @@ void main() {
       );
       await tester.pump();
     }
-    expect(find.text('Следующие ~10 стр.'), findsOneWidget);
+    expect(find.text('Next ~10 pages'), findsOneWidget);
     expect(find.text('spice'), findsOneWidget);
-    expect(find.text('Читать'), findsOneWidget);
+    expect(find.text('Read'), findsOneWidget);
   });
 
   testWidgets('light and dark themes follow the system', (tester) async {

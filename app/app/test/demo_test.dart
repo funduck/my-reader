@@ -71,7 +71,7 @@ void main() {
     await unmount(tester);
   });
 
-  testWidgets('"Читать" puts the cheat sheet of the demo book in the log', (
+  testWidgets('"Read" puts the cheat sheet of the demo book in the log', (
     tester,
   ) async {
     await tester.pumpWidget(const DemoApp(initial: 'cheatsheet'));
@@ -79,7 +79,7 @@ void main() {
     final container = ProviderScope.containerOf(
       tester.element(find.byType(CheatSheetScreen)),
     );
-    final read = find.text('Читать');
+    final read = find.text('Read');
     await tester.scrollUntilVisible(
       read,
       200,

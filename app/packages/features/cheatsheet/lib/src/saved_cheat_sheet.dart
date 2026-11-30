@@ -15,7 +15,7 @@ import 'providers.dart';
 /// once, when the screen opens (`savedCheatSheetFor`): the last snapshot of the
 /// book against the position of the reader, which is `request.from` or, when
 /// that is null, the saved reading position. A snapshot written while the
-/// screen is open (by "Читать") does not change it.
+/// screen is open (by "Read") does not change it.
 final AsyncNotifierProviderFamily<
   SavedCheatSheet,
   CheatSheetSnapshot?,
@@ -59,6 +59,6 @@ class SavedCheatSheet extends AsyncNotifier<CheatSheetSnapshot?> {
   }
 
   /// Drops the saved sheet: the screen builds a new one from the position of
-  /// the reader. Nothing is written; the snapshot changes only on "Читать".
+  /// the reader. Nothing is written; the snapshot changes only on "Read".
   void startNew() => state = const AsyncData(null);
 }

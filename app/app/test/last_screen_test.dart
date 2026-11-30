@@ -227,7 +227,7 @@ void main() {
 
     await restart(tester);
     expect(find.text('spice'), findsOneWidget);
-    expect(find.text('Читать'), findsOneWidget);
+    expect(find.text('Read'), findsOneWidget);
     expect(await device.lastScreen(), sheet1);
 
     await back(tester);
@@ -237,14 +237,14 @@ void main() {
     expect(library, findsOneWidget);
   });
 
-  desktopTest('cheat sheet: "Читать" after a restart opens the reader, back '
+  desktopTest('cheat sheet: "Read" after a restart opens the reader, back '
       'goes to the library', (tester) async {
     await launch(tester);
     unawaited(routerOf(tester).push<void>(Routes.cheatsheetFor('b1')));
     await settle(tester);
     await restart(tester);
 
-    await tester.tap(find.text('Читать'));
+    await tester.tap(find.text('Read'));
     await settle(tester);
     expect(appBar('Dune'), findsOneWidget);
     expect(await device.lastScreen(), reader1);
@@ -256,10 +256,10 @@ void main() {
     await launch(tester);
     await tester.tap(find.text('Dune'));
     await settle(tester);
-    await tapButton(tester, 'Разминка');
+    await tapButton(tester, 'Cheat sheet');
     await settle(tester);
     expect(await device.lastScreen(), sheet1);
-    await tester.tap(find.text('Читать'));
+    await tester.tap(find.text('Read'));
     await settle(tester);
     expect(await device.lastScreen(), reader1);
   });

@@ -3,14 +3,17 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 
 /// Packages whose UI strings all live in `features_common/lib/l10n/app_en.arb`
-/// (T-131). `features/cheatsheet` and `features/reader` join the list when
-/// they move to `AppLocalizations`.
+/// (T-131, T-134). `reader_simple` has no l10n (English constants in its
+/// semantics labels) but must stay free of Cyrillic too.
 const _localized = [
+  '../packages/features/cheatsheet/lib',
   '../packages/features/common/lib',
   '../packages/features/history/lib',
   '../packages/features/library/lib',
   '../packages/features/lookup_sheet/lib',
+  '../packages/features/reader/lib',
   '../packages/features/settings/lib',
+  '../packages/reader_simple/lib',
   'lib',
 ];
 

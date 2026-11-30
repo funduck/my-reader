@@ -39,6 +39,7 @@ class QuickSettingsSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return SafeArea(
       child: SingleChildScrollView(
         child: ValueListenableBuilder<DisplayPrefs>(
@@ -51,7 +52,7 @@ class QuickSettingsSheet extends StatelessWidget {
               children: [
                 Row(
                   children: [
-                    const Expanded(child: Text('Font size')),
+                    Expanded(child: Text(l10n.readerFontSize)),
                     OutlinedButton(
                       onPressed: prefs.fontSize <= DisplayPrefs.minFontSize
                           ? null
@@ -75,7 +76,7 @@ class QuickSettingsSheet extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 8),
-                const Text('Line spacing'),
+                Text(l10n.readerLineSpacing),
                 Slider(
                   key: const Key('line-height'),
                   min: 1,
@@ -87,7 +88,7 @@ class QuickSettingsSheet extends StatelessWidget {
                     prefs.copyWith(lineHeight: (v * 10).round() / 10),
                   ),
                 ),
-                const Text('Dimming'),
+                Text(l10n.readerDimming),
                 Slider(
                   key: const Key('dim'),
                   max: DisplayPrefs.maxDim,
@@ -129,6 +130,7 @@ class _HighlightsSection extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
     final prefs = ref.watch(highlightPrefsProvider).value;
     // Until the profile arrives every switch is off and inactive.
     final loaded = prefs != null;
@@ -157,7 +159,7 @@ class _HighlightsSection extends ConsumerWidget {
         SwitchListTile(
           key: const Key('highlights-enabled'),
           contentPadding: EdgeInsets.zero,
-          title: const Text('Highlights'),
+          title: Text(l10n.readerHighlights),
           value: p.enabled,
           onChanged: loaded
               ? (v) => unawaited(_save(ref, (h) => h.copyWith(enabled: v)))
@@ -165,25 +167,25 @@ class _HighlightsSection extends ConsumerWidget {
         ),
         kind(
           const Key('highlight-difficult'),
-          'Difficult words',
+          l10n.readerHighlightDifficult,
           p.difficult,
           (h, v) => h.copyWith(difficult: v),
         ),
         kind(
           const Key('highlight-cheat-sheet'),
-          'Cheat sheet',
+          l10n.readerHighlightCheatSheet,
           p.cheatSheet,
           (h, v) => h.copyWith(cheatSheet: v),
         ),
         kind(
           const Key('highlight-looked-up'),
-          'Looked up',
+          l10n.readerHighlightLookedUp,
           p.lookedUp,
           (h, v) => h.copyWith(lookedUp: v),
         ),
         kind(
           const Key('highlight-recent'),
-          'Just translated',
+          l10n.readerHighlightRecent,
           p.recent,
           (h, v) => h.copyWith(recent: v),
         ),

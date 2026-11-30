@@ -6,6 +6,7 @@ import 'package:core/ports.dart';
 import 'package:core_testing/core_testing.dart';
 import 'package:features_cheatsheet/features_cheatsheet.dart';
 import 'package:features_common/features_common.dart';
+import 'package:features_common/testing.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -143,8 +144,8 @@ void main() {
           cheatSheetGeneratorProvider.overrideWithValue(generator),
           lookupProvidersProvider.overrideWithValue([dictionary]),
         ],
-        child: MaterialApp(
-          home: CheatSheetScreen(
+        child: localizedApp(
+          CheatSheetScreen(
             bookId: id,
             from: from,
             onRead: () => reads++,
@@ -167,7 +168,7 @@ void main() {
     tester,
   ) async {
     await open(tester, from: at(0, 0));
-    expect(find.text('Следующие ~10 стр.'), findsOneWidget);
+    expect(find.text('Next ~10 pages'), findsOneWidget);
     expect(find.text('spice'), findsOneWidget);
     // The level pickers have the same labels; look at the rows only.
     Finder inRows(String text) =>
@@ -195,7 +196,7 @@ void main() {
     expect(generator.calls.single.text, startsWith('The spice'));
   });
 
-  testWidgets('a chapter scope is titled "до конца главы"', (tester) async {
+  testWidgets('a chapter scope is titled "to end of chapter"', (tester) async {
     await profiles.save(
       const UserProfile(level: CefrLevel.b1, scope: CheatSheetChapter()),
     );
@@ -203,7 +204,7 @@ void main() {
     expect(
       find.descendant(
         of: find.byType(AppBar),
-        matching: find.text('До конца главы'),
+        matching: find.text('To end of chapter'),
       ),
       findsOneWidget,
     );
@@ -230,7 +231,7 @@ void main() {
 
   testWidgets('the Read button calls onRead', (tester) async {
     await open(tester, from: at(0, 0));
-    await tester.tap(find.text('Читать'));
+    await tester.tap(find.text('Read'));
     expect(reads, 1);
   });
 
@@ -239,15 +240,15 @@ void main() {
   ) async {
     generator = _FakeGenerator(const []);
     await open(tester, from: at(0, 0));
-    expect(find.text('Незнакомых слов не нашлось.'), findsOneWidget);
-    expect(find.text('Читать'), findsOneWidget);
+    expect(find.text('No unfamiliar words found.'), findsOneWidget);
+    expect(find.text('Read'), findsOneWidget);
   });
 
   testWidgets('a missing book shows an error', (tester) async {
     books = FakeBookRepository();
     await open(tester, from: at(0, 0));
-    expect(find.text('Не удалось подготовить разминку.'), findsOneWidget);
-    expect(find.text('Читать'), findsOneWidget);
+    expect(find.text('Could not prepare the cheat sheet.'), findsOneWidget);
+    expect(find.text('Read'), findsOneWidget);
   });
 
   CheatSheetItem word(
@@ -400,16 +401,14 @@ void main() {
       expect((await profiles.get()).cheatSheetLimit, 1);
     });
 
-    testWidgets('"Больше" and "Меньше" change the limit by one', (
-      tester,
-    ) async {
+    testWidgets('"More" and "Fewer" change the limit by one', (tester) async {
       await open(tester, from: at(0, 0));
-      await tester.tap(limitPart(find.byTooltip('Больше')));
+      await tester.tap(limitPart(find.byTooltip('More')));
       await settle(tester);
       expect((await profiles.get()).cheatSheetLimit, 11);
-      await tester.tap(limitPart(find.byTooltip('Меньше')));
+      await tester.tap(limitPart(find.byTooltip('Fewer')));
       await tester.pump();
-      await tester.tap(limitPart(find.byTooltip('Меньше')));
+      await tester.tap(limitPart(find.byTooltip('Fewer')));
       await settle(tester);
       expect((await profiles.get()).cheatSheetLimit, 9);
       expect(limitText(tester), '9');
@@ -467,7 +466,7 @@ void main() {
       );
     }
 
-    testWidgets('"Знаю" removes the row and the next word takes its place', (
+    testWidgets('"Know" removes the row and the next word takes its place', (
       tester,
     ) async {
       await limitTo(2);
@@ -558,9 +557,9 @@ void main() {
     Future<CheatSheetSnapshot?> stored(WidgetTester tester) =>
         tester.runAsync(() => log.watch(id).first).then((s) => s);
 
-    /// Taps "Читать" and lets the write and the call of `onRead` finish.
+    /// Taps "Read" and lets the write and the call of `onRead` finish.
     Future<void> pressRead(WidgetTester tester) async {
-      final button = find.text('Читать');
+      final button = find.text('Read');
       await tester.scrollUntilVisible(
         button,
         200,
@@ -582,7 +581,7 @@ void main() {
       expect(reads, 0);
     });
 
-    testWidgets('a new level and "Читать" save one snapshot of the list', (
+    testWidgets('a new level and "Read" save one snapshot of the list', (
       tester,
     ) async {
       await open(tester, from: at(0, 0));
@@ -599,7 +598,7 @@ void main() {
       expect(reads, 1);
     });
 
-    testWidgets('the limit and "Знаю" are in the snapshot', (tester) async {
+    testWidgets('the limit and "Know" are in the snapshot', (tester) async {
       await open(tester, from: at(0, 0));
       await enterLimit(tester, '2');
       await tester.tap(find.byKey(const Key('cheatsheet-known-w1')));
@@ -626,7 +625,7 @@ void main() {
     ) async {
       books = FakeBookRepository();
       await open(tester, from: at(0, 0));
-      expect(find.text('Не удалось подготовить разминку.'), findsOneWidget);
+      expect(find.text('Could not prepare the cheat sheet.'), findsOneWidget);
 
       await pressRead(tester);
 
@@ -649,7 +648,7 @@ void main() {
       log = _SlowLog(gate.future);
       await open(tester, from: at(0, 0));
 
-      final button = find.text('Читать');
+      final button = find.text('Read');
       await tester.scrollUntilVisible(
         button,
         200,
@@ -665,11 +664,9 @@ void main() {
       expect(log.saved, hasLength(1));
     });
 
-    testWidgets('"Читать" comes after the last row of the list', (
-      tester,
-    ) async {
+    testWidgets('"Read" comes after the last row of the list', (tester) async {
       await open(tester, from: at(0, 0));
-      final button = find.text('Читать');
+      final button = find.text('Read');
       // Not pinned to the screen: the last row is above it in the list.
       await tester.scrollUntilVisible(
         button,
@@ -690,42 +687,43 @@ void main() {
       generator = _FakeGenerator([word('w1', zipf: 5), word('w2', zipf: 4)]);
     });
 
-    testWidgets('"До конца главы" saves the scope and builds the sheet again', (
-      tester,
-    ) async {
-      await open(tester, from: at(0, 0));
-      expect(generator.calls, hasLength(1));
-      await tester.tap(
-        find.descendant(
-          of: find.byKey(const Key('cheatsheet-scope')),
-          matching: find.text('До конца главы'),
-        ),
-      );
-      await settle(tester);
-      expect((await profiles.get()).scope, const CheatSheetChapter());
-      expect(generator.calls, hasLength(2));
-      expect(find.byKey(const Key('cheatsheet-pages')), findsNothing);
-      // The title and the list follow the new sheet.
-      expect(
-        find.descendant(
-          of: find.byType(AppBar),
-          matching: find.text('До конца главы'),
-        ),
-        findsOneWidget,
-      );
-      expect(shownWords(tester), ['w1', 'w2']);
+    testWidgets(
+      '"To end of chapter" saves the scope and builds the sheet again',
+      (tester) async {
+        await open(tester, from: at(0, 0));
+        expect(generator.calls, hasLength(1));
+        await tester.tap(
+          find.descendant(
+            of: find.byKey(const Key('cheatsheet-scope')),
+            matching: find.text('To end of chapter'),
+          ),
+        );
+        await settle(tester);
+        expect((await profiles.get()).scope, const CheatSheetChapter());
+        expect(generator.calls, hasLength(2));
+        expect(find.byKey(const Key('cheatsheet-pages')), findsNothing);
+        // The title and the list follow the new sheet.
+        expect(
+          find.descendant(
+            of: find.byType(AppBar),
+            matching: find.text('To end of chapter'),
+          ),
+          findsOneWidget,
+        );
+        expect(shownWords(tester), ['w1', 'w2']);
 
-      await tester.tap(find.text('Страниц'));
-      await settle(tester);
-      expect((await profiles.get()).scope, CheatSheetScope.defaultScope);
-      expect(generator.calls, hasLength(3));
-    });
+        await tester.tap(find.text('Pages'));
+        await settle(tester);
+        expect((await profiles.get()).scope, CheatSheetScope.defaultScope);
+        expect(generator.calls, hasLength(3));
+      },
+    );
 
     testWidgets('a page count saves the scope; the level does not rebuild', (
       tester,
     ) async {
       await open(tester, from: at(0, 0));
-      expect(find.text('Следующие ~10 стр.'), findsOneWidget);
+      expect(find.text('Next ~10 pages'), findsOneWidget);
       await tester.enterText(
         find.descendant(
           of: find.byKey(const Key('cheatsheet-pages')),
@@ -736,7 +734,7 @@ void main() {
       await tester.testTextInput.receiveAction(TextInputAction.done);
       await settle(tester);
       expect((await profiles.get()).scope, const CheatSheetPages(3));
-      expect(find.text('Следующие ~3 стр.'), findsOneWidget);
+      expect(find.text('Next ~3 pages'), findsOneWidget);
       expect(generator.calls, hasLength(2));
       // A shorter piece ends earlier.
       expect(
@@ -793,7 +791,10 @@ void main() {
       await terms.save(seen('w1'));
       await open(tester, from: at(0, 0));
 
-      expect(find.bySemanticsLabel(RegExp('переводил: 3')), findsOneWidget);
+      expect(
+        find.bySemanticsLabel(RegExp('Looked up 3 times')),
+        findsOneWidget,
+      );
       expect(
         find.descendant(
           of: find.byKey(const Key('cheatsheet-looked-up-w1')),
@@ -814,7 +815,7 @@ void main() {
       expect(generator.calls.single.known, {'w1'});
     });
 
-    testWidgets('"Знаю" removes a translated word', (tester) async {
+    testWidgets('"Know" removes a translated word', (tester) async {
       await terms.save(seen('w1'));
       await open(tester, from: at(0, 0));
       expect(shownWords(tester), ['w1', 'w2']);
@@ -890,7 +891,7 @@ void main() {
       }
     });
 
-    testWidgets('"Знаю" is a bordered button with a check mark', (
+    testWidgets('"Know" is a bordered button with a check mark', (
       tester,
     ) async {
       await open(tester, from: at(0, 0));
@@ -902,7 +903,7 @@ void main() {
         findsOneWidget,
       );
       expect(
-        find.descendant(of: button, matching: find.text('Знаю')),
+        find.descendant(of: button, matching: find.text('Know')),
         findsOneWidget,
       );
     });
@@ -917,10 +918,7 @@ void main() {
       final semantics = tester.ensureSemantics();
       await open(tester, from: at(0, 0));
       expect(find.byType(FrequencyBars), findsOneWidget);
-      expect(
-        find.bySemanticsLabel(RegExp('частотность 4 из 5')),
-        findsOneWidget,
-      );
+      expect(find.bySemanticsLabel(RegExp('Frequency 4 of 5')), findsOneWidget);
       semantics.dispose();
     });
   });

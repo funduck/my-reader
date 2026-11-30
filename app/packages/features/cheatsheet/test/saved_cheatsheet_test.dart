@@ -6,6 +6,7 @@ import 'package:core/ports.dart';
 import 'package:core_testing/core_testing.dart';
 import 'package:features_cheatsheet/features_cheatsheet.dart';
 import 'package:features_common/features_common.dart';
+import 'package:features_common/testing.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -149,8 +150,8 @@ void main() {
             FakeLookupProvider(id: const ProviderId('fake')),
           ]),
         ],
-        child: MaterialApp(
-          home: CheatSheetScreen(
+        child: localizedApp(
+          CheatSheetScreen(
             bookId: id,
             from: from,
             onRead: () => reads++,
@@ -253,7 +254,7 @@ void main() {
     Future<List<Term>> storedTerms(WidgetTester tester) async =>
         (await tester.runAsync(() => terms.watchAll().first))!;
 
-    testWidgets('"Знаю" writes the status, the row stays and is marked, '
+    testWidgets('"Know" writes the status, the row stays and is marked, '
         'a second press takes the mark off', (tester) async {
       await open(tester, from: at(0, 0.3));
       expect(selected(tester, 'w02'), isFalse);
@@ -332,17 +333,17 @@ void main() {
       expect(taps.single.locator, at(0, 0.1));
     });
 
-    testWidgets('"Читать" only leaves, the snapshot stays', (tester) async {
+    testWidgets('"Read" only leaves, the snapshot stays', (tester) async {
       await open(tester, from: at(0, 0.3));
 
-      await tester.tap(find.text('Читать'));
+      await tester.tap(find.text('Read'));
       await settle(tester);
 
       expect(reads, 1);
       expect(log.saved, hasLength(1));
     });
 
-    testWidgets('"Завершить и начать новую" builds a new sheet from the '
+    testWidgets('"Finish and start a new one" builds a new sheet from the '
         'position of the reader and writes nothing', (tester) async {
       await open(tester, from: at(0, 0.3));
       expect(generator.calls, isEmpty);
@@ -356,8 +357,8 @@ void main() {
       expect(log.saved, hasLength(1));
       expect(reads, 0);
 
-      // The new sheet saves only on "Читать".
-      await tester.tap(find.text('Читать'));
+      // The new sheet saves only on "Read".
+      await tester.tap(find.text('Read'));
       await settle(tester);
       expect(log.saved, hasLength(2));
       expect(log.saved.last.to, generator.calls.single.to);
@@ -368,17 +369,17 @@ void main() {
   group('the jump button', () {
     Future<void> checkJump(WidgetTester tester) async {
       // At the top: leads to the end.
-      expect(find.text('Читать'), findsNothing);
+      expect(find.text('Read'), findsNothing);
       expect(find.byTooltip('To the end'), findsOneWidget);
 
       await tapJump(tester);
 
-      expect(find.text('Читать'), findsOneWidget);
+      expect(find.text('Read'), findsOneWidget);
       expect(find.byTooltip('To the start'), findsOneWidget);
 
       await tapJump(tester);
 
-      expect(find.text('Читать'), findsNothing);
+      expect(find.text('Read'), findsNothing);
       expect(find.byTooltip('To the end'), findsOneWidget);
       expect(find.text('w01'), findsOneWidget);
     }
@@ -406,24 +407,25 @@ void main() {
       expect(jump, findsNothing);
     });
 
-    testWidgets('"Начать новую" and a long new list: the button follows', (
-      tester,
-    ) async {
-      generator = _FakeGenerator40();
-      await log.save(snapshot(to: at(1, 0.5), rows: 40));
-      await open(tester, from: at(0, 0.3));
-      await tapJump(tester);
-      expect(find.byTooltip('To the start'), findsOneWidget);
-      await tapJump(tester);
+    testWidgets(
+      '"Finish and start a new one" and a long new list: the button follows',
+      (tester) async {
+        generator = _FakeGenerator40();
+        await log.save(snapshot(to: at(1, 0.5), rows: 40));
+        await open(tester, from: at(0, 0.3));
+        await tapJump(tester);
+        expect(find.byTooltip('To the start'), findsOneWidget);
+        await tapJump(tester);
 
-      await tester.tap(find.byKey(const Key('cheatsheet-start-new')));
-      await settle(tester);
-      await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const Key('cheatsheet-start-new')));
+        await settle(tester);
+        await tester.pumpAndSettle();
 
-      expect(find.byTooltip('To the end'), findsOneWidget);
-      await tapJump(tester);
-      expect(find.text('Читать'), findsOneWidget);
-    });
+        expect(find.byTooltip('To the end'), findsOneWidget);
+        await tapJump(tester);
+        expect(find.text('Read'), findsOneWidget);
+      },
+    );
   });
 }
 
