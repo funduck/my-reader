@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:core/domain_books.dart';
 import 'package:core_testing/core_testing.dart';
 import 'package:features_common/features_common.dart';
+import 'package:features_common/testing.dart';
 import 'package:features_library/features_library.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -39,7 +40,7 @@ void main() {
           booksDirectoryProvider.overrideWithValue('${tmp.path}/books'),
           bookPickerProvider.overrideWithValue(() async => picked),
         ],
-        child: MaterialApp(home: LibraryScreen(onOpenBook: opened.add)),
+        child: localizedApp(LibraryScreen(onOpenBook: opened.add)),
       ),
     );
     await tester.pump();
@@ -48,7 +49,7 @@ void main() {
   // Real file IO completes outside the fake-async zone, so alternate between
   // waiting for the event loop and pumping microtasks.
   Future<void> tapImport(WidgetTester tester) async {
-    await tester.tap(find.text('Import book'));
+    await tester.tap(find.text(englishStrings.libraryImportBook));
     for (var i = 0; i < 20; i++) {
       await tester.runAsync(
         () => Future<void>.delayed(const Duration(milliseconds: 25)),
@@ -68,7 +69,7 @@ void main() {
 
   testWidgets('shows a hint when the library is empty', (tester) async {
     await pumpLibrary(tester);
-    expect(find.text('No books yet. Import an EPUB.'), findsOneWidget);
+    expect(find.text(englishStrings.libraryEmpty), findsOneWidget);
   });
 
   testWidgets('lists books with author and percent, tap opens one', (
@@ -127,8 +128,8 @@ void main() {
     await tester.pump();
     await tester.pump();
 
-    expect(find.text('This file is not a supported book.'), findsOneWidget);
-    expect(find.text('No books yet. Import an EPUB.'), findsOneWidget);
+    expect(find.text(englishStrings.libraryUnsupportedFile), findsOneWidget);
+    expect(find.text(englishStrings.libraryEmpty), findsOneWidget);
   });
 
   testWidgets('a cancelled dialog changes nothing', (tester) async {
@@ -136,6 +137,6 @@ void main() {
     await tapImport(tester);
     await tester.pump();
     expect(find.byType(SnackBar), findsNothing);
-    expect(find.text('No books yet. Import an EPUB.'), findsOneWidget);
+    expect(find.text(englishStrings.libraryEmpty), findsOneWidget);
   });
 }

@@ -8,6 +8,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 Widget _app(Widget child) => MaterialApp(
+  localizationsDelegates: AppLocalizations.localizationsDelegates,
+  supportedLocales: AppLocalizations.supportedLocales,
   home: Scaffold(body: Center(child: child)),
 );
 
@@ -114,7 +116,7 @@ void main() {
         _app(
           ToggleButton(
             key: const Key('toggle'),
-            label: 'Знаю',
+            label: 'Known',
             selected: selected,
             onChanged: onChanged,
           ),
@@ -165,7 +167,7 @@ void main() {
       await tester.pumpWidget(toggle(selected: true, onChanged: (_) {}));
       expect(find.byIcon(Icons.check), findsOneWidget);
       expect(find.byType(FilledButton), findsOneWidget);
-      expect(find.text('Знаю'), findsOneWidget);
+      expect(find.text('Known'), findsOneWidget);
     });
 
     testWidgets('is a button with a toggled state for a screen reader', (
@@ -176,7 +178,7 @@ void main() {
       var data = tester
           .getSemantics(find.byKey(const Key('toggle')))
           .getSemanticsData();
-      expect(data.label, 'Знаю');
+      expect(data.label, 'Known');
       expect(data.flagsCollection.isButton, isTrue);
       expect(data.flagsCollection.isToggled, Tristate.isFalse);
       expect(data.hasAction(SemanticsAction.tap), isTrue);

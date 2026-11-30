@@ -114,6 +114,8 @@ Future<void> _open(
         lookupProvidersProvider.overrideWithValue(providers),
       ],
       child: const MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
         home: Scaffold(body: LookupSheet(query: _query)),
       ),
     ),

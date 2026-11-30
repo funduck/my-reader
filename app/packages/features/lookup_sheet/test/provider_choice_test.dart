@@ -69,6 +69,8 @@ void main() {
           lookupProvidersProvider.overrideWithValue(ps),
         ],
         child: const MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
           home: Scaffold(body: LookupSheet(query: _query)),
         ),
       ),

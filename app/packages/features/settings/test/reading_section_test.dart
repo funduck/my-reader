@@ -1,6 +1,7 @@
 import 'package:core/domain_lookup.dart';
 import 'package:core_testing/core_testing.dart';
 import 'package:features_common/features_common.dart';
+import 'package:features_common/testing.dart';
 import 'package:features_settings/features_settings.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -21,7 +22,7 @@ void main() {
           dictionaryLibraryProvider.overrideWithValue(FakeDictionaryLibrary()),
           lookupProvidersProvider.overrideWithValue(const []),
         ],
-        child: const MaterialApp(home: SettingsScreen()),
+        child: localizedApp(const SettingsScreen()),
       ),
     );
     await tester.pumpAndSettle();
@@ -116,7 +117,7 @@ void main() {
   testWidgets('the mode, font size and sliders are saved', (tester) async {
     final profile = FakeProfileRepository();
     await pump(tester, profile);
-    await tester.tap(find.text('Ночь'));
+    await tester.tap(find.text('Night'));
     await tester.pumpAndSettle();
     expect((await profile.get()).display.mode, DisplayMode.night);
     await tester.tap(find.text('A+'));

@@ -52,7 +52,7 @@ class PackRow {
   final double? progress;
 
   /// Message of the last failed download.
-  final String? error;
+  final LocalizedText? error;
 }
 
 /// State of the packs section.
@@ -81,10 +81,10 @@ class PacksState {
   final Map<String, double> progress;
 
   /// Messages of failed downloads by pack id.
-  final Map<String, String> errors;
+  final Map<String, LocalizedText> errors;
 
   /// Message if the manifest could not be loaded.
-  final String? manifestError;
+  final LocalizedText? manifestError;
 
   /// Rows: every offered pack, then installed packs the service does not offer.
   List<PackRow> get rows {
@@ -117,8 +117,8 @@ class PacksState {
     List<PackManifestEntry>? manifest,
     Map<String, String>? installed,
     Map<String, double>? progress,
-    Map<String, String>? errors,
-    String? Function()? manifestError,
+    Map<String, LocalizedText>? errors,
+    LocalizedText? Function()? manifestError,
   }) => PacksState(
     loading: loading ?? this.loading,
     manifest: manifest ?? this.manifest,
@@ -155,7 +155,10 @@ class PacksController extends Notifier<PacksState> {
     } on Exception catch (e, s) {
       _log.warning('Cannot read installed packs', e, s);
       if (!ref.mounted) return;
-      state = state.copyWith(manifestError: () => 'Cannot read packs: $e');
+      state = state.copyWith(
+        manifestError: () =>
+            (l10n) => l10n.settingsCannotReadPacks('$e'),
+      );
     }
     try {
       final manifest = await store.manifest();
@@ -166,7 +169,8 @@ class PacksController extends Notifier<PacksState> {
       if (!ref.mounted) return;
       state = state.copyWith(
         manifest: const [],
-        manifestError: () => 'Service is not reachable: $e',
+        manifestError: () =>
+            (l10n) => l10n.settingsServiceUnreachable('$e'),
       );
     }
     if (ref.mounted) state = state.copyWith(loading: false);
@@ -195,7 +199,10 @@ class PacksController extends Notifier<PacksState> {
       if (!ref.mounted) return;
       state = state.copyWith(
         progress: {...state.progress}..remove(id),
-        errors: {...state.errors, id: 'Download failed: $e'},
+        errors: {
+          ...state.errors,
+          id: (l10n) => l10n.settingsDownloadFailed('$e'),
+        },
       );
     }
   }

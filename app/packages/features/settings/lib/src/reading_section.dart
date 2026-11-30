@@ -93,14 +93,18 @@ class ReadingSection extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('Reading', style: Theme.of(context).textTheme.titleMedium),
+        Text(
+          l10n.settingsReading,
+          style: Theme.of(context).textTheme.titleMedium,
+        ),
         const SizedBox(height: 12),
         Row(
           children: [
-            const Expanded(child: Text('Font size')),
+            Expanded(child: Text(l10n.settingsFontSize)),
             OutlinedButton(
               onPressed: display.fontSize <= DisplayPrefs.minFontSize
                   ? null
@@ -130,7 +134,7 @@ class ReadingSection extends ConsumerWidget {
           ],
         ),
         const SizedBox(height: 8),
-        const Text('Line spacing'),
+        Text(l10n.settingsLineSpacing),
         _PrefSlider(
           key: const Key('line-height'),
           min: DisplayPrefs.minLineHeight,
@@ -144,7 +148,7 @@ class ReadingSection extends ConsumerWidget {
             ),
           ),
         ),
-        const Text('Dimming'),
+        Text(l10n.settingsDimming),
         _PrefSlider(
           key: const Key('dim'),
           min: 0,
@@ -159,9 +163,15 @@ class ReadingSection extends ConsumerWidget {
         FontEditor(display: display),
         const SizedBox(height: 8),
         SegmentedButton<DisplayMode>(
-          segments: const [
-            ButtonSegment(value: DisplayMode.day, label: Text('День')),
-            ButtonSegment(value: DisplayMode.night, label: Text('Ночь')),
+          segments: [
+            ButtonSegment(
+              value: DisplayMode.day,
+              label: Text(l10n.settingsModeDay),
+            ),
+            ButtonSegment(
+              value: DisplayMode.night,
+              label: Text(l10n.settingsModeNight),
+            ),
           ],
           selected: {display.mode},
           onSelectionChanged: (s) =>
@@ -170,7 +180,7 @@ class ReadingSection extends ConsumerWidget {
         const SizedBox(height: 16),
         _PaletteEditor(
           idPrefix: 'day',
-          title: 'Day palette',
+          title: l10n.settingsDayPalette,
           palette: display.day,
           presets: dayPresets,
           fontSize: display.fontSize,
@@ -183,7 +193,7 @@ class ReadingSection extends ConsumerWidget {
         const SizedBox(height: 16),
         _PaletteEditor(
           idPrefix: 'night',
-          title: 'Night palette',
+          title: l10n.settingsNightPalette,
           palette: display.night,
           presets: nightPresets,
           fontSize: display.fontSize,
@@ -228,6 +238,7 @@ class _PaletteEditor extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final l10n = AppLocalizations.of(context);
     final ratio = contrastRatio(palette.text, palette.background);
     final low = ratio < minContrast;
     return Column(
@@ -261,7 +272,7 @@ class _PaletteEditor extends StatelessWidget {
           children: [
             _ColorButton(
               key: Key('$idPrefix-background-pick'),
-              title: '$title: background',
+              title: l10n.settingsPaletteBackground(title),
               value: palette.background,
               onPicked: (c) =>
                   onChanged(Palette(text: palette.text, background: c)),
@@ -270,7 +281,7 @@ class _PaletteEditor extends StatelessWidget {
             Expanded(
               child: _HexField(
                 key: Key('$idPrefix-background'),
-                label: 'Background (HEX)',
+                label: l10n.settingsBackgroundHex,
                 value: palette.background,
                 onValid: (c) =>
                     onChanged(Palette(text: palette.text, background: c)),
@@ -279,7 +290,7 @@ class _PaletteEditor extends StatelessWidget {
             const SizedBox(width: 12),
             _ColorButton(
               key: Key('$idPrefix-text-pick'),
-              title: '$title: text',
+              title: l10n.settingsPaletteText(title),
               value: palette.text,
               onPicked: (c) =>
                   onChanged(Palette(text: c, background: palette.background)),
@@ -288,7 +299,7 @@ class _PaletteEditor extends StatelessWidget {
             Expanded(
               child: _HexField(
                 key: Key('$idPrefix-text'),
-                label: 'Text (HEX)',
+                label: l10n.settingsTextHex,
                 value: palette.text,
                 onValid: (c) =>
                     onChanged(Palette(text: c, background: palette.background)),
@@ -314,9 +325,7 @@ class _PaletteEditor extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.all(12),
                 child: Text(
-                  'The quick brown fox jumps over the lazy dog. '
-                  'Reading in your own language of colours is easier on the '
-                  'eyes.',
+                  l10n.settingsSampleText,
                   style: TextStyle(
                     color: Color(palette.text),
                     fontSize: fontSize,
@@ -332,8 +341,7 @@ class _PaletteEditor extends StatelessWidget {
             padding: const EdgeInsets.only(top: 4),
             child: Text(
               key: Key('$idPrefix-contrast-warning'),
-              'Low contrast: ${ratio.toStringAsFixed(1)}:1, '
-              'at least 4.5:1 is easier to read.',
+              l10n.settingsLowContrast(ratio.toStringAsFixed(1)),
               style: TextStyle(color: theme.colorScheme.error),
             ),
           ),
@@ -360,9 +368,10 @@ class _Swatch extends StatelessWidget {
     return Semantics(
       button: true,
       selected: selected,
-      label:
-          'Palette ${formatHexColor(palette.text)} on '
-          '${formatHexColor(palette.background)}',
+      label: AppLocalizations.of(context).settingsPaletteSemantics(
+        formatHexColor(palette.text),
+        formatHexColor(palette.background),
+      ),
       child: InkResponse(
         onTap: onTap,
         radius: 28,
@@ -378,7 +387,7 @@ class _Swatch extends StatelessWidget {
               width: selected ? 3 : 1,
             ),
           ),
-          child: Text('Аа', style: TextStyle(color: Color(palette.text))),
+          child: Text('Aa', style: TextStyle(color: Color(palette.text))),
         ),
       ),
     );
@@ -407,7 +416,8 @@ class _ColorButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return Semantics(
       button: true,
-      label: '$title ${formatHexColor(value)}, pick on the colour wheel',
+      label: AppLocalizations.of(context)
+          .settingsColorButtonSemantics(title, formatHexColor(value)),
       child: ExcludeSemantics(
         child: InkResponse(
           onTap: () => unawaited(_pick(context)),
@@ -476,7 +486,7 @@ class _HexFieldState extends State<_HexField> {
   void _changed(String text) {
     final color = parseHexColor(text);
     if (color == null) {
-      setState(() => _error = 'Six hex digits, for example F4ECD8');
+      setState(() => _error = AppLocalizations.of(context).settingsHexInvalid);
       return;
     }
     setState(() => _error = null);
@@ -567,6 +577,14 @@ ImageProvider? _textureImage(BackgroundTexture texture) => switch (texture) {
   FileTexture(:final path) => FileImage(File(path)),
 };
 
+/// Name of the built-in texture [id] for the screen.
+String _textureName(AppLocalizations l10n, String id) => switch (id) {
+  'paper' => l10n.settingsTexturePaper,
+  'noise' => l10n.settingsTextureNoise,
+  'linen' => l10n.settingsTextureLinen,
+  _ => '${id[0].toUpperCase()}${id.substring(1)}',
+};
+
 /// Short name of [texture] for the log.
 String _describe(BackgroundTexture texture) => switch (texture) {
   NoTexture() => 'none',
@@ -622,6 +640,7 @@ class _TextureEditorState extends ConsumerState<_TextureEditor> {
   String? _error;
 
   Future<void> _pickOwn() async {
+    final l10n = AppLocalizations.of(context);
     final picker = ref.read(backgroundFilePickerProvider);
     final directory = ref.read(backgroundsDirectoryProvider);
     final path = await picker();
@@ -634,11 +653,9 @@ class _TextureEditorState extends ConsumerState<_TextureEditor> {
         setState(() => _error = null);
         await _setTexture(ref, FileTexture(path));
       case BackgroundTooLarge():
-        setState(
-          () => _error = 'The image is larger than 5 MB. Choose a smaller one.',
-        );
+        setState(() => _error = l10n.settingsTextureTooLarge);
       case BackgroundFailed():
-        setState(() => _error = 'Cannot read the image. Choose another one.');
+        setState(() => _error = l10n.settingsTextureUnreadable);
     }
   }
 
@@ -652,12 +669,13 @@ class _TextureEditorState extends ConsumerState<_TextureEditor> {
   Widget build(BuildContext context) {
     final display = widget.display;
     final theme = Theme.of(context);
+    final l10n = AppLocalizations.of(context);
     final palette = display.palette;
     final current = display.texture;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('Background texture', style: theme.textTheme.titleSmall),
+        Text(l10n.settingsBackgroundTexture, style: theme.textTheme.titleSmall),
         const SizedBox(height: 8),
         Wrap(
           spacing: 12,
@@ -665,7 +683,7 @@ class _TextureEditorState extends ConsumerState<_TextureEditor> {
           children: [
             _TextureSample(
               key: const Key('texture-none'),
-              label: 'None',
+              label: l10n.settingsTextureNone,
               background: palette.background,
               opacity: display.textureOpacity,
               image: null,
@@ -675,7 +693,7 @@ class _TextureEditorState extends ConsumerState<_TextureEditor> {
             for (final id in builtInTextureIds)
               _TextureSample(
                 key: Key('texture-$id'),
-                label: '${id[0].toUpperCase()}${id.substring(1)}',
+                label: _textureName(l10n, id),
                 background: palette.background,
                 opacity: display.textureOpacity,
                 image: _textureImage(BuiltInTexture(id)),
@@ -684,7 +702,7 @@ class _TextureEditorState extends ConsumerState<_TextureEditor> {
               ),
             _TextureSample(
               key: const Key('texture-own'),
-              label: 'Own…',
+              label: l10n.settingsTextureOwn,
               background: palette.background,
               opacity: display.textureOpacity,
               image: _textureImage(current),
@@ -703,7 +721,7 @@ class _TextureEditorState extends ConsumerState<_TextureEditor> {
             ),
           ),
         const SizedBox(height: 8),
-        const Text('Texture visibility'),
+        Text(l10n.settingsTextureVisibility),
         _PrefSlider(
           key: const Key('texture-opacity'),
           min: 0,
@@ -749,7 +767,7 @@ class _TextureSample extends StatelessWidget {
     return Semantics(
       button: true,
       selected: selected,
-      label: 'Texture $label',
+      label: AppLocalizations.of(context).settingsTextureSemantics(label),
       excludeSemantics: true,
       child: InkResponse(
         onTap: onTap,

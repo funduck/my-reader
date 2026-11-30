@@ -13,7 +13,7 @@ import 'providers.dart';
 
 /// History of lookups. The "Words" tab lists terms, the most recently looked
 /// up first, with a counter and the book (no translation: dictionary senses
-/// may hold markup); a term expands to all its contexts. A "Знаю" filter shows
+/// may hold markup); a term expands to all its contexts. A "Known" filter shows
 /// the terms marked known, also those never looked up (marked from the cheat
 /// sheet); a known term has a check button that takes the mark off, with
 /// "Undo". The "Phrases" tab lists translated phrases.
@@ -37,15 +37,16 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
   Widget build(BuildContext context) {
     final entries = ref.watch(historyProvider(_book));
     final books = ref.watch(historyBooksProvider).value ?? const <Book>[];
+    final l10n = AppLocalizations.of(context);
     return DefaultTabController(
       length: 2,
       child: Scaffold(
         appBar: AppBar(
-          title: const Text('History'),
-          bottom: const TabBar(
+          title: Text(l10n.historyTitle),
+          bottom: TabBar(
             tabs: [
-              Tab(text: 'Words'),
-              Tab(text: 'Phrases'),
+              Tab(text: l10n.historyTabWords),
+              Tab(text: l10n.historyTabPhrases),
             ],
           ),
         ),
@@ -60,6 +61,7 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
   }
 
   Widget _words(AsyncValue<List<HistoryEntry>> entries, List<Book> books) {
+    final l10n = AppLocalizations.of(context);
     return Column(
       children: [
         SizedBox(
@@ -75,13 +77,13 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
                 ),
                 child: ToggleButton(
                   key: const Key('history-known-filter'),
-                  label: 'Знаю',
+                  label: l10n.commonKnown,
                   selected: _knownOnly,
                   onChanged: (on) => setState(() => _knownOnly = on),
                 ),
               ),
               if (books.isNotEmpty) ...[
-                _chip('All books', _book == null, () => _select(null)),
+                _chip(l10n.historyAllBooks, _book == null, () => _select(null)),
                 for (final b in books)
                   _chip(b.metadata.title, _book == b.id, () => _select(b.id)),
               ],
@@ -98,7 +100,9 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
               if (items.isEmpty) {
                 return Center(
                   child: Text(
-                    _knownOnly ? 'No known words.' : 'No lookups yet.',
+                    _knownOnly
+                        ? l10n.historyNoKnownWords
+                        : l10n.historyNoLookups,
                   ),
                 );
               }
@@ -111,7 +115,7 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
                 ),
               );
             },
-            error: (e, _) => Center(child: Text('History is unavailable: $e')),
+            error: (e, _) => Center(child: Text(l10n.historyUnavailable('$e'))),
             loading: () => const Center(child: CircularProgressIndicator()),
           ),
         ),
@@ -144,6 +148,7 @@ class _TermTile extends ConsumerWidget {
   /// captured before.
   void _unmark(BuildContext context, WidgetRef ref) {
     final messenger = ScaffoldMessenger.of(context);
+    final l10n = AppLocalizations.of(context);
     final setStatus = ref.read(setTermStatusProvider);
     final word = entry.term.normalized;
     final language = entry.term.language;
@@ -160,10 +165,10 @@ class _TermTile extends ConsumerWidget {
       ..hideCurrentSnackBar()
       ..showSnackBar(
         SnackBar(
-          content: Text('«Знаю» снято: $word'),
+          content: Text(l10n.historyKnownRemoved(word)),
           persist: false,
           action: SnackBarAction(
-            label: 'Undo',
+            label: l10n.commonUndo,
             onPressed: () => unawaited(set(TermStatus.known)),
           ),
         ),
@@ -172,21 +177,23 @@ class _TermTile extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
     final term = entry.term;
     final book = entry.book;
     final known = term.status == TermStatus.known;
     final trailing = Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        if (term.lookupCount > 0) Text('×${term.lookupCount}'),
+        if (term.lookupCount > 0)
+          Text(l10n.historyLookupCount(term.lookupCount)),
         if (known)
           // On, with a check mark; pressing it takes the mark off.
           Tooltip(
-            message: 'Снять «Знаю»',
+            message: l10n.historyRemoveKnownTooltip,
             excludeFromSemantics: true,
             child: ToggleButton(
               key: const Key('history-unmark-known'),
-              label: 'Знаю',
+              label: l10n.commonKnown,
               selected: true,
               onChanged: (_) => _unmark(context, ref),
             ),

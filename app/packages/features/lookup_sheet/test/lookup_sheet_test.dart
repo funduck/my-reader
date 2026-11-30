@@ -5,6 +5,7 @@ import 'package:core/domain_books.dart';
 import 'package:core/domain_lookup.dart';
 import 'package:core/ports.dart';
 import 'package:features_common/features_common.dart';
+import 'package:features_common/testing.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lookup_sheet/lookup_sheet.dart';
@@ -131,6 +132,8 @@ Future<_FakeSelection> _open(
         lookupProvidersProvider.overrideWithValue([_FakeProvider()]),
       ],
       child: MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
         home: Builder(
           builder: (context) => Scaffold(
             body: TextButton(
@@ -231,14 +234,14 @@ void main() {
     );
   });
 
-  testWidgets('"Знаю" is the common toggle button', (tester) async {
+  testWidgets('"Known" is the common toggle button', (tester) async {
     await _open(tester, () async => _answered());
     await tester.pumpAndSettle();
 
     expect(
       find.descendant(
         of: find.byType(ToggleButton),
-        matching: find.text('Знаю'),
+        matching: find.text('Known'),
       ),
       findsOneWidget,
     );
@@ -290,8 +293,8 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.textContaining('No dictionary available'), findsOneWidget);
-    await tester.tap(find.text('Open settings'));
+    expect(find.text(englishStrings.lookupNoDictionary), findsOneWidget);
+    await tester.tap(find.text(englishStrings.commonOpenSettings));
     await tester.pumpAndSettle();
 
     expect(opened, 1);
@@ -304,7 +307,7 @@ void main() {
     await _open(tester, () async => _unanswered(const []));
     await tester.pumpAndSettle();
 
-    expect(find.textContaining('No dictionary available'), findsOneWidget);
+    expect(find.text(englishStrings.lookupNoDictionary), findsOneWidget);
   });
 
   testWidgets('shows an error with retry for an unexpected failure', (
@@ -318,8 +321,8 @@ void main() {
     });
     await tester.pumpAndSettle();
 
-    expect(find.text('Something went wrong.'), findsOneWidget);
-    await tester.tap(find.text('Retry'));
+    expect(find.text(englishStrings.lookupSomethingWrong), findsOneWidget);
+    await tester.tap(find.text(englishStrings.commonRetry));
     await tester.pumpAndSettle();
 
     expect(selection.calls, ['ephemeral', 'ephemeral']);
@@ -335,7 +338,7 @@ void main() {
     testWidgets('marks the word known at once and unmarks it', (tester) async {
       await _open(tester, () async => _answered());
       await tester.pumpAndSettle();
-      expect(find.text('Знаю'), findsOneWidget);
+      expect(find.text('Known'), findsOneWidget);
       expect(selected(tester), isFalse);
       expect(await support.terms.find('ephemeral', 'en'), isNull);
 
@@ -419,6 +422,8 @@ void main() {
           lookupProvidersProvider.overrideWithValue([_FakeProvider()]),
         ],
         child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
           home: Builder(
             builder: (context) => TextButton(
               onPressed: () => unawaited(showLookupSheet(context, _query)),

@@ -1,0 +1,464 @@
+{
+  "@@locale": "en",
+  "commonKnown": "Known",
+  "commonUndo": "Undo",
+  "commonRetry": "Retry",
+  "commonCancel": "Cancel",
+  "commonDelete": "Delete",
+  "commonSave": "Save",
+  "commonRemove": "Remove",
+  "commonSelect": "Select",
+  "commonOpenSettings": "Open settings",
+  "commonPercent": "{percent}%",
+  "@commonPercent": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "commonLevel": "Level {name}",
+  "@commonLevel": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "commonLevelAbout": "Level about {name}",
+  "@commonLevelAbout": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "commonDecrease": "Decrease",
+  "commonIncrease": "Increase",
+  "appTitle": "My reader",
+  "appDemoTitle": "My reader demo",
+  "appDemoScenarios": "Demo scenarios",
+  "libraryTitle": "Library",
+  "libraryHistoryTooltip": "History",
+  "librarySettingsTooltip": "Settings",
+  "libraryImportBook": "Import book",
+  "libraryEmpty": "No books yet. Import an EPUB.",
+  "libraryUnavailable": "Library is unavailable: {error}",
+  "@libraryUnavailable": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "libraryAdded": "Added: {title}",
+  "@libraryAdded": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "libraryAlreadyIn": "Already in the library: {title}",
+  "@libraryAlreadyIn": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "libraryUnsupportedFile": "This file is not a supported book.",
+  "libraryCannotReadFile": "Could not read the file: {message}",
+  "@libraryCannotReadFile": {
+    "placeholders": {
+      "message": {
+        "type": "String"
+      }
+    }
+  },
+  "historyTitle": "History",
+  "historyTabWords": "Words",
+  "historyTabPhrases": "Phrases",
+  "historyAllBooks": "All books",
+  "historyNoKnownWords": "No known words.",
+  "historyNoLookups": "No lookups yet.",
+  "historyUnavailable": "History is unavailable: {error}",
+  "@historyUnavailable": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "historyKnownRemoved": "Removed from known: {word}",
+  "@historyKnownRemoved": {
+    "placeholders": {
+      "word": {
+        "type": "String"
+      }
+    }
+  },
+  "historyRemoveKnownTooltip": "Remove from known",
+  "historyLookupCount": "×{count}",
+  "@historyLookupCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "historyPhraseDeleted": "Phrase deleted",
+  "historyPhrasesHint": "Select several words while reading to translate a phrase",
+  "historyPhrasesUnavailable": "Phrases are unavailable: {error}",
+  "@historyPhrasesUnavailable": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "lookupSomethingWrong": "Something went wrong.",
+  "lookupNothingFound": "Nothing found for \"{text}\".",
+  "@lookupNothingFound": {
+    "placeholders": {
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "lookupNoDictionary": "No dictionary available. Install a dictionary pack in settings.",
+  "lookupModeEnRu": "English → Russian",
+  "lookupModeEnEn": "English → English",
+  "lookupDictionary": "Dictionary",
+  "lookupDictionaryAuto": "Auto",
+  "lookupLoading": "Loading",
+  "lookupPhraseNoKey": "Phrase translation needs a DeepL API key",
+  "lookupPhraseNetwork": "No connection. Check the network and try again.",
+  "lookupPhraseTimeout": "DeepL did not answer in time.",
+  "lookupPhraseBadKey": "DeepL rejected the API key. Check it in settings.",
+  "lookupPhraseQuota": "The DeepL quota of this key is used up.",
+  "lookupPhraseRateLimit": "Too many requests to DeepL. Wait a moment and try again.",
+  "lookupPhraseServerError": "DeepL has a problem. Try again later.",
+  "lookupPhraseOther": "The translation failed.",
+  "lookupPhraseNotFound": "No translation for this phrase.",
+  "lookupPhraseTooLong": "Select one sentence at most",
+  "settingsTitle": "Settings",
+  "settingsProfileError": "Cannot load the profile: {error}",
+  "@settingsProfileError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsServiceUrlInvalid": "Enter an http:// or https:// address",
+  "settingsServiceUrlSaveFailed": "Cannot save: {error}",
+  "@settingsServiceUrlSaveFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsServiceAddress": "Service address",
+  "settingsSaveAddress": "Save address",
+  "settingsDefaultMode": "Default lookup mode",
+  "settingsModeEnRu": "EN → RU",
+  "settingsModeEnEn": "EN → EN",
+  "settingsMyLevel": "My level",
+  "settingsCheatSheetPiece": "Cheat sheet piece",
+  "settingsScopeChapter": "To end of chapter",
+  "settingsScopePages": "Pages",
+  "settingsPacks": "Packs",
+  "settingsRefreshPacks": "Refresh packs",
+  "settingsPackNotInstalled": "Not installed",
+  "settingsPackInstalled": "Installed {version}",
+  "@settingsPackInstalled": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsPackUpdatable": "Installed {installed}, update {offered}",
+  "@settingsPackUpdatable": {
+    "placeholders": {
+      "installed": {
+        "type": "String"
+      },
+      "offered": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsPackDownloading": "Downloading {percent}%",
+  "@settingsPackDownloading": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "settingsPackSizeMb": "{size} MB",
+  "@settingsPackSizeMb": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsPackUpdate": "Update",
+  "settingsPackDownload": "Download",
+  "settingsCannotReadPacks": "Cannot read packs: {error}",
+  "@settingsCannotReadPacks": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsServiceUnreachable": "Service is not reachable: {error}",
+  "@settingsServiceUnreachable": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsDownloadFailed": "Download failed: {error}",
+  "@settingsDownloadFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsDictionaries": "Dictionaries",
+  "settingsImportStarDict": "Import StarDict",
+  "settingsImportHint": "Pick the .ifo, .idx and .dict (or .dict.dz) files together.",
+  "settingsNoDictionaries": "No dictionaries imported.",
+  "settingsDictionaryInfo": "{mode} · {count, plural, one{{count} word} other{{count} words}}",
+  "@settingsDictionaryInfo": {
+    "placeholders": {
+      "mode": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "settingsDeleteTooltip": "Delete {name}",
+  "@settingsDeleteTooltip": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsDeleteTitle": "Delete \"{name}\"?",
+  "@settingsDeleteTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsDeleteBody": "The imported copy is deleted; the original files stay where they are.",
+  "settingsModeDialogTitle": "Which direction does it translate?",
+  "settingsCannotReadDictionaries": "Cannot read dictionaries: {error}",
+  "@settingsCannotReadDictionaries": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsNotStarDict": "Not a StarDict dictionary: {message}",
+  "@settingsNotStarDict": {
+    "placeholders": {
+      "message": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsCannotReadFiles": "Cannot read the files: {message}",
+  "@settingsCannotReadFiles": {
+    "placeholders": {
+      "message": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsCannotRemove": "Cannot remove: {error}",
+  "@settingsCannotRemove": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsLookupOrder": "Lookup order",
+  "settingsLookupOrderHint": "Dictionaries are tried from the top until one has the word. Drag to reorder.",
+  "settingsProviderOnline": "online",
+  "settingsProviderOffline": "offline",
+  "settingsTranslation": "Translation",
+  "settingsDeeplHint": "DeepL API key, used to translate phrases.",
+  "settingsKeyReadFailed": "Cannot read the saved key.",
+  "settingsKeySaved": "Saved key: {key}",
+  "@settingsKeySaved": {
+    "placeholders": {
+      "key": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsNoKeySaved": "No key saved",
+  "settingsEnterKey": "Enter the key",
+  "settingsKeySaveFailed": "Cannot save the key: {error}",
+  "@settingsKeySaveFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsKeyRemoveFailed": "Cannot remove the key: {error}",
+  "@settingsKeyRemoveFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsDeeplKeyLabel": "DeepL API key",
+  "settingsGetFreeKey": "Get a free key: {url}",
+  "@settingsGetFreeKey": {
+    "placeholders": {
+      "url": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsHighlights": "Highlights",
+  "settingsHighlightEnabled": "Highlight words in the text",
+  "settingsHighlightDifficult": "Difficult words",
+  "settingsHighlightCheatSheet": "Cheat sheet",
+  "settingsHighlightLookedUp": "Looked up",
+  "settingsHighlightRecent": "Just translated",
+  "settingsFrequencyThreshold": "Word frequency threshold",
+  "settingsFrequencyHint": "Frequency in bars, 1 to 5, as on the cheat sheet. Words with fewer bars are left out of the cheat sheet and the difficult words highlight. 1 leaves everything in.",
+  "settingsReading": "Reading",
+  "settingsFontSize": "Font size",
+  "settingsLineSpacing": "Line spacing",
+  "settingsDimming": "Dimming",
+  "settingsModeDay": "Day",
+  "settingsModeNight": "Night",
+  "settingsDayPalette": "Day palette",
+  "settingsNightPalette": "Night palette",
+  "settingsPaletteBackground": "{palette}: background",
+  "@settingsPaletteBackground": {
+    "placeholders": {
+      "palette": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsPaletteText": "{palette}: text",
+  "@settingsPaletteText": {
+    "placeholders": {
+      "palette": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsBackgroundHex": "Background (HEX)",
+  "settingsTextHex": "Text (HEX)",
+  "settingsSampleText": "The quick brown fox jumps over the lazy dog. Reading in your own language of colours is easier on the eyes.",
+  "settingsLowContrast": "Low contrast: {ratio}:1, at least 4.5:1 is easier to read.",
+  "@settingsLowContrast": {
+    "placeholders": {
+      "ratio": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsPaletteSemantics": "Palette {text} on {background}",
+  "@settingsPaletteSemantics": {
+    "placeholders": {
+      "text": {
+        "type": "String"
+      },
+      "background": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsColorButtonSemantics": "{title} {color}, pick on the colour wheel",
+  "@settingsColorButtonSemantics": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "color": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsHexInvalid": "Six hex digits, for example F4ECD8",
+  "settingsTextureTooLarge": "The image is larger than 5 MB. Choose a smaller one.",
+  "settingsTextureUnreadable": "Cannot read the image. Choose another one.",
+  "settingsBackgroundTexture": "Background texture",
+  "settingsTextureNone": "None",
+  "settingsTexturePaper": "Paper",
+  "settingsTextureNoise": "Noise",
+  "settingsTextureLinen": "Linen",
+  "settingsTextureOwn": "Own…",
+  "settingsTextureSemantics": "Texture {name}",
+  "@settingsTextureSemantics": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsTextureVisibility": "Texture visibility",
+  "settingsFont": "Font",
+  "settingsFontSystem": "System",
+  "settingsFontFiles": "Font files…",
+  "settingsFontFolder": "Font folder…",
+  "settingsFontChooseFolderAgain": "Choose the folder again",
+  "settingsFontUnreadable": "Cannot read the font file. Choose another.",
+  "settingsColorHexShort": "Six hex digits",
+  "settingsColorBrightness": "Brightness {percent}%",
+  "@settingsColorBrightness": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "settingsColorHexLabel": "HEX",
+  "settingsColorWas": "Was {before}, now {after}",
+  "@settingsColorWas": {
+    "placeholders": {
+      "before": {
+        "type": "String"
+      },
+      "after": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsColorWheel": "Colour wheel, hue {hue} degrees, saturation {saturation}%. Type the colour in the HEX field instead.",
+  "@settingsColorWheel": {
+    "placeholders": {
+      "hue": {
+        "type": "int"
+      },
+      "saturation": {
+        "type": "int"
+      }
+    }
+  }
+}

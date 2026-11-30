@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/app_localizations.g.dart';
 import 'number_input.dart';
 
 /// A number picked in [min]..[max]: an outlined "−" pill, the number (a
@@ -23,8 +24,8 @@ class NumberStepper extends StatefulWidget {
     required this.onChanged,
     required this.label,
     this.step = 1,
-    this.decreaseTooltip = 'Decrease',
-    this.increaseTooltip = 'Increase',
+    this.decreaseTooltip,
+    this.increaseTooltip,
     super.key,
   }) : assert(min <= max, 'min must not be above max'),
        assert(step > 0, 'step must be positive');
@@ -47,11 +48,13 @@ class NumberStepper extends StatefulWidget {
   /// What the number is, for a screen reader ("Words", "Pages").
   final String label;
 
-  /// Tooltip and screen reader name of the "−" button.
-  final String decreaseTooltip;
+  /// Tooltip and screen reader name of the "−" button; null is "Decrease"
+  /// in the language of the app.
+  final String? decreaseTooltip;
 
-  /// Tooltip and screen reader name of the "+" button.
-  final String increaseTooltip;
+  /// Tooltip and screen reader name of the "+" button; null is "Increase"
+  /// in the language of the app.
+  final String? increaseTooltip;
 
   @override
   State<NumberStepper> createState() => _NumberStepperState();
@@ -131,7 +134,9 @@ class _NumberStepperState extends State<NumberStepper> {
       children: [
         _StepButton(
           symbol: '−',
-          tooltip: widget.decreaseTooltip,
+          tooltip:
+              widget.decreaseTooltip ??
+              AppLocalizations.of(context).commonDecrease,
           onPressed: widget.value > widget.min
               ? () => _step(-widget.step)
               : null,
@@ -161,7 +166,9 @@ class _NumberStepperState extends State<NumberStepper> {
         ),
         _StepButton(
           symbol: '+',
-          tooltip: widget.increaseTooltip,
+          tooltip:
+              widget.increaseTooltip ??
+              AppLocalizations.of(context).commonIncrease,
           onPressed: widget.value < widget.max
               ? () => _step(widget.step)
               : null,

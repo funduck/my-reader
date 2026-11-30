@@ -49,17 +49,26 @@ class _TranslationSectionState extends ConsumerState<TranslationSection> {
   }
 
   Future<void> _save() async {
+    final l10n = AppLocalizations.of(context);
     final key = _controller.text.trim();
     if (key.isEmpty) {
-      setState(() => _error = 'Enter the key');
+      setState(() => _error = l10n.settingsEnterKey);
       return;
     }
-    await _write(key, failure: 'Cannot save the key');
+    await _write(key, failure: l10n.settingsKeySaveFailed);
   }
 
-  Future<void> _remove() => _write(null, failure: 'Cannot remove the key');
+  Future<void> _remove() => _write(
+    null,
+    failure: AppLocalizations.of(context).settingsKeyRemoveFailed,
+  );
 
-  Future<void> _write(String? key, {required String failure}) async {
+  /// Saves [key] (removes the saved one for null); [failure] makes the
+  /// message of an error from its text.
+  Future<void> _write(
+    String? key, {
+    required String Function(String error) failure,
+  }) async {
     final store = ref.read(secretStoreProvider);
     setState(() {
       _error = null;
@@ -71,8 +80,8 @@ class _TranslationSectionState extends ConsumerState<TranslationSection> {
       ref.invalidate(deeplKeyProvider);
     } on Exception catch (e, s) {
       // Only the failure is logged, never the key.
-      _log.warning(failure, e, s);
-      if (mounted) setState(() => _error = '$failure: $e');
+      _log.warning('Cannot write the key', e, s);
+      if (mounted) setState(() => _error = failure('$e'));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -81,21 +90,19 @@ class _TranslationSectionState extends ConsumerState<TranslationSection> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final l10n = AppLocalizations.of(context);
     final saved = ref.watch(deeplKeyProvider);
     final savedKey = saved.value;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('Translation', style: theme.textTheme.titleMedium),
+        Text(l10n.settingsTranslation, style: theme.textTheme.titleMedium),
         const SizedBox(height: 8),
-        Text(
-          'DeepL API key, used to translate phrases.',
-          style: theme.textTheme.bodySmall,
-        ),
+        Text(l10n.settingsDeeplHint, style: theme.textTheme.bodySmall),
         const SizedBox(height: 8),
         if (saved.hasError)
           Text(
-            'Cannot read the saved key.',
+            l10n.settingsKeyReadFailed,
             style: TextStyle(color: theme.colorScheme.error),
           )
         else if (savedKey != null)
@@ -103,16 +110,19 @@ class _TranslationSectionState extends ConsumerState<TranslationSection> {
             alignment: AlignmentDirectional.centerStart,
             child: InfoLabel(
               child: Text(
-                'Saved key: ${maskedKey(savedKey)}',
+                l10n.settingsKeySaved(maskedKey(savedKey)),
                 key: const Key('deepl-key-saved'),
               ),
             ),
           )
         else if (saved.hasValue)
-          const Align(
+          Align(
             alignment: AlignmentDirectional.centerStart,
             child: InfoLabel(
-              child: Text('No key saved', key: Key('deepl-key-none')),
+              child: Text(
+                l10n.settingsNoKeySaved,
+                key: const Key('deepl-key-none'),
+              ),
             ),
           ),
         const SizedBox(height: 8),
@@ -129,7 +139,7 @@ class _TranslationSectionState extends ConsumerState<TranslationSection> {
                 textInputAction: TextInputAction.done,
                 onSubmitted: (_) => unawaited(_save()),
                 decoration: InputDecoration(
-                  labelText: 'DeepL API key',
+                  labelText: l10n.settingsDeeplKeyLabel,
                   errorText: _error,
                 ),
               ),
@@ -140,7 +150,7 @@ class _TranslationSectionState extends ConsumerState<TranslationSection> {
               child: FilledButton(
                 key: const Key('deepl-save'),
                 onPressed: _busy ? null : () => unawaited(_save()),
-                child: const Text('Save'),
+                child: Text(l10n.commonSave),
               ),
             ),
             const SizedBox(width: 8),
@@ -151,15 +161,15 @@ class _TranslationSectionState extends ConsumerState<TranslationSection> {
                 onPressed: _busy || savedKey == null
                     ? null
                     : () => unawaited(_remove()),
-                child: const Text('Remove'),
+                child: Text(l10n.commonRemove),
               ),
             ),
           ],
         ),
         const SizedBox(height: 8),
-        const SelectableText(
-          'Get a free key: $deeplKeyHelpUrl',
-          key: Key('deepl-key-help'),
+        SelectableText(
+          l10n.settingsGetFreeKey(deeplKeyHelpUrl),
+          key: const Key('deepl-key-help'),
         ),
       ],
     );

@@ -34,6 +34,7 @@ class HighlightsSection extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final kindsOn = highlights.enabled;
+    final l10n = AppLocalizations.of(context);
 
     Widget kind(
       Key key,
@@ -53,49 +54,52 @@ class HighlightsSection extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('Highlights', style: Theme.of(context).textTheme.titleMedium),
+        Text(
+          l10n.settingsHighlights,
+          style: Theme.of(context).textTheme.titleMedium,
+        ),
         SwitchListTile(
           key: const Key('highlights-enabled'),
           contentPadding: EdgeInsets.zero,
-          title: const Text('Highlight words in the text'),
+          title: Text(l10n.settingsHighlightEnabled),
           value: highlights.enabled,
           onChanged: (v) =>
               unawaited(_updateHighlights(ref, (h) => h.copyWith(enabled: v))),
         ),
         kind(
           const Key('highlight-difficult'),
-          'Difficult words',
+          l10n.settingsHighlightDifficult,
           highlights.difficult,
           (h, v) => h.copyWith(difficult: v),
         ),
         kind(
           const Key('highlight-cheat-sheet'),
-          'Cheat sheet',
+          l10n.settingsHighlightCheatSheet,
           highlights.cheatSheet,
           (h, v) => h.copyWith(cheatSheet: v),
         ),
         kind(
           const Key('highlight-looked-up'),
-          'Looked up',
+          l10n.settingsHighlightLookedUp,
           highlights.lookedUp,
           (h, v) => h.copyWith(lookedUp: v),
         ),
         kind(
           const Key('highlight-recent'),
-          'Just translated',
+          l10n.settingsHighlightRecent,
           highlights.recent,
           (h, v) => h.copyWith(recent: v),
         ),
         const SizedBox(height: 12),
         Row(
           children: [
-            const Expanded(child: Text('Word frequency threshold')),
+            Expanded(child: Text(l10n.settingsFrequencyThreshold)),
             NumberStepper(
               key: const Key('frequency-threshold'),
               value: highlights.minFrequencyBars,
               min: minHighlightBars,
               max: maxHighlightBars,
-              label: 'Word frequency threshold',
+              label: l10n.settingsFrequencyThreshold,
               onChanged: (bars) => unawaited(
                 _updateHighlights(
                   ref,
@@ -106,9 +110,7 @@ class HighlightsSection extends ConsumerWidget {
           ],
         ),
         Text(
-          'Frequency in bars, 1 to 5, as on the cheat sheet. Words with fewer '
-          'bars are left out of the cheat sheet and the difficult words '
-          'highlight. 1 leaves everything in.',
+          l10n.settingsFrequencyHint,
           style: Theme.of(context).textTheme.bodySmall,
         ),
       ],

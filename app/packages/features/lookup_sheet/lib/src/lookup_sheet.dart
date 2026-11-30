@@ -7,6 +7,7 @@ import 'package:features_common/features_common.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'header_controls.dart';
 import 'known_toggle.dart';
 import 'lookup_providers.dart';
 import 'lookup_view.dart';
@@ -134,7 +135,7 @@ class _LookupSheetState extends ConsumerState<LookupSheet> {
           ),
           if (view.candidates.length > 1) ...[
             const SizedBox(height: 8),
-            _ProviderPicker(
+            ProviderPicker(
               providers: view.candidates,
               selected: view.provider,
               onChanged: (id) => setState(() => _provider = id),
@@ -170,7 +171,7 @@ class _LookupSheetState extends ConsumerState<LookupSheet> {
   }
 }
 
-/// The first row: the word, its level, the mode toggle and «Знаю».
+/// The first row: the word, its level, the mode toggle and "Known".
 class _WordHeader extends StatelessWidget {
   const new({
     required this.view,
@@ -198,9 +199,9 @@ class _WordHeader extends StatelessWidget {
         if (level != null) LevelBadge(level: level),
         if (view.hasOther) ...[
           const SizedBox(width: 8),
-          _ModeToggle(mode: view.query.mode, onPressed: onSwitchMode),
+          ModeToggle(mode: view.query.mode, onPressed: onSwitchMode),
         ],
-        // «Знаю» is always the rightmost.
+        // "Known" is always the rightmost.
         const SizedBox(width: 8),
         KnownToggle(text: view.source.text),
       ],
@@ -221,105 +222,35 @@ class _OutcomeBody extends ConsumerWidget {
   final VoidCallback? onOpenSettings;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) => switch (outcome) {
-    AsyncLoading() => const Skeleton(),
-    AsyncError() => Message(
-      text: 'Something went wrong.',
-      action: TextButton(
-        onPressed: () => ref.invalidate(lookupOutcomeProvider),
-        child: const Text('Retry'),
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    return switch (outcome) {
+      AsyncLoading() => const Skeleton(),
+      AsyncError() => Message(
+        text: l10n.lookupSomethingWrong,
+        action: TextButton(
+          onPressed: () => ref.invalidate(lookupOutcomeProvider),
+          child: Text(l10n.commonRetry),
+        ),
       ),
-    ),
-    AsyncData(:final value) => RecordAfterView(
-      key: ValueKey(value.event.id),
-      record: () => ref.read(lookupSelectionProvider).record(value),
-      child: switch (value) {
-        LookupAnswered() => _Answer(outcome: value),
-        LookupUnanswered(isNotFound: true) => Message(
-          text: 'Nothing found for "$text".',
-        ),
-        LookupUnanswered() => Message(
-          text:
-              'No dictionary available. '
-              'Install a dictionary pack in settings.',
-          action: FilledButton(
-            onPressed: onOpenSettings,
-            child: const Text('Open settings'),
+      AsyncData(:final value) => RecordAfterView(
+        key: ValueKey(value.event.id),
+        record: () => ref.read(lookupSelectionProvider).record(value),
+        child: switch (value) {
+          LookupAnswered() => _Answer(outcome: value),
+          LookupUnanswered(isNotFound: true) => Message(
+            text: l10n.lookupNothingFound(text),
           ),
-        ),
-      },
-    ),
-  };
-}
-
-/// Compact button with the current mode (`RU` / `EN`); a press switches to the
-/// other one. `onPressed: null` makes it inactive.
-class _ModeToggle extends StatelessWidget {
-  const new({required this.mode, required this.onPressed});
-
-  final LookupMode mode;
-  final VoidCallback? onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    final (short, full) = switch (mode) {
-      LookupMode.enRu => ('RU', 'English → Russian'),
-      LookupMode.enEn => ('EN', 'English → English'),
+          LookupUnanswered() => Message(
+            text: l10n.lookupNoDictionary,
+            action: FilledButton(
+              onPressed: onOpenSettings,
+              child: Text(l10n.commonOpenSettings),
+            ),
+          ),
+        },
+      ),
     };
-    return Tooltip(
-      message: full,
-      excludeFromSemantics: true,
-      child: OutlinedButton.icon(
-        key: const Key('lookup-mode-toggle'),
-        style: compactButtonStyle,
-        onPressed: onPressed,
-        // The swap arrows say "press to switch"; the text says which side.
-        icon: const Icon(Icons.swap_horiz, size: 18),
-        label: Semantics(
-          label: full,
-          excludeSemantics: true,
-          child: Text(short),
-        ),
-      ),
-    );
-  }
-}
-
-class _ProviderPicker extends StatelessWidget {
-  const new({
-    required this.providers,
-    required this.selected,
-    required this.onChanged,
-  });
-
-  final List<LookupProvider> providers;
-  final ProviderId? selected;
-  final ValueChanged<ProviderId?> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Text('Dictionary', style: Theme.of(context).textTheme.labelMedium),
-        const SizedBox(width: 12),
-        Flexible(
-          child: DropdownButton<ProviderId?>(
-            key: const Key('lookup-provider'),
-            value: selected,
-            isExpanded: true,
-            items: [
-              const DropdownMenuItem<ProviderId?>(child: Text('Auto')),
-              for (final p in providers)
-                DropdownMenuItem<ProviderId?>(
-                  value: p.id,
-                  child: Text(p.info.name, overflow: TextOverflow.ellipsis),
-                ),
-            ],
-            onChanged: onChanged,
-          ),
-        ),
-      ],
-    );
   }
 }
 

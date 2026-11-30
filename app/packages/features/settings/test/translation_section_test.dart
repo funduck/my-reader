@@ -24,6 +24,8 @@ void main() {
       ProviderScope(
         overrides: [secretStoreProvider.overrideWithValue(store)],
         child: const MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
           home: Scaffold(
             body: SingleChildScrollView(child: TranslationSection()),
           ),

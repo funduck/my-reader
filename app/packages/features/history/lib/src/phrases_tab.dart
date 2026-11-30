@@ -29,6 +29,7 @@ class _PhrasesTabState extends ConsumerState<PhrasesTab> {
 
   Future<void> _delete(PhraseLookup phrase) async {
     final messenger = ScaffoldMessenger.of(context);
+    final l10n = AppLocalizations.of(context);
     final journal = ref.read(phraseJournalProvider);
     setState(() => _hidden.add(phrase.id));
     await journal.delete(phrase.id);
@@ -36,10 +37,10 @@ class _PhrasesTabState extends ConsumerState<PhrasesTab> {
       ..hideCurrentSnackBar()
       ..showSnackBar(
         SnackBar(
-          content: const Text('Phrase deleted'),
+          content: Text(l10n.historyPhraseDeleted),
           persist: false,
           action: SnackBarAction(
-            label: 'Undo',
+            label: l10n.commonUndo,
             onPressed: () => _undo(journal, phrase),
           ),
         ),
@@ -54,6 +55,7 @@ class _PhrasesTabState extends ConsumerState<PhrasesTab> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final phrases = ref.watch(historyPhrasesProvider);
     final books = ref.watch(historyBooksProvider).value ?? const <Book>[];
     final titles = {for (final b in books) b.id: b.metadata.title};
@@ -64,13 +66,10 @@ class _PhrasesTabState extends ConsumerState<PhrasesTab> {
             if (!_hidden.contains(p.id)) p,
         ];
         if (items.isEmpty) {
-          return const Center(
+          return Center(
             child: Padding(
-              padding: EdgeInsets.all(24),
-              child: Text(
-                'Select several words while reading to translate a phrase',
-                textAlign: TextAlign.center,
-              ),
+              padding: const EdgeInsets.all(24),
+              child: Text(l10n.historyPhrasesHint, textAlign: TextAlign.center),
             ),
           );
         }
@@ -90,7 +89,8 @@ class _PhrasesTabState extends ConsumerState<PhrasesTab> {
           },
         );
       },
-      error: (e, _) => Center(child: Text('Phrases are unavailable: $e')),
+      error: (e, _) =>
+          Center(child: Text(l10n.historyPhrasesUnavailable('$e'))),
       loading: () => const Center(child: CircularProgressIndicator()),
     );
   }

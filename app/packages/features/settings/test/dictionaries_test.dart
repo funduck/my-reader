@@ -1,6 +1,7 @@
 import 'package:core/domain_lookup.dart';
 import 'package:core_testing/core_testing.dart';
 import 'package:features_common/features_common.dart';
+import 'package:features_common/testing.dart';
 import 'package:features_settings/features_settings.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -50,7 +51,7 @@ void main() {
             lookupProvidersProvider.overrideWithValue([wiktionary, ruA, ruB]),
             dictionaryFilePickerProvider.overrideWithValue(() async => picked),
           ],
-          child: const MaterialApp(home: SettingsScreen()),
+          child: localizedApp(const SettingsScreen()),
         ),
       );
       await tester.pumpAndSettle();
@@ -63,7 +64,7 @@ void main() {
 
     testWidgets('lists dictionaries and the empty state', (tester) async {
       await pump(tester);
-      expect(find.text('No dictionaries imported.'), findsOneWidget);
+      expect(find.text(englishStrings.settingsNoDictionaries), findsOneWidget);
 
       await pump(tester, dictionaries: [fakeDictionary('a')]);
       expect(find.text('Dictionary a'), findsWidgets);

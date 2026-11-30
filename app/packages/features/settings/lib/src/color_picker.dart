@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:features_common/features_common.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'reading_section.dart' show formatHexColor, parseHexColor;
@@ -83,9 +84,10 @@ class _ColorPickerDialogState extends State<ColorPickerDialog> {
 
   void _hexChanged(String text) {
     final color = parseHexColor(text);
+    final l10n = AppLocalizations.of(context);
     setState(() {
       if (color == null) {
-        _hexError = 'Six hex digits';
+        _hexError = l10n.settingsColorHexShort;
         return;
       }
       _hexError = null;
@@ -95,6 +97,7 @@ class _ColorPickerDialogState extends State<ColorPickerDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return AlertDialog(
       title: Text(widget.title),
       content: SingleChildScrollView(
@@ -117,9 +120,9 @@ class _ColorPickerDialogState extends State<ColorPickerDialog> {
                     child: Slider(
                       key: const Key('color-brightness'),
                       value: _hsv.value,
-                      label: '${(_hsv.value * 100).round()}%',
+                      label: l10n.commonPercent((_hsv.value * 100).round()),
                       semanticFormatterCallback: (v) =>
-                          'Brightness ${(v * 100).round()}%',
+                          l10n.settingsColorBrightness((v * 100).round()),
                       onChanged: (v) => _setHsv(_hsv.withValue(v)),
                     ),
                   ),
@@ -139,7 +142,7 @@ class _ColorPickerDialogState extends State<ColorPickerDialog> {
                       textInputAction: TextInputAction.done,
                       onChanged: _hexChanged,
                       decoration: InputDecoration(
-                        labelText: 'HEX',
+                        labelText: l10n.settingsColorHexLabel,
                         prefixText: '#',
                         errorText: _hexError,
                         counterText: '',
@@ -156,14 +159,14 @@ class _ColorPickerDialogState extends State<ColorPickerDialog> {
         TextButton(
           key: const Key('color-cancel'),
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Cancel'),
+          child: Text(l10n.commonCancel),
         ),
         FilledButton(
           key: const Key('color-select'),
           onPressed: _hexError == null
               ? () => Navigator.of(context).pop(_argb)
               : null,
-          child: const Text('Select'),
+          child: Text(l10n.commonSelect),
         ),
       ],
     );
@@ -181,7 +184,8 @@ class _Preview extends StatelessWidget {
   Widget build(BuildContext context) {
     final border = Theme.of(context).colorScheme.outline;
     return Semantics(
-      label: 'Was ${formatHexColor(before)}, now ${formatHexColor(after)}',
+      label: AppLocalizations.of(context)
+          .settingsColorWas(formatHexColor(before), formatHexColor(after)),
       child: ExcludeSemantics(
         child: Container(
           width: 48,
@@ -225,10 +229,10 @@ class _ColorWheel extends StatelessWidget {
           }
 
           return Semantics(
-            label:
-                'Colour wheel, hue ${hsv.hue.round()} degrees, '
-                'saturation ${(hsv.saturation * 100).round()}%. '
-                'Type the colour in the HEX field instead.',
+            label: AppLocalizations.of(context).settingsColorWheel(
+              hsv.hue.round(),
+              (hsv.saturation * 100).round(),
+            ),
             child: GestureDetector(
               onTapDown: (d) => report(d.localPosition),
               onPanStart: (d) => report(d.localPosition),

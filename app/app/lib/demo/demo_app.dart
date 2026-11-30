@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:features_common/features_common.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:material_ui/material_ui.dart';
@@ -35,7 +36,9 @@ class _DemoAppState extends State<DemoApp> {
       return DemoScenarioView(key: ValueKey(running.id), scenario: running);
     }
     return MaterialApp(
-      title: 'My reader demo',
+      onGenerateTitle: (context) => AppLocalizations.of(context).appDemoTitle,
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
       home: _ScenarioList(onPick: (s) => setState(() => _running = s)),
     );
   }
@@ -49,7 +52,9 @@ class _ScenarioList extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Demo scenarios')),
+      appBar: AppBar(
+        title: Text(AppLocalizations.of(context).appDemoScenarios),
+      ),
       body: ListView(
         children: [
           for (final s in demoScenarios)
