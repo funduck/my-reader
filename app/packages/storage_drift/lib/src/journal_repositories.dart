@@ -144,6 +144,7 @@ final class DriftPhraseJournal implements PhraseJournal {
             locator: phrase.locator,
             bookId: phrase.locator.book.value,
             sentence: Value(phrase.sentence),
+            review: Value(phrase.review),
           ),
           mode: InsertMode.insertOrIgnore,
         );
@@ -161,6 +162,12 @@ final class DriftPhraseJournal implements PhraseJournal {
       _db.select(_db.phraseLookups)..where((t) => t.bookId.equals(book.value)),
     ).get();
     return rows.map(_toPhrase).toList();
+  }
+
+  @override
+  Future<void> setReview(PhraseLookupId id, {required bool review}) async {
+    await (_db.update(_db.phraseLookups)..where((t) => t.id.equals(id.value)))
+        .write(PhraseLookupsCompanion(review: Value(review)));
   }
 
   @override
@@ -186,6 +193,7 @@ final class DriftPhraseJournal implements PhraseJournal {
     at: row.at,
     locator: row.locator,
     sentence: row.sentence,
+    review: row.review,
   );
 }
 
@@ -207,8 +215,16 @@ final class DriftCheatSheetLog implements CheatSheetLog {
           fromLocator: Value(snapshot.from),
           toLocator: Value(snapshot.to),
           items: Value(snapshot.items),
+          quizAt: Value(snapshot.quizAt),
         ),
       );
+
+  @override
+  Future<void> markQuizzed(BookId book, DateTime at) async {
+    await (_db.update(_db.cheatSheetSnapshots)
+          ..where((t) => t.bookId.equals(book.value)))
+        .write(CheatSheetSnapshotsCompanion(quizAt: Value(at.toUtc())));
+  }
 
   @override
   Stream<CheatSheetSnapshot?> watch(BookId book) =>
@@ -225,6 +241,7 @@ final class DriftCheatSheetLog implements CheatSheetLog {
                     from: row.fromLocator,
                     to: row.toLocator,
                     items: row.items ?? const [],
+                    quizAt: row.quizAt,
                   ),
           )
           // drift re-runs the query on any change of the table.

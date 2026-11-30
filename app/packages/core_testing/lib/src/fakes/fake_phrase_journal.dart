@@ -36,6 +36,14 @@ class FakePhraseJournal implements PhraseJournal {
   Future<List<PhraseLookup>> byBook(BookId book) async => _snapshot(book: book);
 
   @override
+  Future<void> setReview(PhraseLookupId id, {required bool review}) async {
+    final i = _items.indexWhere((p) => p.id == id);
+    if (i < 0 || _items[i].review == review) return;
+    _items[i] = _items[i].copyWith(review: review);
+    _feed.notify();
+  }
+
+  @override
   Future<void> delete(PhraseLookupId id) async {
     final before = _items.length;
     _items.removeWhere((p) => p.id == id);

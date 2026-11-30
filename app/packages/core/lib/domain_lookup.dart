@@ -13,6 +13,8 @@ export 'src/domain/lookup/lookup_query.dart';
 export 'src/domain/lookup/lookup_result.dart';
 export 'src/domain/lookup/phrase_lookup.dart';
 export 'src/domain/lookup/provider_info.dart';
+export 'src/domain/lookup/quiz_items.dart';
+export 'src/domain/lookup/quiz_offer.dart';
 export 'src/domain/lookup/saved_cheat_sheet.dart';
 export 'src/domain/lookup/single_word.dart';
 export 'src/domain/lookup/term.dart';

@@ -13,6 +13,10 @@ abstract interface class PhraseJournal {
   /// Returns the entries made in [book], newest first.
   Future<List<PhraseLookup>> byBook(BookId book);
 
+  /// Sets `PhraseLookup.review` of the entry and changes nothing else; an
+  /// unknown [id] does nothing. Watchers get the changed entry.
+  Future<void> setReview(PhraseLookupId id, {required bool review});
+
   /// Removes the entry; an unknown [id] does nothing.
   Future<void> delete(PhraseLookupId id);
 }

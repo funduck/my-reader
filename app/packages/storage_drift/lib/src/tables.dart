@@ -155,6 +155,10 @@ class Terms extends Table {
   /// `CefrLevel` name.
   TextColumn get level => textEnum<CefrLevel>()();
 
+  /// `Term.review`: the term is in the repetition. Added in v6; rows written
+  /// before read as false.
+  BoolColumn get review => boolean().withDefault(const Constant(false))();
+
   @override
   Set<Column<Object>> get primaryKey => {id};
 }
@@ -209,6 +213,10 @@ class PhraseLookups extends Table {
   /// Context sentence, if known.
   TextColumn get sentence => text().nullable()();
 
+  /// `PhraseLookup.review`: the phrase is in the repetition. Added in v6; rows
+  /// written before read as false.
+  BoolColumn get review => boolean().withDefault(const Constant(false))();
+
   @override
   Set<Column<Object>> get primaryKey => {id};
 }
@@ -241,6 +249,11 @@ class CheatSheetSnapshots extends Table {
   /// null in a row written before v5 (read as an empty list).
   TextColumn get items =>
       text().map(const CheatSheetItemsConverter()).nullable()();
+
+  /// `CheatSheetSnapshot.quizAt`, microseconds since epoch (UTC); null while
+  /// the quiz was not passed or dismissed, and in a row written before v6.
+  IntColumn get quizAt =>
+      integer().map(const UtcDateTimeConverter()).nullable()();
 
   @override
   Set<Column<Object>> get primaryKey => {bookId};

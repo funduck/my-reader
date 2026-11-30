@@ -10,6 +10,7 @@ CheatSheetSnapshot _snapshot({
   Locator? from,
   Locator? to,
   List<CheatSheetItem> items = const [],
+  DateTime? quizAt,
 }) => CheatSheetSnapshot(
   book: BookId(book),
   shownAt: DateTime.utc(2024, 5, 6, 7, 8, 9, 10, 11),
@@ -17,6 +18,7 @@ CheatSheetSnapshot _snapshot({
   from: from,
   to: to,
   items: items,
+  quizAt: quizAt,
 );
 
 Locator _at(int chapter, double progression) => Locator(
@@ -91,6 +93,38 @@ void main() {
       expect(back.lemmas, ['spice', 'flow']);
     });
 
+    test('quizAt round-trips in UTC and is left out while null', () {
+      final at = DateTime.utc(2024, 6, 7, 8, 9, 10, 11, 12);
+      final s = _snapshot(quizAt: at);
+      final back = _roundTrip(s.toJson());
+      expect(back, s);
+      expect(back.quizAt, at);
+      expect(back.quizAt!.isUtc, isTrue);
+      expect(_snapshot().toJson().containsKey('quizAt'), isFalse);
+    });
+
+    test('a snapshot of the old format has no quizAt', () {
+      // As written before T-139, even with the T-132 keys.
+      final old = _snapshot(from: _at(1, 0.1), to: _at(2, 0.5)).toJson();
+      expect(old.containsKey('quizAt'), isFalse);
+      expect(CheatSheetSnapshot.fromJson(old).quizAt, isNull);
+    });
+
+    test('copyWith(quizAt) changes only quizAt', () {
+      final s = _snapshot(from: _at(1, 0.1), to: _at(2, 0.5), items: _items);
+      final at = DateTime.utc(2024, 6);
+      expect(
+        s.copyWith(quizAt: at),
+        _snapshot(
+          from: _at(1, 0.1),
+          to: _at(2, 0.5),
+          items: _items,
+          quizAt: at,
+        ),
+      );
+      expect(s.copyWith(), s);
+    });
+
     test('the keys of the new fields are left out when they are empty', () {
       final json = _snapshot().toJson();
       expect(json.keys, ['book', 'shownAt', 'lemmas']);
@@ -105,6 +139,11 @@ void main() {
       expect(_snapshot(), isNot(_snapshot(from: _at(0, 0))));
       expect(_snapshot(), isNot(_snapshot(to: _at(0, 0))));
       expect(_snapshot(), isNot(_snapshot(items: _items)));
+      expect(_snapshot(), isNot(_snapshot(quizAt: DateTime.utc(2024))));
+      expect(
+        _snapshot(quizAt: DateTime.utc(2024)).hashCode,
+        _snapshot(quizAt: DateTime.utc(2024)).hashCode,
+      );
       expect(
         _snapshot(items: _items).hashCode,
         _snapshot(items: _items).hashCode,

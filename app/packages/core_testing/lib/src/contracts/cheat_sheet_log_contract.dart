@@ -124,6 +124,79 @@ void cheatSheetLogContract(FutureOr<CheatSheetLog> Function() create) {
       expect(await log.watch(b).first, sb);
     });
 
+    test('a snapshot has no quizAt until it is marked', () async {
+      await log.save(_snapshot('a', t0));
+      expect((await log.watch(a).first)?.quizAt, isNull);
+    });
+
+    test('markQuizzed sets only quizAt of the last snapshot', () async {
+      Locator place(double progression) => Locator(
+        book: a,
+        chapter: const ChapterRef(href: 'c2.xhtml', index: 2),
+        progression: progression,
+      );
+      final s = CheatSheetSnapshot(
+        book: a,
+        shownAt: t0,
+        lemmas: const ['spice'],
+        from: place(0.1),
+        to: place(0.6),
+        items: const [
+          CheatSheetItem(text: 'spice', kind: CheatSheetItemKind.word),
+        ],
+      );
+      final at = DateTime.utc(2024, 1, 2, 3, 4, 5, 6, 7);
+      await log.save(s);
+      await log.save(_snapshot('b', t0));
+      await log.markQuizzed(a, at);
+      final back = await log.watch(a).first;
+      expect(back, s.copyWith(quizAt: at));
+      expect(back?.quizAt, at);
+      expect(back?.quizAt?.isUtc, isTrue);
+      expect(await log.watch(b).first, _snapshot('b', t0));
+    });
+
+    test('markQuizzed converts the time to UTC', () async {
+      await log.save(_snapshot('a', t0));
+      await log.markQuizzed(a, DateTime.utc(2024, 5, 6, 7).toLocal());
+      final back = await log.watch(a).first;
+      expect(back?.quizAt, DateTime.utc(2024, 5, 6, 7));
+      expect(back?.quizAt?.isUtc, isTrue);
+    });
+
+    test('markQuizzed without a snapshot does nothing', () async {
+      await log.markQuizzed(a, t0);
+      expect(await log.watch(a).first, isNull);
+    });
+
+    test('a new snapshot starts without quizAt', () async {
+      await log.save(_snapshot('a', t0));
+      await log.markQuizzed(a, t0);
+      await log.save(_snapshot('a', t0.add(const Duration(hours: 1))));
+      expect((await log.watch(a).first)?.quizAt, isNull);
+    });
+
+    test(
+      'watch emits again after markQuizzed, only for its own book',
+      () async {
+        await log.save(_snapshot('a', t0));
+        final emitted = <CheatSheetSnapshot?>[];
+        final sub = log.watch(a).listen(emitted.add);
+        addTearDown(sub.cancel);
+        await pumpEventQueue();
+        expect(emitted, hasLength(1));
+
+        await log.markQuizzed(b, t0);
+        await pumpEventQueue();
+        expect(emitted, hasLength(1));
+
+        await log.markQuizzed(a, t0);
+        await pumpEventQueue();
+        expect(emitted, hasLength(2));
+        expect(emitted.last?.quizAt, t0);
+      },
+    );
+
     test('watch emits again after save, only for its own book', () async {
       final emitted = <CheatSheetSnapshot?>[];
       final sub = log.watch(a).listen(emitted.add);

@@ -24,6 +24,9 @@ class _Journal implements PhraseJournal {
   Future<List<PhraseLookup>> byBook(BookId book) async => items;
 
   @override
+  Future<void> setReview(PhraseLookupId id, {required bool review}) async {}
+
+  @override
   Future<void> delete(PhraseLookupId id) async {}
 }
 

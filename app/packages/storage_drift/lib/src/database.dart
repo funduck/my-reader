@@ -36,7 +36,7 @@ class AppDatabase extends _$AppDatabase {
   new(super.e);
 
   /// Current schema version; bump it and add a step to [migration] together.
-  static const int currentSchemaVersion = 5;
+  static const int currentSchemaVersion = 6;
 
   @override
   int get schemaVersion => currentSchemaVersion;
@@ -73,6 +73,19 @@ class AppDatabase extends _$AppDatabase {
         await m.addColumn(cheatSheetSnapshots, cheatSheetSnapshots.fromLocator);
         await m.addColumn(cheatSheetSnapshots, cheatSheetSnapshots.toLocator);
         await m.addColumn(cheatSheetSnapshots, cheatSheetSnapshots.items);
+      }
+      // v6: the repetition flag and the quiz mark. Only for the tables that
+      // already exist at `from`: `createTable` above builds the later ones
+      // with these columns. A boolean column has a default, so old rows are
+      // valid.
+      if (from >= 2 && from < 6) {
+        await m.addColumn(terms, terms.review);
+      }
+      if (from >= 3 && from < 6) {
+        await m.addColumn(phraseLookups, phraseLookups.review);
+      }
+      if (from >= 4 && from < 6) {
+        await m.addColumn(cheatSheetSnapshots, cheatSheetSnapshots.quizAt);
       }
     },
   );

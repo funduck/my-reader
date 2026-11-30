@@ -63,6 +63,31 @@ void termRepositoryContract(FutureOr<TermRepository> Function() create) {
       expect(await repo.watchAll().first, [later]);
     });
 
+    test(
+      'review is off by default and round-trips both ways (T-139)',
+      () async {
+        await repo.save(_term('t1', 'word'));
+        expect((await repo.find('word', 'en'))?.review, isFalse);
+
+        final on = _term('t1', 'word').copyWith(review: true);
+        await repo.save(on);
+        expect(await repo.find('word', 'en'), on);
+        expect((await repo.watchAll().first).single.review, isTrue);
+
+        await repo.save(on.copyWith(review: false));
+        expect((await repo.find('word', 'en'))?.review, isFalse);
+      },
+    );
+
+    test('review does not touch the status or the events', () async {
+      final term = _term('t1', 'word', count: 2, status: TermStatus.known);
+      await repo.save(term.copyWith(review: true));
+      final back = await repo.find('word', 'en');
+      expect(back?.status, TermStatus.known);
+      expect(back?.eventIds, term.eventIds);
+      expect(back?.lookupCount, 2);
+    });
+
     test('find distinguishes language and normalized text', () async {
       await repo.save(_term('t1', 'word'));
       expect(await repo.find('word', 'de'), isNull);

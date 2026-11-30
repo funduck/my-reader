@@ -52,7 +52,8 @@ void main() {
 
     final db = AppDatabase(schema.newConnection());
     addTearDown(db.close);
-    await verifier.migrateAndValidate(db, 2);
+    // Tables created by the migration have the columns of the current schema.
+    await verifier.migrateAndValidate(db, AppDatabase.currentSchemaVersion);
 
     final book = await db.bookRepository.get(const BookId('b1'));
     expect(book?.metadata.title, 'Moby-Dick');
@@ -128,7 +129,8 @@ void main() {
 
     final db = AppDatabase(schema.newConnection());
     addTearDown(db.close);
-    await verifier.migrateAndValidate(db, 3);
+    // `terms` gets its v6 column here, `phrase_lookups` is built with it.
+    await verifier.migrateAndValidate(db, AppDatabase.currentSchemaVersion);
 
     expect(
       (await db.bookRepository.get(const BookId('b1')))?.metadata.title,
@@ -139,6 +141,7 @@ void main() {
     expect(events.single.query.locator, locator);
     final term = await db.termRepository.find('run', 'en');
     expect(term?.eventIds, [const LookupEventId('e1')]);
+    expect(term?.review, isFalse);
 
     expect(await db.phraseJournal.watchAll().first, isEmpty);
     final phrase = PhraseLookup(
@@ -184,17 +187,16 @@ void main() {
 
     final db = AppDatabase(schema.newConnection());
     addTearDown(db.close);
-    // The migration builds the table of the current schema (v5), not v4.
-    await verifier.migrateAndValidate(db, 5);
+    // The migration builds the table of the current schema, not v4.
+    await verifier.migrateAndValidate(db, AppDatabase.currentSchemaVersion);
 
     expect(
       (await db.bookRepository.get(const BookId('b1')))?.metadata.title,
       'Moby-Dick',
     );
-    expect(
-      (await db.phraseJournal.byBook(const BookId('b1'))).single.id,
-      const PhraseLookupId('p1'),
-    );
+    final migrated = (await db.phraseJournal.byBook(const BookId('b1'))).single;
+    expect(migrated.id, const PhraseLookupId('p1'));
+    expect(migrated.review, isFalse);
 
     expect(await db.cheatSheetLog.watch(const BookId('b1')).first, isNull);
     final snapshot = CheatSheetSnapshot(
@@ -229,7 +231,7 @@ void main() {
 
       final db = AppDatabase(schema.newConnection());
       addTearDown(db.close);
-      await verifier.migrateAndValidate(db, 5);
+      await verifier.migrateAndValidate(db, AppDatabase.currentSchemaVersion);
 
       const book = BookId('b1');
       final old = await db.cheatSheetLog.watch(book).first;
@@ -238,6 +240,7 @@ void main() {
       expect(old?.from, isNull);
       expect(old?.to, isNull);
       expect(old?.items, isEmpty);
+      expect(old?.quizAt, isNull);
 
       const from = Locator(
         book: book,
@@ -269,4 +272,78 @@ void main() {
       expect(await db.cheatSheetLog.watch(book).first, snapshot);
     },
   );
+
+  test('v5 data survives migration to v6, the new fields work', () async {
+    final schema = await verifier.schemaAt(5);
+    const book = BookId('b1');
+    const locator = Locator(
+      book: book,
+      chapter: ChapterRef(href: 'c1.xhtml', index: 1),
+      progression: 0.5,
+    );
+    final at = DateTime.utc(2024, 1, 2, 3, 4, 5);
+    schema.rawDatabase
+      ..execute(
+        'INSERT INTO books (id, title, author, language, format, file_path, '
+        'content_hash, added_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+        ['b1', 'Moby-Dick', null, 'en', 'epub', '/b1.epub', 'h1', 1],
+      )
+      ..execute(
+        'INSERT INTO terms (id, normalized, language, lookup_count, status, '
+        'level) VALUES (?, ?, ?, ?, ?, ?)',
+        ['t1', 'run', 'en', 0, 'known', 'b1'],
+      )
+      ..execute(
+        'INSERT INTO phrase_lookups (id, phrase, translation, provider, at, '
+        'locator, book_id, sentence) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+        [
+          'p1',
+          'gave up',
+          'сдался',
+          'deepl',
+          at.microsecondsSinceEpoch,
+          jsonEncode(locator.toJson()),
+          'b1',
+          'He gave up.',
+        ],
+      )
+      ..execute(
+        'INSERT INTO cheat_sheet_snapshots (book_id, shown_at, lemmas, '
+        'from_locator, to_locator, items) VALUES (?, ?, ?, ?, ?, ?)',
+        [
+          'b1',
+          at.microsecondsSinceEpoch,
+          jsonEncode(['spice']),
+          jsonEncode(locator.toJson()),
+          jsonEncode(locator.toJson()),
+          null,
+        ],
+      );
+
+    final db = AppDatabase(schema.newConnection());
+    addTearDown(db.close);
+    await verifier.migrateAndValidate(db, 6);
+
+    // Old rows: not in the repetition, quiz not taken, the rest as it was.
+    final term = await db.termRepository.find('run', 'en');
+    expect(term?.status, TermStatus.known);
+    expect(term?.review, isFalse);
+    final phrase = (await db.phraseJournal.byBook(book)).single;
+    expect(phrase.text, 'gave up');
+    expect(phrase.review, isFalse);
+    final snapshot = await db.cheatSheetLog.watch(book).first;
+    expect(snapshot?.lemmas, ['spice']);
+    expect(snapshot?.to, locator);
+    expect(snapshot?.quizAt, isNull);
+
+    // The new fields are written and read.
+    await db.termRepository.save(term!.copyWith(review: true));
+    expect((await db.termRepository.find('run', 'en'))?.review, isTrue);
+    await db.phraseJournal.setReview(phrase.id, review: true);
+    expect((await db.phraseJournal.byBook(book)).single.review, isTrue);
+    await db.cheatSheetLog.markQuizzed(book, at);
+    final marked = await db.cheatSheetLog.watch(book).first;
+    expect(marked?.quizAt, at);
+    expect(marked, snapshot?.copyWith(quizAt: at));
+  });
 }
