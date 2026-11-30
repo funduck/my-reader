@@ -278,6 +278,47 @@ void main() {
       expect(log.saved, hasLength(1));
     });
 
+    testWidgets('a word already known shows marked, taking the mark off '
+        'makes it learning', (tester) async {
+      await terms.save(
+        const Term(
+          id: TermId('t-w03'),
+          normalized: 'w03',
+          language: 'en',
+          lookupCount: 1,
+          eventIds: [],
+          status: TermStatus.known,
+        ),
+      );
+
+      await open(tester, from: at(0, 0.3));
+
+      expect(selected(tester, 'w03'), isTrue);
+      expect(selected(tester, 'w01'), isFalse);
+
+      await tester.tap(known('w03'));
+      await settle(tester);
+
+      expect(find.text('w03'), findsOneWidget);
+      expect(selected(tester, 'w03'), isFalse);
+      expect((await storedTerms(tester)).single.status, TermStatus.learning);
+    });
+
+    testWidgets('a mark outlives the screen: reopened, the word is marked', (
+      tester,
+    ) async {
+      await open(tester, from: at(0, 0.3));
+      await tester.tap(known('w01'));
+      await settle(tester);
+      expect(selected(tester, 'w01'), isTrue);
+
+      await tester.pumpWidget(const SizedBox.shrink());
+      await open(tester, from: at(0, 0.3));
+
+      expect(selected(tester, 'w01'), isTrue);
+      expect(selected(tester, 'w02'), isFalse);
+    });
+
     testWidgets('a word tap goes to the lookup with the piece of the sheet', (
       tester,
     ) async {

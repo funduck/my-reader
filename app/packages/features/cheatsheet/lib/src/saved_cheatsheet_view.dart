@@ -7,13 +7,15 @@ import 'package:material_ui/material_ui.dart';
 import 'item_tile.dart';
 import 'list_parts.dart';
 import 'providers.dart';
+import 'saved_known.dart';
 
 /// The saved cheat sheet, view only (T-132): the rows as they were when the
 /// user tapped "Читать", with no level, limit or piece controls.
 ///
 /// "Знаю" marks the word known and leaves the row in the list, shown as
-/// marked; pressing it again takes the mark off (the term goes back to
-/// `learning`). [onStartNew] ends the saved sheet and builds a new one from
+/// marked (the mark is the status `known` of the term, so it is there on a
+/// later visit too); pressing it again takes the mark off (the term goes back
+/// to `learning`). [onStartNew] ends the saved sheet and builds a new one from
 /// the position of the reader. "Читать" only leaves: the snapshot stays as it
 /// was.
 class SavedCheatSheetView extends ConsumerWidget {
@@ -50,8 +52,7 @@ class SavedCheatSheetView extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final items = snapshot.items;
     final itemCount = (items.isEmpty ? 1 : items.length) + 2;
-    final marked = ref.watch(cheatSheetKnownProvider(request));
-    final known = ref.read(cheatSheetKnownProvider(request).notifier);
+    final known = ref.watch(knownTermKeysProvider).value ?? const <String>{};
     final mode =
         ref.watch(cheatSheetProfileProvider).value?.mode ??
         const UserProfile().mode;
@@ -72,9 +73,8 @@ class SavedCheatSheetView extends ConsumerWidget {
           item: item,
           mode: mode,
           known: KnownToggle(
-            marked: marked.contains(item.text),
-            onChanged: (on) =>
-                unawaited(on ? known.markKnown(item) : known.undo(item)),
+            marked: isKnownMark(ref, known, item),
+            onChanged: (on) => unawaited(setKnownMark(ref, item, marked: on)),
           ),
           onTap: onWordTap == null
               ? null
