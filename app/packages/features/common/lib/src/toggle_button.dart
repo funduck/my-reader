@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 /// A button that switches something on and off, or picks one of several
-/// choices ("Знаю", a book filter).
+/// choices ("Known", a book filter).
 ///
 /// The rule in `DECISIONS.md`: a button is visibly pressable. Off, it is an
 /// outlined button; on, a filled one with a check mark before the text, so

@@ -8,7 +8,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'dictionaries_section.dart';
 import 'highlights_section.dart';
-import 'packs_controller.dart';
+import 'packs_section.dart';
 import 'reading_section.dart';
 import 'translation_section.dart';
 
@@ -38,11 +38,12 @@ class SettingsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final profile = ref.watch(profileProvider);
+    final l10n = AppLocalizations.of(context);
     return Scaffold(
-      appBar: AppBar(title: const Text('Settings')),
+      appBar: AppBar(title: Text(l10n.settingsTitle)),
       body: profile.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => Center(child: Text('Cannot load the profile: $e')),
+        error: (e, _) => Center(child: Text(l10n.settingsProfileError('$e'))),
         data: (p) => ListView(
           padding: const EdgeInsets.all(16),
           children: [
@@ -102,9 +103,10 @@ class _ServiceUrlFieldState extends ConsumerState<_ServiceUrlField> {
   }
 
   Future<void> _save() async {
+    final l10n = AppLocalizations.of(context);
     final text = _controller.text.trim();
     if (text.isNotEmpty && !isValidServiceUrl(text)) {
-      setState(() => _error = 'Enter an http:// or https:// address');
+      setState(() => _error = l10n.settingsServiceUrlInvalid);
       return;
     }
     setState(() => _error = null);
@@ -115,12 +117,15 @@ class _ServiceUrlFieldState extends ConsumerState<_ServiceUrlField> {
       );
     } on Exception catch (e, s) {
       _log.warning('Cannot save the service address', e, s);
-      if (mounted) setState(() => _error = 'Cannot save: $e');
+      if (mounted) {
+        setState(() => _error = l10n.settingsServiceUrlSaveFailed('$e'));
+      }
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -133,7 +138,7 @@ class _ServiceUrlFieldState extends ConsumerState<_ServiceUrlField> {
             textInputAction: TextInputAction.done,
             onSubmitted: (_) => unawaited(_save()),
             decoration: InputDecoration(
-              labelText: 'Service address',
+              labelText: l10n.settingsServiceAddress,
               hintText: defaultServiceUrl,
               errorText: _error,
             ),
@@ -144,7 +149,7 @@ class _ServiceUrlFieldState extends ConsumerState<_ServiceUrlField> {
           padding: const EdgeInsets.only(top: 8),
           child: FilledButton(
             onPressed: () => unawaited(_save()),
-            child: const Text('Save address'),
+            child: Text(l10n.settingsSaveAddress),
           ),
         ),
       ],
@@ -159,12 +164,19 @@ class _ModeSetting extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
     return _Labeled(
-      label: 'Default lookup mode',
+      label: l10n.settingsDefaultMode,
       child: SegmentedButton<LookupMode>(
-        segments: const [
-          ButtonSegment(value: LookupMode.enRu, label: Text('EN → RU')),
-          ButtonSegment(value: LookupMode.enEn, label: Text('EN → EN')),
+        segments: [
+          ButtonSegment(
+            value: LookupMode.enRu,
+            label: Text(l10n.settingsModeEnRu),
+          ),
+          ButtonSegment(
+            value: LookupMode.enEn,
+            label: Text(l10n.settingsModeEnEn),
+          ),
         ],
         selected: {profile.mode},
         onSelectionChanged: (s) =>
@@ -182,7 +194,7 @@ class _LevelSetting extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return _Labeled(
-      label: 'My level',
+      label: AppLocalizations.of(context).settingsMyLevel,
       child: LevelSelect(
         key: const Key('level'),
         level: profile.level,
@@ -206,17 +218,21 @@ class _ScopeSetting extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final scope = profile.scope;
     final pages = scope is CheatSheetPages ? scope.pages : null;
+    final l10n = AppLocalizations.of(context);
     return _Labeled(
-      label: 'Cheat sheet piece',
+      label: l10n.settingsCheatSheetPiece,
       child: Wrap(
         spacing: 12,
         runSpacing: 8,
         crossAxisAlignment: WrapCrossAlignment.center,
         children: [
           SegmentedButton<bool>(
-            segments: const [
-              ButtonSegment(value: false, label: Text('To end of chapter')),
-              ButtonSegment(value: true, label: Text('Pages')),
+            segments: [
+              ButtonSegment(
+                value: false,
+                label: Text(l10n.settingsScopeChapter),
+              ),
+              ButtonSegment(value: true, label: Text(l10n.settingsScopePages)),
             ],
             selected: {pages != null},
             onSelectionChanged: (s) => unawaited(
@@ -236,7 +252,7 @@ class _ScopeSetting extends ConsumerWidget {
               value: pages,
               min: minCheatSheetPages,
               max: maxCheatSheetPages,
-              label: 'Pages',
+              label: l10n.settingsScopePages,
               onChanged: (n) => unawaited(
                 _update(ref, (p) => p.copyWith(scope: CheatSheetPages(n))),
               ),
@@ -265,106 +281,3 @@ class _Labeled extends StatelessWidget {
     );
   }
 }
-
-/// The "Packs" section: manifest, status and download buttons.
-class PacksSection extends ConsumerWidget {
-  /// Creates the section.
-  const new({super.key});
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final state = ref.watch(packsControllerProvider);
-    final controller = ref.read(packsControllerProvider.notifier);
-    final theme = Theme.of(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            Expanded(child: Text('Packs', style: theme.textTheme.titleMedium)),
-            IconButton(
-              tooltip: 'Refresh packs',
-              onPressed: state.loading
-                  ? null
-                  : () => unawaited(controller.refresh()),
-              icon: const Icon(Icons.refresh),
-            ),
-          ],
-        ),
-        if (state.loading) const LinearProgressIndicator(),
-        if (state.manifestError case final message?)
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 8),
-            child: Text(
-              message,
-              style: TextStyle(color: theme.colorScheme.error),
-            ),
-          ),
-        for (final row in state.rows)
-          _PackTile(
-            row: row,
-            onDownload: () => unawaited(controller.download(row.id)),
-          ),
-      ],
-    );
-  }
-}
-
-class _PackTile extends StatelessWidget {
-  const new({required this.row, required this.onDownload});
-
-  final PackRow row;
-  final VoidCallback onDownload;
-
-  String get _statusText => switch (row.status) {
-    PackStatus.available => 'Not installed',
-    PackStatus.installed => 'Installed ${row.installedVersion}',
-    PackStatus.updatable =>
-      'Installed ${row.installedVersion}, update ${row.offered?.version}',
-    PackStatus.downloading =>
-      'Downloading ${((row.progress ?? 0) * 100).round()}%',
-  };
-
-  @override
-  Widget build(BuildContext context) {
-    final size = row.offered?.sizeBytes;
-    final error = row.error;
-    return ListTile(
-      contentPadding: EdgeInsets.zero,
-      title: Text(row.id),
-      subtitle: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // A status is a label, not a button: the button is the trailing one.
-          Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: InfoLabel(
-              child: Text(
-                [_statusText, ?(size == null ? null : _mb(size))].join(' · '),
-              ),
-            ),
-          ),
-          if (row.status == PackStatus.downloading)
-            LinearProgressIndicator(value: row.progress),
-          if (error != null)
-            Text(
-              error,
-              style: TextStyle(color: Theme.of(context).colorScheme.error),
-            ),
-        ],
-      ),
-      trailing: switch (row.status) {
-        PackStatus.downloading => null,
-        PackStatus.installed => const Icon(Icons.check),
-        PackStatus.available || PackStatus.updatable => FilledButton(
-          onPressed: row.offered == null ? null : onDownload,
-          child: Text(
-            row.status == PackStatus.updatable ? 'Update' : 'Download',
-          ),
-        ),
-      },
-    );
-  }
-}
-
-String _mb(int bytes) => '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';

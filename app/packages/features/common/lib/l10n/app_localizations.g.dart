@@ -1,0 +1,1064 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:intl/intl.dart' as intl;
+
+import 'app_localizations_en.g.dart';
+
+// ignore_for_file: type=lint
+
+/// Callers can lookup localized strings with an instance of AppLocalizations
+/// returned by `AppLocalizations.of(context)`.
+///
+/// Applications need to include `AppLocalizations.delegate()` in their app's
+/// `localizationDelegates` list, and the locales they support in the app's
+/// `supportedLocales` list. For example:
+///
+/// ```dart
+/// import 'l10n/app_localizations.g.dart';
+///
+/// return MaterialApp(
+///   localizationsDelegates: AppLocalizations.localizationsDelegates,
+///   supportedLocales: AppLocalizations.supportedLocales,
+///   home: MyApplicationHome(),
+/// );
+/// ```
+///
+/// ## Update pubspec.yaml
+///
+/// Please make sure to update your pubspec.yaml to include the following
+/// packages:
+///
+/// ```yaml
+/// dependencies:
+///   # Internationalization support.
+///   flutter_localizations:
+///     sdk: flutter
+///   intl: any # Use the pinned version from flutter_localizations
+///
+///   # Rest of dependencies
+/// ```
+///
+/// ## iOS Applications
+///
+/// iOS applications define key application metadata, including supported
+/// locales, in an Info.plist file that is built into the application bundle.
+/// To configure the locales supported by your app, you’ll need to edit this
+/// file.
+///
+/// First, open your project’s ios/Runner.xcworkspace Xcode workspace file.
+/// Then, in the Project Navigator, open the Info.plist file under the Runner
+/// project’s Runner folder.
+///
+/// Next, select the Information Property List item, select Add Item from the
+/// Editor menu, then select Localizations from the pop-up menu.
+///
+/// Select and expand the newly-created Localizations item then, for each
+/// locale your application supports, add a new item and select the locale
+/// you wish to add from the pop-up menu in the Value field. This list should
+/// be consistent with the languages listed in the AppLocalizations.supportedLocales
+/// property.
+abstract class AppLocalizations {
+  AppLocalizations(String locale)
+    : localeName = intl.Intl.canonicalizedLocale(locale.toString());
+
+  final String localeName;
+
+  static AppLocalizations of(BuildContext context) {
+    return Localizations.of<AppLocalizations>(context, AppLocalizations)!;
+  }
+
+  static const LocalizationsDelegate<AppLocalizations> delegate =
+      _AppLocalizationsDelegate();
+
+  /// A list of this localizations delegate along with the default localizations
+  /// delegates.
+  ///
+  /// Returns a list of localizations delegates containing this delegate along with
+  /// GlobalMaterialLocalizations.delegate, GlobalCupertinoLocalizations.delegate,
+  /// and GlobalWidgetsLocalizations.delegate.
+  ///
+  /// Additional delegates can be added by appending to this list in
+  /// MaterialApp. This list does not have to be used at all if a custom list
+  /// of delegates is preferred or required.
+  static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
+      <LocalizationsDelegate<dynamic>>[
+        delegate,
+        GlobalMaterialLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+      ];
+
+  /// A list of this localizations delegate's supported locales.
+  static const List<Locale> supportedLocales = <Locale>[Locale('en')];
+
+  /// No description provided for @commonKnown.
+  ///
+  /// In en, this message translates to:
+  /// **'Known'**
+  String get commonKnown;
+
+  /// No description provided for @commonUndo.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo'**
+  String get commonUndo;
+
+  /// No description provided for @commonRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry'**
+  String get commonRetry;
+
+  /// No description provided for @commonCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get commonCancel;
+
+  /// No description provided for @commonDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get commonDelete;
+
+  /// No description provided for @commonSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get commonSave;
+
+  /// No description provided for @commonRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get commonRemove;
+
+  /// No description provided for @commonSelect.
+  ///
+  /// In en, this message translates to:
+  /// **'Select'**
+  String get commonSelect;
+
+  /// No description provided for @commonOpenSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Open settings'**
+  String get commonOpenSettings;
+
+  /// No description provided for @commonPercent.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent}%'**
+  String commonPercent(int percent);
+
+  /// No description provided for @commonLevel.
+  ///
+  /// In en, this message translates to:
+  /// **'Level {name}'**
+  String commonLevel(String name);
+
+  /// No description provided for @commonLevelAbout.
+  ///
+  /// In en, this message translates to:
+  /// **'Level about {name}'**
+  String commonLevelAbout(String name);
+
+  /// No description provided for @commonDecrease.
+  ///
+  /// In en, this message translates to:
+  /// **'Decrease'**
+  String get commonDecrease;
+
+  /// No description provided for @commonIncrease.
+  ///
+  /// In en, this message translates to:
+  /// **'Increase'**
+  String get commonIncrease;
+
+  /// No description provided for @appTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'My reader'**
+  String get appTitle;
+
+  /// No description provided for @appDemoTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'My reader demo'**
+  String get appDemoTitle;
+
+  /// No description provided for @appDemoScenarios.
+  ///
+  /// In en, this message translates to:
+  /// **'Demo scenarios'**
+  String get appDemoScenarios;
+
+  /// No description provided for @libraryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Library'**
+  String get libraryTitle;
+
+  /// No description provided for @libraryHistoryTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'History'**
+  String get libraryHistoryTooltip;
+
+  /// No description provided for @librarySettingsTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings'**
+  String get librarySettingsTooltip;
+
+  /// No description provided for @libraryImportBook.
+  ///
+  /// In en, this message translates to:
+  /// **'Import book'**
+  String get libraryImportBook;
+
+  /// No description provided for @libraryEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No books yet. Import an EPUB.'**
+  String get libraryEmpty;
+
+  /// No description provided for @libraryUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Library is unavailable: {error}'**
+  String libraryUnavailable(String error);
+
+  /// No description provided for @libraryAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'Added: {title}'**
+  String libraryAdded(String title);
+
+  /// No description provided for @libraryAlreadyIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Already in the library: {title}'**
+  String libraryAlreadyIn(String title);
+
+  /// No description provided for @libraryUnsupportedFile.
+  ///
+  /// In en, this message translates to:
+  /// **'This file is not a supported book.'**
+  String get libraryUnsupportedFile;
+
+  /// No description provided for @libraryCannotReadFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not read the file: {message}'**
+  String libraryCannotReadFile(String message);
+
+  /// No description provided for @historyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'History'**
+  String get historyTitle;
+
+  /// No description provided for @historyTabWords.
+  ///
+  /// In en, this message translates to:
+  /// **'Words'**
+  String get historyTabWords;
+
+  /// No description provided for @historyTabPhrases.
+  ///
+  /// In en, this message translates to:
+  /// **'Phrases'**
+  String get historyTabPhrases;
+
+  /// No description provided for @historyAllBooks.
+  ///
+  /// In en, this message translates to:
+  /// **'All books'**
+  String get historyAllBooks;
+
+  /// No description provided for @historyNoKnownWords.
+  ///
+  /// In en, this message translates to:
+  /// **'No known words.'**
+  String get historyNoKnownWords;
+
+  /// No description provided for @historyNoLookups.
+  ///
+  /// In en, this message translates to:
+  /// **'No lookups yet.'**
+  String get historyNoLookups;
+
+  /// No description provided for @historyUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'History is unavailable: {error}'**
+  String historyUnavailable(String error);
+
+  /// No description provided for @historyKnownRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'Removed from known: {word}'**
+  String historyKnownRemoved(String word);
+
+  /// No description provided for @historyRemoveKnownTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from known'**
+  String get historyRemoveKnownTooltip;
+
+  /// No description provided for @historyLookupCount.
+  ///
+  /// In en, this message translates to:
+  /// **'×{count}'**
+  String historyLookupCount(int count);
+
+  /// No description provided for @historyPhraseDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Phrase deleted'**
+  String get historyPhraseDeleted;
+
+  /// No description provided for @historyPhrasesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Select several words while reading to translate a phrase'**
+  String get historyPhrasesHint;
+
+  /// No description provided for @historyPhrasesUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Phrases are unavailable: {error}'**
+  String historyPhrasesUnavailable(String error);
+
+  /// No description provided for @lookupSomethingWrong.
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong.'**
+  String get lookupSomethingWrong;
+
+  /// No description provided for @lookupNothingFound.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing found for \"{text}\".'**
+  String lookupNothingFound(String text);
+
+  /// No description provided for @lookupNoDictionary.
+  ///
+  /// In en, this message translates to:
+  /// **'No dictionary available. Install a dictionary pack in settings.'**
+  String get lookupNoDictionary;
+
+  /// No description provided for @lookupModeEnRu.
+  ///
+  /// In en, this message translates to:
+  /// **'English → Russian'**
+  String get lookupModeEnRu;
+
+  /// No description provided for @lookupModeEnEn.
+  ///
+  /// In en, this message translates to:
+  /// **'English → English'**
+  String get lookupModeEnEn;
+
+  /// No description provided for @lookupDictionary.
+  ///
+  /// In en, this message translates to:
+  /// **'Dictionary'**
+  String get lookupDictionary;
+
+  /// No description provided for @lookupDictionaryAuto.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto'**
+  String get lookupDictionaryAuto;
+
+  /// No description provided for @lookupLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading'**
+  String get lookupLoading;
+
+  /// No description provided for @lookupPhraseNoKey.
+  ///
+  /// In en, this message translates to:
+  /// **'Phrase translation needs a DeepL API key'**
+  String get lookupPhraseNoKey;
+
+  /// No description provided for @lookupPhraseNetwork.
+  ///
+  /// In en, this message translates to:
+  /// **'No connection. Check the network and try again.'**
+  String get lookupPhraseNetwork;
+
+  /// No description provided for @lookupPhraseTimeout.
+  ///
+  /// In en, this message translates to:
+  /// **'DeepL did not answer in time.'**
+  String get lookupPhraseTimeout;
+
+  /// No description provided for @lookupPhraseBadKey.
+  ///
+  /// In en, this message translates to:
+  /// **'DeepL rejected the API key. Check it in settings.'**
+  String get lookupPhraseBadKey;
+
+  /// No description provided for @lookupPhraseQuota.
+  ///
+  /// In en, this message translates to:
+  /// **'The DeepL quota of this key is used up.'**
+  String get lookupPhraseQuota;
+
+  /// No description provided for @lookupPhraseRateLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many requests to DeepL. Wait a moment and try again.'**
+  String get lookupPhraseRateLimit;
+
+  /// No description provided for @lookupPhraseServerError.
+  ///
+  /// In en, this message translates to:
+  /// **'DeepL has a problem. Try again later.'**
+  String get lookupPhraseServerError;
+
+  /// No description provided for @lookupPhraseOther.
+  ///
+  /// In en, this message translates to:
+  /// **'The translation failed.'**
+  String get lookupPhraseOther;
+
+  /// No description provided for @lookupPhraseNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'No translation for this phrase.'**
+  String get lookupPhraseNotFound;
+
+  /// No description provided for @lookupPhraseTooLong.
+  ///
+  /// In en, this message translates to:
+  /// **'Select one sentence at most'**
+  String get lookupPhraseTooLong;
+
+  /// No description provided for @settingsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings'**
+  String get settingsTitle;
+
+  /// No description provided for @settingsProfileError.
+  ///
+  /// In en, this message translates to:
+  /// **'Cannot load the profile: {error}'**
+  String settingsProfileError(String error);
+
+  /// No description provided for @settingsServiceUrlInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter an http:// or https:// address'**
+  String get settingsServiceUrlInvalid;
+
+  /// No description provided for @settingsServiceUrlSaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Cannot save: {error}'**
+  String settingsServiceUrlSaveFailed(String error);
+
+  /// No description provided for @settingsServiceAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'Service address'**
+  String get settingsServiceAddress;
+
+  /// No description provided for @settingsSaveAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'Save address'**
+  String get settingsSaveAddress;
+
+  /// No description provided for @settingsDefaultMode.
+  ///
+  /// In en, this message translates to:
+  /// **'Default lookup mode'**
+  String get settingsDefaultMode;
+
+  /// No description provided for @settingsModeEnRu.
+  ///
+  /// In en, this message translates to:
+  /// **'EN → RU'**
+  String get settingsModeEnRu;
+
+  /// No description provided for @settingsModeEnEn.
+  ///
+  /// In en, this message translates to:
+  /// **'EN → EN'**
+  String get settingsModeEnEn;
+
+  /// No description provided for @settingsMyLevel.
+  ///
+  /// In en, this message translates to:
+  /// **'My level'**
+  String get settingsMyLevel;
+
+  /// No description provided for @settingsCheatSheetPiece.
+  ///
+  /// In en, this message translates to:
+  /// **'Cheat sheet piece'**
+  String get settingsCheatSheetPiece;
+
+  /// No description provided for @settingsScopeChapter.
+  ///
+  /// In en, this message translates to:
+  /// **'To end of chapter'**
+  String get settingsScopeChapter;
+
+  /// No description provided for @settingsScopePages.
+  ///
+  /// In en, this message translates to:
+  /// **'Pages'**
+  String get settingsScopePages;
+
+  /// No description provided for @settingsPacks.
+  ///
+  /// In en, this message translates to:
+  /// **'Packs'**
+  String get settingsPacks;
+
+  /// No description provided for @settingsRefreshPacks.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh packs'**
+  String get settingsRefreshPacks;
+
+  /// No description provided for @settingsPackNotInstalled.
+  ///
+  /// In en, this message translates to:
+  /// **'Not installed'**
+  String get settingsPackNotInstalled;
+
+  /// No description provided for @settingsPackInstalled.
+  ///
+  /// In en, this message translates to:
+  /// **'Installed {version}'**
+  String settingsPackInstalled(String version);
+
+  /// No description provided for @settingsPackUpdatable.
+  ///
+  /// In en, this message translates to:
+  /// **'Installed {installed}, update {offered}'**
+  String settingsPackUpdatable(String installed, String offered);
+
+  /// No description provided for @settingsPackDownloading.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloading {percent}%'**
+  String settingsPackDownloading(int percent);
+
+  /// No description provided for @settingsPackSizeMb.
+  ///
+  /// In en, this message translates to:
+  /// **'{size} MB'**
+  String settingsPackSizeMb(String size);
+
+  /// No description provided for @settingsPackUpdate.
+  ///
+  /// In en, this message translates to:
+  /// **'Update'**
+  String get settingsPackUpdate;
+
+  /// No description provided for @settingsPackDownload.
+  ///
+  /// In en, this message translates to:
+  /// **'Download'**
+  String get settingsPackDownload;
+
+  /// No description provided for @settingsCannotReadPacks.
+  ///
+  /// In en, this message translates to:
+  /// **'Cannot read packs: {error}'**
+  String settingsCannotReadPacks(String error);
+
+  /// No description provided for @settingsServiceUnreachable.
+  ///
+  /// In en, this message translates to:
+  /// **'Service is not reachable: {error}'**
+  String settingsServiceUnreachable(String error);
+
+  /// No description provided for @settingsDownloadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Download failed: {error}'**
+  String settingsDownloadFailed(String error);
+
+  /// No description provided for @settingsDictionaries.
+  ///
+  /// In en, this message translates to:
+  /// **'Dictionaries'**
+  String get settingsDictionaries;
+
+  /// No description provided for @settingsImportStarDict.
+  ///
+  /// In en, this message translates to:
+  /// **'Import StarDict'**
+  String get settingsImportStarDict;
+
+  /// No description provided for @settingsImportHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick the .ifo, .idx and .dict (or .dict.dz) files together.'**
+  String get settingsImportHint;
+
+  /// No description provided for @settingsNoDictionaries.
+  ///
+  /// In en, this message translates to:
+  /// **'No dictionaries imported.'**
+  String get settingsNoDictionaries;
+
+  /// No description provided for @settingsDictionaryInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'{mode} · {count, plural, one{{count} word} other{{count} words}}'**
+  String settingsDictionaryInfo(String mode, int count);
+
+  /// No description provided for @settingsDeleteTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete {name}'**
+  String settingsDeleteTooltip(String name);
+
+  /// No description provided for @settingsDeleteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete \"{name}\"?'**
+  String settingsDeleteTitle(String name);
+
+  /// No description provided for @settingsDeleteBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The imported copy is deleted; the original files stay where they are.'**
+  String get settingsDeleteBody;
+
+  /// No description provided for @settingsModeDialogTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Which direction does it translate?'**
+  String get settingsModeDialogTitle;
+
+  /// No description provided for @settingsCannotReadDictionaries.
+  ///
+  /// In en, this message translates to:
+  /// **'Cannot read dictionaries: {error}'**
+  String settingsCannotReadDictionaries(String error);
+
+  /// No description provided for @settingsNotStarDict.
+  ///
+  /// In en, this message translates to:
+  /// **'Not a StarDict dictionary: {message}'**
+  String settingsNotStarDict(String message);
+
+  /// No description provided for @settingsCannotReadFiles.
+  ///
+  /// In en, this message translates to:
+  /// **'Cannot read the files: {message}'**
+  String settingsCannotReadFiles(String message);
+
+  /// No description provided for @settingsCannotRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Cannot remove: {error}'**
+  String settingsCannotRemove(String error);
+
+  /// No description provided for @settingsLookupOrder.
+  ///
+  /// In en, this message translates to:
+  /// **'Lookup order'**
+  String get settingsLookupOrder;
+
+  /// No description provided for @settingsLookupOrderHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Dictionaries are tried from the top until one has the word. Drag to reorder.'**
+  String get settingsLookupOrderHint;
+
+  /// No description provided for @settingsProviderOnline.
+  ///
+  /// In en, this message translates to:
+  /// **'online'**
+  String get settingsProviderOnline;
+
+  /// No description provided for @settingsProviderOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'offline'**
+  String get settingsProviderOffline;
+
+  /// No description provided for @settingsTranslation.
+  ///
+  /// In en, this message translates to:
+  /// **'Translation'**
+  String get settingsTranslation;
+
+  /// No description provided for @settingsDeeplHint.
+  ///
+  /// In en, this message translates to:
+  /// **'DeepL API key, used to translate phrases.'**
+  String get settingsDeeplHint;
+
+  /// No description provided for @settingsKeyReadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Cannot read the saved key.'**
+  String get settingsKeyReadFailed;
+
+  /// No description provided for @settingsKeySaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved key: {key}'**
+  String settingsKeySaved(String key);
+
+  /// No description provided for @settingsNoKeySaved.
+  ///
+  /// In en, this message translates to:
+  /// **'No key saved'**
+  String get settingsNoKeySaved;
+
+  /// No description provided for @settingsEnterKey.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the key'**
+  String get settingsEnterKey;
+
+  /// No description provided for @settingsKeySaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Cannot save the key: {error}'**
+  String settingsKeySaveFailed(String error);
+
+  /// No description provided for @settingsKeyRemoveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Cannot remove the key: {error}'**
+  String settingsKeyRemoveFailed(String error);
+
+  /// No description provided for @settingsDeeplKeyLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'DeepL API key'**
+  String get settingsDeeplKeyLabel;
+
+  /// No description provided for @settingsGetFreeKey.
+  ///
+  /// In en, this message translates to:
+  /// **'Get a free key: {url}'**
+  String settingsGetFreeKey(String url);
+
+  /// No description provided for @settingsHighlights.
+  ///
+  /// In en, this message translates to:
+  /// **'Highlights'**
+  String get settingsHighlights;
+
+  /// No description provided for @settingsHighlightEnabled.
+  ///
+  /// In en, this message translates to:
+  /// **'Highlight words in the text'**
+  String get settingsHighlightEnabled;
+
+  /// No description provided for @settingsHighlightDifficult.
+  ///
+  /// In en, this message translates to:
+  /// **'Difficult words'**
+  String get settingsHighlightDifficult;
+
+  /// No description provided for @settingsHighlightCheatSheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Cheat sheet'**
+  String get settingsHighlightCheatSheet;
+
+  /// No description provided for @settingsHighlightLookedUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Looked up'**
+  String get settingsHighlightLookedUp;
+
+  /// No description provided for @settingsHighlightRecent.
+  ///
+  /// In en, this message translates to:
+  /// **'Just translated'**
+  String get settingsHighlightRecent;
+
+  /// No description provided for @settingsFrequencyThreshold.
+  ///
+  /// In en, this message translates to:
+  /// **'Word frequency threshold'**
+  String get settingsFrequencyThreshold;
+
+  /// No description provided for @settingsFrequencyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Frequency in bars, 1 to 5, as on the cheat sheet. Words with fewer bars are left out of the cheat sheet and the difficult words highlight. 1 leaves everything in.'**
+  String get settingsFrequencyHint;
+
+  /// No description provided for @settingsReading.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading'**
+  String get settingsReading;
+
+  /// No description provided for @settingsFontSize.
+  ///
+  /// In en, this message translates to:
+  /// **'Font size'**
+  String get settingsFontSize;
+
+  /// No description provided for @settingsLineSpacing.
+  ///
+  /// In en, this message translates to:
+  /// **'Line spacing'**
+  String get settingsLineSpacing;
+
+  /// No description provided for @settingsDimming.
+  ///
+  /// In en, this message translates to:
+  /// **'Dimming'**
+  String get settingsDimming;
+
+  /// No description provided for @settingsModeDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Day'**
+  String get settingsModeDay;
+
+  /// No description provided for @settingsModeNight.
+  ///
+  /// In en, this message translates to:
+  /// **'Night'**
+  String get settingsModeNight;
+
+  /// No description provided for @settingsDayPalette.
+  ///
+  /// In en, this message translates to:
+  /// **'Day palette'**
+  String get settingsDayPalette;
+
+  /// No description provided for @settingsNightPalette.
+  ///
+  /// In en, this message translates to:
+  /// **'Night palette'**
+  String get settingsNightPalette;
+
+  /// No description provided for @settingsPaletteBackground.
+  ///
+  /// In en, this message translates to:
+  /// **'{palette}: background'**
+  String settingsPaletteBackground(String palette);
+
+  /// No description provided for @settingsPaletteText.
+  ///
+  /// In en, this message translates to:
+  /// **'{palette}: text'**
+  String settingsPaletteText(String palette);
+
+  /// No description provided for @settingsBackgroundHex.
+  ///
+  /// In en, this message translates to:
+  /// **'Background (HEX)'**
+  String get settingsBackgroundHex;
+
+  /// No description provided for @settingsTextHex.
+  ///
+  /// In en, this message translates to:
+  /// **'Text (HEX)'**
+  String get settingsTextHex;
+
+  /// No description provided for @settingsSampleText.
+  ///
+  /// In en, this message translates to:
+  /// **'The quick brown fox jumps over the lazy dog. Reading in your own language of colours is easier on the eyes.'**
+  String get settingsSampleText;
+
+  /// No description provided for @settingsLowContrast.
+  ///
+  /// In en, this message translates to:
+  /// **'Low contrast: {ratio}:1, at least 4.5:1 is easier to read.'**
+  String settingsLowContrast(String ratio);
+
+  /// No description provided for @settingsPaletteSemantics.
+  ///
+  /// In en, this message translates to:
+  /// **'Palette {text} on {background}'**
+  String settingsPaletteSemantics(String text, String background);
+
+  /// No description provided for @settingsColorButtonSemantics.
+  ///
+  /// In en, this message translates to:
+  /// **'{title} {color}, pick on the colour wheel'**
+  String settingsColorButtonSemantics(String title, String color);
+
+  /// No description provided for @settingsHexInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Six hex digits, for example F4ECD8'**
+  String get settingsHexInvalid;
+
+  /// No description provided for @settingsTextureTooLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'The image is larger than 5 MB. Choose a smaller one.'**
+  String get settingsTextureTooLarge;
+
+  /// No description provided for @settingsTextureUnreadable.
+  ///
+  /// In en, this message translates to:
+  /// **'Cannot read the image. Choose another one.'**
+  String get settingsTextureUnreadable;
+
+  /// No description provided for @settingsBackgroundTexture.
+  ///
+  /// In en, this message translates to:
+  /// **'Background texture'**
+  String get settingsBackgroundTexture;
+
+  /// No description provided for @settingsTextureNone.
+  ///
+  /// In en, this message translates to:
+  /// **'None'**
+  String get settingsTextureNone;
+
+  /// No description provided for @settingsTexturePaper.
+  ///
+  /// In en, this message translates to:
+  /// **'Paper'**
+  String get settingsTexturePaper;
+
+  /// No description provided for @settingsTextureNoise.
+  ///
+  /// In en, this message translates to:
+  /// **'Noise'**
+  String get settingsTextureNoise;
+
+  /// No description provided for @settingsTextureLinen.
+  ///
+  /// In en, this message translates to:
+  /// **'Linen'**
+  String get settingsTextureLinen;
+
+  /// No description provided for @settingsTextureOwn.
+  ///
+  /// In en, this message translates to:
+  /// **'Own…'**
+  String get settingsTextureOwn;
+
+  /// No description provided for @settingsTextureSemantics.
+  ///
+  /// In en, this message translates to:
+  /// **'Texture {name}'**
+  String settingsTextureSemantics(String name);
+
+  /// No description provided for @settingsTextureVisibility.
+  ///
+  /// In en, this message translates to:
+  /// **'Texture visibility'**
+  String get settingsTextureVisibility;
+
+  /// No description provided for @settingsFont.
+  ///
+  /// In en, this message translates to:
+  /// **'Font'**
+  String get settingsFont;
+
+  /// No description provided for @settingsFontSystem.
+  ///
+  /// In en, this message translates to:
+  /// **'System'**
+  String get settingsFontSystem;
+
+  /// No description provided for @settingsFontFiles.
+  ///
+  /// In en, this message translates to:
+  /// **'Font files…'**
+  String get settingsFontFiles;
+
+  /// No description provided for @settingsFontFolder.
+  ///
+  /// In en, this message translates to:
+  /// **'Font folder…'**
+  String get settingsFontFolder;
+
+  /// No description provided for @settingsFontChooseFolderAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose the folder again'**
+  String get settingsFontChooseFolderAgain;
+
+  /// No description provided for @settingsFontUnreadable.
+  ///
+  /// In en, this message translates to:
+  /// **'Cannot read the font file. Choose another.'**
+  String get settingsFontUnreadable;
+
+  /// No description provided for @settingsColorHexShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Six hex digits'**
+  String get settingsColorHexShort;
+
+  /// No description provided for @settingsColorBrightness.
+  ///
+  /// In en, this message translates to:
+  /// **'Brightness {percent}%'**
+  String settingsColorBrightness(int percent);
+
+  /// No description provided for @settingsColorHexLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'HEX'**
+  String get settingsColorHexLabel;
+
+  /// No description provided for @settingsColorWas.
+  ///
+  /// In en, this message translates to:
+  /// **'Was {before}, now {after}'**
+  String settingsColorWas(String before, String after);
+
+  /// No description provided for @settingsColorWheel.
+  ///
+  /// In en, this message translates to:
+  /// **'Colour wheel, hue {hue} degrees, saturation {saturation}%. Type the colour in the HEX field instead.'**
+  String settingsColorWheel(int hue, int saturation);
+}
+
+class _AppLocalizationsDelegate
+    extends LocalizationsDelegate<AppLocalizations> {
+  const _AppLocalizationsDelegate();
+
+  @override
+  Future<AppLocalizations> load(Locale locale) {
+    return SynchronousFuture<AppLocalizations>(lookupAppLocalizations(locale));
+  }
+
+  @override
+  bool isSupported(Locale locale) =>
+      <String>['en'].contains(locale.languageCode);
+
+  @override
+  bool shouldReload(_AppLocalizationsDelegate old) => false;
+}
+
+AppLocalizations lookupAppLocalizations(Locale locale) {
+  // Lookup logic when only language code is specified.
+  switch (locale.languageCode) {
+    case 'en':
+      return AppLocalizationsEn();
+  }
+
+  throw FlutterError(
+    'AppLocalizations.delegate failed to load unsupported locale "$locale". This is likely '
+    'an issue with the localizations generation tool. Please file an issue '
+    'on GitHub with a reproducible sample app and the gen-l10n configuration '
+    'that was used.',
+  );
+}

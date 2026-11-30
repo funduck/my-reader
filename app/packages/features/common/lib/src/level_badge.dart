@@ -2,6 +2,7 @@ import 'package:core/ports.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'info_label.dart';
+import 'localized.dart';
 
 /// CEFR level of a word as a label: `C1`, or `≈B2` when the level was
 /// estimated from frequency rather than taken from a CEFR list.
@@ -20,8 +21,11 @@ class LevelBadge extends StatelessWidget {
     if (!level.level.isKnown) return const SizedBox.shrink();
     final name = level.level.name.toUpperCase();
     final text = level.estimated ? '≈$name' : name;
+    final l10n = l10nOrEnglish(context);
     return InfoLabel(
-      semanticsLabel: level.estimated ? 'Level about $name' : 'Level $name',
+      semanticsLabel: level.estimated
+          ? l10n.commonLevelAbout(name)
+          : l10n.commonLevel(name),
       child: Text(text),
     );
   }

@@ -113,6 +113,8 @@ Future<void> _open(WidgetTester tester, LookupSelection selection) async {
         ]),
       ],
       child: MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
         home: Builder(
           builder: (context) => Scaffold(
             body: TextButton(

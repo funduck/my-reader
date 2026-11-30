@@ -99,6 +99,7 @@ class _FontEditorState extends ConsumerState<FontEditor> {
 
   /// Chooses the font [family] of the list, or the system font for null.
   Future<void> _choose(String? family) async {
+    final l10n = AppLocalizations.of(context);
     final directory = ref.read(fontsDirectoryProvider);
     final old = widget.display.font;
     FontChoice? next;
@@ -110,7 +111,7 @@ class _FontEditorState extends ConsumerState<FontEditor> {
       final copy = await importFont(entry.path, directory);
       if (!mounted) return;
       if (copy == null) {
-        setState(() => _error = 'Cannot read the font file. Choose another.');
+        setState(() => _error = l10n.settingsFontUnreadable);
         return;
       }
       _log.info('Font chosen: $family (${entry.path})');
@@ -126,6 +127,7 @@ class _FontEditorState extends ConsumerState<FontEditor> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final l10n = AppLocalizations.of(context);
     final font = widget.display.font;
     final byFiles = ref.watch(fontPickByFilesProvider);
     final names = [
@@ -139,7 +141,7 @@ class _FontEditorState extends ConsumerState<FontEditor> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('Шрифт', style: theme.textTheme.titleSmall),
+        Text(l10n.settingsFont, style: theme.textTheme.titleSmall),
         const SizedBox(height: 8),
         Row(
           children: [
@@ -149,7 +151,9 @@ class _FontEditorState extends ConsumerState<FontEditor> {
                 isExpanded: true,
                 value: font?.family,
                 items: [
-                  const DropdownMenuItem<String?>(child: Text('Системный')),
+                  DropdownMenuItem<String?>(
+                    child: Text(l10n.settingsFontSystem),
+                  ),
                   for (final name in names)
                     DropdownMenuItem<String?>(value: name, child: Text(name)),
                 ],
@@ -160,7 +164,9 @@ class _FontEditorState extends ConsumerState<FontEditor> {
             OutlinedButton(
               key: const Key('font-pick'),
               onPressed: () => unawaited(_pickSource()),
-              child: Text(byFiles ? 'Файлы шрифтов…' : 'Папка со шрифтами…'),
+              child: Text(
+                byFiles ? l10n.settingsFontFiles : l10n.settingsFontFolder,
+              ),
             ),
           ],
         ),
@@ -169,7 +175,7 @@ class _FontEditorState extends ConsumerState<FontEditor> {
             padding: const EdgeInsets.only(top: 4),
             child: Text(
               key: const Key('font-folder-hint'),
-              'Выбери папку ещё раз',
+              l10n.settingsFontChooseFolderAgain,
               style: TextStyle(color: theme.colorScheme.error),
             ),
           ),
@@ -185,8 +191,7 @@ class _FontEditorState extends ConsumerState<FontEditor> {
         const SizedBox(height: 8),
         Text(
           key: const Key('font-sample'),
-          'The quick brown fox jumps over the lazy dog. '
-          'Reading in your own language of colours is easier on the eyes.',
+          l10n.settingsSampleText,
           style: TextStyle(
             fontFamily: font != null && _readyFamily == font.family
                 ? font.family

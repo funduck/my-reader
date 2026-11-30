@@ -25,7 +25,7 @@ final StreamProviderFamily<TermStatus?, String> termStatusProvider =
       name: 'termStatusProvider',
     );
 
-/// The "Знаю" toggle of the sheet header (T-098): marks the word known, a
+/// The "Known" toggle of the sheet header (T-098): marks the word known, a
 /// second tap makes it `learning` again.
 ///
 /// Works on the term the lookups of the word write to, so it can be used
@@ -46,7 +46,7 @@ class KnownToggle extends ConsumerWidget {
     final known = ref.watch(termStatusProvider(key)).value == TermStatus.known;
     return ToggleButton(
       key: const Key('lookup-known-toggle'),
-      label: 'Знаю',
+      label: AppLocalizations.of(context).commonKnown,
       selected: known,
       onChanged: (_) => unawaited(
         ref

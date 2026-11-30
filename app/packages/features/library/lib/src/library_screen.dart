@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:core/application.dart';
 import 'package:core/domain_books.dart';
+import 'package:features_common/features_common.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:logging/logging.dart';
 import 'package:material_ui/material_ui.dart';
@@ -42,6 +43,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
 
   Future<void> _import() async {
     final messenger = ScaffoldMessenger.of(context);
+    final l10n = AppLocalizations.of(context);
     final picker = ref.read(bookPickerProvider);
     final importBook = ref.read(importBookProvider);
     setState(() => _importing = true);
@@ -53,14 +55,15 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
         return;
       }
       message = switch (await importBook(path)) {
-        BookImported(:final book) => 'Added: ${book.metadata.title}',
-        BookAlreadyImported(:final book) =>
-          'Already in the library: ${book.metadata.title}',
-        BookUnsupported() => 'This file is not a supported book.',
+        BookImported(:final book) => l10n.libraryAdded(book.metadata.title),
+        BookAlreadyImported(:final book) => l10n.libraryAlreadyIn(
+          book.metadata.title,
+        ),
+        BookUnsupported() => l10n.libraryUnsupportedFile,
       };
     } on FileSystemException catch (e, s) {
       _log.warning('Import failed', e, s);
-      message = 'Could not read the file: ${e.message}';
+      message = l10n.libraryCannotReadFile(e.message);
     } finally {
       if (mounted) setState(() => _importing = false);
     }
@@ -70,20 +73,21 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
   @override
   Widget build(BuildContext context) {
     final books = ref.watch(libraryBooksProvider);
+    final l10n = AppLocalizations.of(context);
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Library'),
+        title: Text(l10n.libraryTitle),
         actions: [
           if (widget.onOpenHistory != null)
             IconButton(
               icon: const Icon(Icons.history),
-              tooltip: 'History',
+              tooltip: l10n.libraryHistoryTooltip,
               onPressed: widget.onOpenHistory,
             ),
           if (widget.onOpenSettings != null)
             IconButton(
               icon: const Icon(Icons.settings_outlined),
-              tooltip: 'Settings',
+              tooltip: l10n.librarySettingsTooltip,
               onPressed: widget.onOpenSettings,
             ),
         ],
@@ -91,11 +95,11 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _importing ? null : _import,
         icon: const Icon(Icons.add),
-        label: const Text('Import book'),
+        label: Text(l10n.libraryImportBook),
       ),
       body: books.when(
         data: (items) => items.isEmpty
-            ? const Center(child: Text('No books yet. Import an EPUB.'))
+            ? Center(child: Text(l10n.libraryEmpty))
             : ListView.builder(
                 itemCount: items.length,
                 itemBuilder: (_, i) => _BookTile(
@@ -103,7 +107,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                   onTap: () => widget.onOpenBook(items[i].id),
                 ),
               ),
-        error: (e, _) => Center(child: Text('Library is unavailable: $e')),
+        error: (e, _) => Center(child: Text(l10n.libraryUnavailable('$e'))),
         loading: () => const Center(child: CircularProgressIndicator()),
       ),
     );
@@ -123,7 +127,9 @@ class _BookTile extends ConsumerWidget {
     return ListTile(
       title: Text(book.metadata.title),
       subtitle: author == null ? null : Text(author),
-      trailing: Text('${(percent * 100).round()}%'),
+      trailing: Text(
+        AppLocalizations.of(context).commonPercent((percent * 100).round()),
+      ),
       onTap: onTap,
     );
   }

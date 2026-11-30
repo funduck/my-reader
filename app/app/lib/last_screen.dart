@@ -143,7 +143,7 @@ final FutureProvider<void> launchProvider = FutureProvider<void>((ref) async {
 
 /// Pushes [screen] over the library once the router has shown the library:
 /// a push before that has nothing under it. A cheat sheet goes over the
-/// reader of its book, as when it was opened: back and "Читать" lead to the
+/// reader of its book, as when it was opened: back and "Read" lead to the
 /// book, and back again to the library.
 Future<void> _restore(GoRouter router, LastScreen screen) async {
   _log.info('Restoring $screen');

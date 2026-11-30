@@ -29,9 +29,9 @@ List<LookupProvider> orderedProviders(
   return result;
 }
 
-String _modeName(LookupMode mode) => switch (mode) {
-  LookupMode.enRu => 'EN → RU',
-  LookupMode.enEn => 'EN → EN',
+String _modeName(AppLocalizations l10n, LookupMode mode) => switch (mode) {
+  LookupMode.enRu => l10n.settingsModeEnRu,
+  LookupMode.enEn => l10n.settingsModeEnEn,
 };
 
 /// The "Dictionaries" section: imported StarDict dictionaries, import and
@@ -65,23 +65,23 @@ class DictionariesSection extends ConsumerWidget {
   ) async {
     final ok = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: Text('Delete "${dictionary.name}"?'),
-        content: const Text(
-          'The imported copy is deleted; the original files stay where they '
-          'are.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Delete'),
-          ),
-        ],
-      ),
+      builder: (context) {
+        final l10n = AppLocalizations.of(context);
+        return AlertDialog(
+          title: Text(l10n.settingsDeleteTitle(dictionary.name)),
+          content: Text(l10n.settingsDeleteBody),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(false),
+              child: Text(l10n.commonCancel),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(context).pop(true),
+              child: Text(l10n.commonDelete),
+            ),
+          ],
+        );
+      },
     );
     if (ok != true) return;
     await ref
@@ -93,13 +93,17 @@ class DictionariesSection extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(dictionariesControllerProvider);
     final theme = Theme.of(context);
+    final l10n = AppLocalizations.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
           children: [
             Expanded(
-              child: Text('Dictionaries', style: theme.textTheme.titleMedium),
+              child: Text(
+                l10n.settingsDictionaries,
+                style: theme.textTheme.titleMedium,
+              ),
             ),
             FilledButton.icon(
               key: const Key('import-dictionary'),
@@ -107,37 +111,36 @@ class DictionariesSection extends ConsumerWidget {
                   ? null
                   : () => unawaited(_import(context, ref)),
               icon: const Icon(Icons.file_open),
-              label: const Text('Import StarDict'),
+              label: Text(l10n.settingsImportStarDict),
             ),
           ],
         ),
         const SizedBox(height: 4),
-        Text(
-          'Pick the .ifo, .idx and .dict (or .dict.dz) files together.',
-          style: theme.textTheme.bodySmall,
-        ),
+        Text(l10n.settingsImportHint, style: theme.textTheme.bodySmall),
         if (state.loading || state.busy) const LinearProgressIndicator(),
         if (state.error case final message?)
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 8),
             child: Text(
-              message,
+              message(l10n),
               style: TextStyle(color: theme.colorScheme.error),
             ),
           ),
         if (!state.loading && state.dictionaries.isEmpty)
-          const Padding(
-            padding: EdgeInsets.symmetric(vertical: 8),
-            child: Text('No dictionaries imported.'),
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            child: Text(l10n.settingsNoDictionaries),
           ),
         for (final d in state.dictionaries)
           ListTile(
             key: Key('dictionary-${d.id}'),
             contentPadding: EdgeInsets.zero,
             title: Text(d.name),
-            subtitle: Text('${_modeName(d.mode)} · ${d.wordCount} words'),
+            subtitle: Text(
+              l10n.settingsDictionaryInfo(_modeName(l10n, d.mode), d.wordCount),
+            ),
             trailing: IconButton(
-              tooltip: 'Delete ${d.name}',
+              tooltip: l10n.settingsDeleteTooltip(d.name),
               onPressed: state.busy
                   ? null
                   : () => unawaited(_remove(context, ref, d)),
@@ -154,14 +157,15 @@ class _ModeDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return SimpleDialog(
-      title: const Text('Which direction does it translate?'),
+      title: Text(l10n.settingsModeDialogTitle),
       children: [
         for (final mode in [LookupMode.enRu, LookupMode.enEn])
           SimpleDialogOption(
             key: Key('mode-${mode.name}'),
             onPressed: () => Navigator.of(context).pop(mode),
-            child: Text(_modeName(mode)),
+            child: Text(_modeName(l10n, mode)),
           ),
       ],
     );
@@ -202,16 +206,13 @@ class ProviderOrderSection extends ConsumerWidget {
       order,
     );
     final theme = Theme.of(context);
+    final l10n = AppLocalizations.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('Lookup order', style: theme.textTheme.titleMedium),
+        Text(l10n.settingsLookupOrder, style: theme.textTheme.titleMedium),
         const SizedBox(height: 4),
-        Text(
-          'Dictionaries are tried from the top until one has the word. '
-          'Drag to reorder.',
-          style: theme.textTheme.bodySmall,
-        ),
+        Text(l10n.settingsLookupOrderHint, style: theme.textTheme.bodySmall),
         ReorderableListView(
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
@@ -227,8 +228,11 @@ class ProviderOrderSection extends ConsumerWidget {
                 subtitle: Text(
                   [
                     for (final m in LookupMode.values)
-                      if (p.info.modes.contains(m)) _modeName(m),
-                    if (p.info.isOnline) 'online' else 'offline',
+                      if (p.info.modes.contains(m)) _modeName(l10n, m),
+                    if (p.info.isOnline)
+                      l10n.settingsProviderOnline
+                    else
+                      l10n.settingsProviderOffline,
                   ].join(' · '),
                 ),
                 trailing: ReorderableDragStartListener(

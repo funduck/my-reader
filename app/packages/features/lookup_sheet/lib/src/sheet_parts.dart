@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:features_common/features_common.dart';
 import 'package:logging/logging.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -127,7 +128,7 @@ class Skeleton extends StatelessWidget {
       ),
     );
     return Semantics(
-      label: 'Loading',
+      label: AppLocalizations.of(context).lookupLoading,
       child: Column(
         key: const Key('lookup-skeleton'),
         crossAxisAlignment: CrossAxisAlignment.start,

@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:core/domain_lookup.dart';
 import 'package:core_testing/core_testing.dart';
 import 'package:features_common/features_common.dart';
+import 'package:features_common/testing.dart';
 import 'package:features_settings/features_settings.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -125,7 +126,7 @@ void main() {
             ),
             fontFilesPickerProvider.overrideWithValue(() async => pickedFiles),
           ],
-          child: const MaterialApp(home: SettingsScreen()),
+          child: localizedApp(const SettingsScreen()),
         ),
       );
       await settle(tester);
@@ -143,7 +144,7 @@ void main() {
         : [];
 
     testWidgets('choosing a font copies the file and saves font; '
-        '"Системный" deletes the copy and saves null', (tester) async {
+        '"System" deletes the copy and saves null', (tester) async {
       makeFont('a.ttf', 'Lora', 'Regular');
       makeFont('b.ttf', 'Alegreya', 'Bold');
       pickedFolder = '${temp.path}/src';
@@ -165,7 +166,7 @@ void main() {
       expect(File(first.path).existsSync(), isFalse);
       expect(copies().map((f) => f.path), [second.path]);
 
-      await select(tester, 'Системный');
+      await select(tester, 'System');
       expect((await profile.get()).display.font, isNull);
       expect(copies(), isEmpty);
     });
@@ -179,7 +180,7 @@ void main() {
       await tester.tap(find.byKey(const Key('font-select')));
       await tester.pumpAndSettle();
       expect(find.text('Lora Regular'), findsOneWidget);
-      expect(find.text('Системный'), findsWidgets);
+      expect(find.text('System'), findsWidgets);
     });
 
     testWidgets('an unreadable saved folder gives a hint and no fonts', (
@@ -190,7 +191,7 @@ void main() {
       );
       await pump(tester);
       expect(find.byKey(const Key('font-folder-hint')), findsOneWidget);
-      expect(find.text('Выбери папку ещё раз'), findsOneWidget);
+      expect(find.text('Choose the folder again'), findsOneWidget);
     });
 
     testWidgets('on Android fonts come from chosen files', (tester) async {
@@ -200,7 +201,7 @@ void main() {
         makeFont('b.ttc', 'Skipped', 'Regular'),
       ];
       await pump(tester);
-      expect(find.text('Файлы шрифтов…'), findsOneWidget);
+      expect(find.text('Font files…'), findsOneWidget);
       await tester.tap(find.byKey(const Key('font-pick')));
       await settle(tester);
       await select(tester, 'Lora Regular');

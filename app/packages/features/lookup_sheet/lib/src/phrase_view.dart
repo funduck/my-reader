@@ -1,5 +1,6 @@
 import 'package:core/application.dart';
 import 'package:core/domain_lookup.dart';
+import 'package:features_common/features_common.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -28,6 +29,7 @@ class PhraseView extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
     final outcome = ref.watch(phraseOutcomeProvider(query));
     void retry() => ref.invalidate(phraseOutcomeProvider(query));
     return SheetFrame(
@@ -46,8 +48,11 @@ class PhraseView extends ConsumerWidget {
           switch (outcome) {
             AsyncLoading() => const Skeleton(),
             AsyncError() => Message(
-              text: 'Something went wrong.',
-              action: TextButton(onPressed: retry, child: const Text('Retry')),
+              text: l10n.lookupSomethingWrong,
+              action: TextButton(
+                onPressed: retry,
+                child: Text(l10n.commonRetry),
+              ),
             ),
             AsyncData(:final value) => switch (value) {
               PhraseTranslated() => RecordAfterView(
@@ -103,26 +108,24 @@ class _PhraseFailure extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final text = switch (kind) {
-      PhraseFailureKind.noKey => 'Phrase translation needs a DeepL API key',
-      PhraseFailureKind.network =>
-        'No connection. Check the network and try again.',
-      PhraseFailureKind.timeout => 'DeepL did not answer in time.',
-      PhraseFailureKind.badKey =>
-        'DeepL rejected the API key. Check it in settings.',
-      PhraseFailureKind.quota => 'The DeepL quota of this key is used up.',
-      PhraseFailureKind.rateLimit =>
-        'Too many requests to DeepL. Wait a moment and try again.',
-      PhraseFailureKind.serverError => 'DeepL has a problem. Try again later.',
-      PhraseFailureKind.other => 'The translation failed.',
-      PhraseFailureKind.notFound => 'No translation for this phrase.',
-      PhraseFailureKind.tooLong => 'Select one sentence at most',
+      PhraseFailureKind.noKey => l10n.lookupPhraseNoKey,
+      PhraseFailureKind.network => l10n.lookupPhraseNetwork,
+      PhraseFailureKind.timeout => l10n.lookupPhraseTimeout,
+      PhraseFailureKind.badKey => l10n.lookupPhraseBadKey,
+      PhraseFailureKind.quota => l10n.lookupPhraseQuota,
+      PhraseFailureKind.rateLimit => l10n.lookupPhraseRateLimit,
+      PhraseFailureKind.serverError => l10n.lookupPhraseServerError,
+      PhraseFailureKind.other => l10n.lookupPhraseOther,
+      PhraseFailureKind.notFound => l10n.lookupPhraseNotFound,
+      PhraseFailureKind.tooLong => l10n.lookupPhraseTooLong,
     };
     final settings = FilledButton(
       onPressed: onOpenSettings,
-      child: const Text('Open settings'),
+      child: Text(l10n.commonOpenSettings),
     );
-    final retry = TextButton(onPressed: onRetry, child: const Text('Retry'));
+    final retry = TextButton(onPressed: onRetry, child: Text(l10n.commonRetry));
     return Message(
       text: text,
       action: switch (kind) {

@@ -3,6 +3,7 @@ import 'package:core/domain_lookup.dart';
 import 'package:core/ports.dart';
 import 'package:core_testing/core_testing.dart';
 import 'package:features_common/features_common.dart';
+import 'package:features_common/testing.dart';
 import 'package:features_history/features_history.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -66,7 +67,7 @@ void main() {
           levelDictionaryProvider.overrideWithValue(_NoLevels()),
           idGeneratorProvider.overrideWithValue(SeqIdGenerator()),
         ],
-        child: const MaterialApp(home: HistoryScreen()),
+        child: localizedApp(const HistoryScreen()),
       ),
     );
     await tester.pumpAndSettle();

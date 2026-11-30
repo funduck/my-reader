@@ -1,4 +1,5 @@
 import 'package:core/domain_lookup.dart' show DisplayMode;
+import 'package:features_common/features_common.dart';
 import 'package:features_settings/features_settings.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -19,7 +20,9 @@ class MyReaderApp extends ConsumerWidget {
       profileProvider.select((p) => p.value?.display.mode),
     );
     return MaterialApp.router(
-      title: 'My reader',
+      onGenerateTitle: (context) => AppLocalizations.of(context).appTitle,
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
       theme: lightTheme(),
       darkTheme: darkTheme(),
       themeMode: switch (mode) {

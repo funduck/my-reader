@@ -53,14 +53,14 @@ class DictionariesState {
   final bool busy;
 
   /// Message of the last failure.
-  final String? error;
+  final LocalizedText? error;
 
   /// Copy with some fields replaced; [error] can be cleared.
   DictionariesState copyWith({
     List<ImportedDictionary>? dictionaries,
     bool? loading,
     bool? busy,
-    String? Function()? error,
+    LocalizedText? Function()? error,
   }) => DictionariesState(
     dictionaries: dictionaries ?? this.dictionaries,
     loading: loading ?? this.loading,
@@ -89,7 +89,8 @@ class DictionariesController extends Notifier<DictionariesState> {
       if (!ref.mounted) return;
       state = state.copyWith(
         loading: false,
-        error: () => 'Cannot read dictionaries: $e',
+        error: () =>
+            (l10n) => l10n.settingsCannotReadDictionaries('$e'),
       );
     }
   }
@@ -110,10 +111,10 @@ class DictionariesController extends Notifier<DictionariesState> {
       return true;
     } on FormatException catch (e) {
       _log.warning('Bad dictionary files', e);
-      _fail('Not a StarDict dictionary: ${e.message}');
+      _fail((l10n) => l10n.settingsNotStarDict(e.message));
     } on FileSystemException catch (e, s) {
       _log.warning('Cannot read dictionary files', e, s);
-      _fail('Cannot read the files: ${e.message}');
+      _fail((l10n) => l10n.settingsCannotReadFiles(e.message));
     }
     return false;
   }
@@ -147,11 +148,11 @@ class DictionariesController extends Notifier<DictionariesState> {
       if (ref.mounted) state = state.copyWith(busy: false);
     } on Exception catch (e, s) {
       _log.warning('Cannot remove dictionary $id', e, s);
-      _fail('Cannot remove: $e');
+      _fail((l10n) => l10n.settingsCannotRemove('$e'));
     }
   }
 
-  void _fail(String message) {
+  void _fail(LocalizedText message) {
     if (ref.mounted) state = state.copyWith(busy: false, error: () => message);
   }
 }

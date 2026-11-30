@@ -1,4 +1,4 @@
-// Ports the "Знаю" switch of the sheet reads, for tests that fake the lookup.
+// Ports the "Known" switch of the sheet reads, for tests that fake the lookup.
 import 'package:core/domain_lookup.dart';
 import 'package:core/ports.dart';
 import 'package:core_testing/core_testing.dart';
