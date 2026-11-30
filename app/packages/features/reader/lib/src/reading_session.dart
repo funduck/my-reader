@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:core/application.dart';
 import 'package:core/domain_books.dart';
 import 'package:core/ports.dart';
+import 'package:features_common/features_common.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart' show Offset;
 import 'package:logging/logging.dart';
@@ -27,13 +28,14 @@ final class SessionOpened extends SessionStart {
   final Book book;
 }
 
-/// The book cannot be shown; [message] is for the reader.
+/// The book cannot be shown; [message] is for the reader, in the language of
+/// the screen.
 final class SessionFailed extends SessionStart {
   /// Creates the value.
   const new(this.message);
 
-  /// What went wrong, in words for the screen.
-  final String message;
+  /// What went wrong, turned into words by the screen.
+  final LocalizedText message;
 }
 
 /// The session was closed before the book was open.
@@ -128,15 +130,17 @@ final class ReadingSession {
       final outcome = await _openBook(bookId);
       switch (outcome) {
         case BookNotFound():
-          return const SessionFailed('This book is not in the library.');
+          return SessionFailed((l10n) => l10n.readerBookNotInLibrary);
         case BookFileUnreadable(:final reason):
-          return SessionFailed('The book cannot be opened: $reason');
+          return SessionFailed(
+            (l10n) => l10n.readerBookCannotOpenReason(reason),
+          );
         case BookOpened():
           return await _attach(outcome);
       }
     } on Object catch (e, s) {
       _log.severe('Opening $bookId failed', e, s);
-      return const SessionFailed('The book cannot be opened.');
+      return SessionFailed((l10n) => l10n.readerBookCannotOpen);
     }
   }
 

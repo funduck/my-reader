@@ -1,5 +1,6 @@
 import 'package:core/application.dart';
 import 'package:core/domain_books.dart';
+import 'package:features_common/features_common.dart';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -101,6 +102,7 @@ class ProgressPanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final l10n = AppLocalizations.of(context);
     // Above the system navigation bar.
     final bottom = MediaQuery.paddingOf(context).bottom;
     return Material(
@@ -119,7 +121,7 @@ class ProgressPanel extends StatelessWidget {
                     chapterCount: chapterCount,
                     chapterLengths: lengths.value,
                   );
-            final percent = '${(fraction * 100).round()}%';
+            final percent = l10n.commonPercent((fraction * 100).round());
             final title = at == null
                 ? null
                 : currentTocEntry(toc, at.chapter.index)?.title;
@@ -128,7 +130,9 @@ class ProgressPanel extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  title == null ? percent : '$title · $percent',
+                  title == null
+                      ? percent
+                      : l10n.readerProgressWithTitle(title, percent),
                   style: theme.textTheme.labelMedium,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -136,7 +140,7 @@ class ProgressPanel extends StatelessWidget {
                 const SizedBox(height: 6),
                 LinearProgressIndicator(
                   value: fraction,
-                  semanticsLabel: 'Reading progress',
+                  semanticsLabel: l10n.readerProgress,
                   semanticsValue: percent,
                 ),
               ],
@@ -202,7 +206,7 @@ class _TocDrawerState extends State<TocDrawer> {
     return Drawer(
       child: SafeArea(
         child: rows.isEmpty
-            ? const Center(child: Text('No table of contents.'))
+            ? Center(child: Text(AppLocalizations.of(context).readerNoToc))
             : SingleChildScrollView(
                 child: Column(
                   children: [

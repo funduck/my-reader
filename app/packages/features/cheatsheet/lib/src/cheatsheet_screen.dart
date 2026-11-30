@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:core/domain_books.dart';
 import 'package:core/domain_lookup.dart';
+import 'package:features_common/features_common.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -18,16 +19,16 @@ import 'saved_cheatsheet_view.dart';
 ///
 /// The piece starts at [from], or at the saved position when it is null.
 /// Above the list the user picks the level and how many words to show (both
-/// saved in the profile); "Знаю" hides a word and marks its term known.
+/// saved in the profile); "Know" hides a word and marks its term known.
 /// Tapping a word calls [onWordTap] (the app shows the lookup sheet, which
-/// writes the query to the history). The "Читать" button ends the list: it
+/// writes the query to the history). The "Read" button ends the list: it
 /// saves the shown list to the cheat-sheet log (only this way, B-027), waits
 /// for the write, then calls [onRead], which brings the user back to the
 /// book.
 ///
 /// When the reader has not yet got to the end of the piece of the last saved
 /// list, the screen shows that saved list instead, view only
-/// (`SavedCheatSheetView`, T-132); "Завершить и начать новую" there builds a
+/// (`SavedCheatSheetView`, T-132); "Finish and start a new one" there builds a
 /// new one from the position of the reader. A button at the corner jumps to
 /// the end of the list and back to its start, in both modes.
 class CheatSheetScreen extends ConsumerStatefulWidget {
@@ -46,7 +47,7 @@ class CheatSheetScreen extends ConsumerStatefulWidget {
   /// Start of the piece; null for the saved position.
   final Locator? from;
 
-  /// Called by the "Читать" button, after the shown list is saved.
+  /// Called by the "Read" button, after the shown list is saved.
   final VoidCallback onRead;
 
   /// Called when a word is tapped; without it the rows are not tappable.
@@ -70,10 +71,11 @@ class _CheatSheetScreenState extends ConsumerState<CheatSheetScreen> {
   @override
   Widget build(BuildContext context) {
     final request = _request;
+    final l10n = AppLocalizations.of(context);
     final saved = ref.watch(savedCheatSheetProvider(request));
     if (saved.value case final snapshot?) {
       return _frame(
-        title: 'Разминка',
+        title: l10n.cheatsheetTitle,
         body: SavedCheatSheetView(
           request: request,
           snapshot: snapshot,
@@ -87,9 +89,9 @@ class _CheatSheetScreenState extends ConsumerState<CheatSheetScreen> {
       );
     }
     if (saved.isLoading) {
-      // Which sheet to show is not known yet; "Читать" has nothing to save.
+      // Which sheet to show is not known yet; "Read" has nothing to save.
       return _frame(
-        title: 'Разминка',
+        title: l10n.cheatsheetTitle,
         body: ListWithRead(
           onRead: widget.onRead,
           controller: _jump.controller,
@@ -97,7 +99,7 @@ class _CheatSheetScreenState extends ConsumerState<CheatSheetScreen> {
         ),
       );
     }
-    return _newSheet(request);
+    return _newSheet(request, l10n);
   }
 
   Widget _frame({required String title, required Widget body}) => Scaffold(
@@ -110,7 +112,7 @@ class _CheatSheetScreenState extends ConsumerState<CheatSheetScreen> {
   );
 
   /// The new sheet: the controls, then the list built from the position.
-  Widget _newSheet(CheatSheetRequest request) {
+  Widget _newSheet(CheatSheetRequest request, AppLocalizations l10n) {
     final load = ref.watch(cheatSheetProvider(request));
     // Subscribed with the sheet, not after it, so the list is ready at once.
     final profile = ref.watch(cheatSheetProfileProvider).value;
@@ -119,7 +121,7 @@ class _CheatSheetScreenState extends ConsumerState<CheatSheetScreen> {
     final scope = profile?.scope ?? load.value?.scope;
     void read() => unawaited(_read(request));
     return _frame(
-      title: scope == null ? 'Разминка' : _title(scope),
+      title: scope == null ? l10n.cheatsheetTitle : _title(l10n, scope),
       body: Column(
         children: [
           // Above the sheet, not inside it: they stay while it is rebuilt.
@@ -134,7 +136,7 @@ class _CheatSheetScreenState extends ConsumerState<CheatSheetScreen> {
               error: (_, _) => ListWithRead(
                 onRead: read,
                 controller: _jump.controller,
-                child: const ListMessage('Не удалось подготовить разминку.'),
+                child: ListMessage(l10n.cheatsheetLoadFailed),
               ),
               data: (data) => _Body(
                 request: request,
@@ -158,10 +160,11 @@ class _CheatSheetScreenState extends ConsumerState<CheatSheetScreen> {
     if (mounted) widget.onRead();
   }
 
-  static String _title(CheatSheetScope scope) => switch (scope) {
-    CheatSheetChapter() => 'До конца главы',
-    CheatSheetPages(:final pages) => 'Следующие ~$pages стр.',
-  };
+  static String _title(AppLocalizations l10n, CheatSheetScope scope) =>
+      switch (scope) {
+        CheatSheetChapter() => l10n.cheatsheetTitleChapter,
+        CheatSheetPages(:final pages) => l10n.cheatsheetTitlePages(pages),
+      };
 }
 
 /// The list of the built sheet.
@@ -194,7 +197,7 @@ class _Body extends ConsumerWidget {
       AsyncError() => ListWithRead(
         onRead: onRead,
         controller: controller,
-        child: const ListMessage('Не удалось подготовить разминку.'),
+        child: ListMessage(AppLocalizations.of(context).cheatsheetLoadFailed),
       ),
       AsyncLoading() => ListWithRead(
         onRead: onRead,
@@ -230,12 +233,12 @@ class _Items extends ConsumerWidget {
       return ListWithRead(
         onRead: onRead,
         controller: controller,
-        child: const ListMessage('Незнакомых слов не нашлось.'),
+        child: ListMessage(AppLocalizations.of(context).cheatsheetEmpty),
       );
     }
     return ListView.builder(
       controller: controller,
-      // The last entry is the "Читать" button, after the last row.
+      // The last entry is the "Read" button, after the last row.
       itemCount: items.length + 1,
       itemBuilder: (context, i) {
         if (i == items.length) return ReadButton(onRead: onRead);

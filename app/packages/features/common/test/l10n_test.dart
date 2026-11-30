@@ -1,5 +1,3 @@
-import 'package:core/domain_lookup.dart';
-import 'package:core/ports.dart';
 import 'package:features_common/features_common.dart';
 import 'package:features_common/testing.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -52,18 +50,6 @@ void main() {
       );
 
       expect(tester.takeException(), isNotNull);
-    });
-
-    testWidgets('LevelBadge falls back to English without the delegate', (
-      tester,
-    ) async {
-      await tester.pumpWidget(
-        const MaterialApp(
-          home: LevelBadge(level: WordLevel(CefrLevel.b2, estimated: true)),
-        ),
-      );
-
-      expect(find.bySemanticsLabel('Level about B2'), findsOneWidget);
     });
 
     testWidgets('NumberStepper names its buttons from the ARB', (tester) async {

@@ -205,7 +205,7 @@ void main() {
     });
   });
 
-  testWidgets('book -> "Разминка" -> words -> tap -> definition', (
+  testWidgets('book -> "Cheat sheet" -> words -> tap -> definition', (
     tester,
   ) async {
     final packs = _installPacks();
@@ -266,10 +266,10 @@ void main() {
     await tester.pump(kDoubleTapTimeout + const Duration(milliseconds: 10));
     await settle();
     await tester.pump(const Duration(milliseconds: 300)); // the bar slides in
-    await tester.tap(find.byTooltip('Разминка'));
+    await tester.tap(find.byTooltip('Cheat sheet'));
     await settle();
 
-    expect(find.text('Не удалось подготовить разминку.'), findsNothing);
+    expect(find.text('Could not prepare the cheat sheet.'), findsNothing);
     expect(find.text('ephemeral'), findsOneWidget);
     expect(find.text('ubiquitous'), findsOneWidget);
     expect(find.text('cat'), findsNothing);

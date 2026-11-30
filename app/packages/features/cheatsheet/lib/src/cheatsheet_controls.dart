@@ -42,6 +42,7 @@ class CheatSheetControls extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
       child: Wrap(
@@ -52,7 +53,7 @@ class CheatSheetControls extends ConsumerWidget {
           Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Text('Выше уровня'),
+              Text(l10n.cheatsheetAboveLevel),
               const SizedBox(width: 8),
               LevelSelect(
                 key: const Key('cheatsheet-level'),
@@ -67,16 +68,16 @@ class CheatSheetControls extends ConsumerWidget {
           Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Text('Слов'),
+              Text(l10n.cheatsheetWords),
               const SizedBox(width: 8),
               NumberStepper(
                 key: const Key('cheatsheet-limit'),
                 value: profile.cheatSheetLimit,
                 min: minCheatSheetLimit,
                 max: maxCheatSheetLimit,
-                label: 'Слов',
-                decreaseTooltip: 'Меньше',
-                increaseTooltip: 'Больше',
+                label: l10n.cheatsheetWords,
+                decreaseTooltip: l10n.cheatsheetFewer,
+                increaseTooltip: l10n.cheatsheetMore,
                 onChanged: (n) => unawaited(
                   _updateProfile(ref, (p) => p.copyWith(cheatSheetLimit: n)),
                 ),
@@ -100,6 +101,7 @@ class _ScopeControl extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
     final pages = switch (scope) {
       CheatSheetPages(:final pages) => pages,
       CheatSheetChapter() => null,
@@ -110,9 +112,12 @@ class _ScopeControl extends ConsumerWidget {
         SegmentedButton<bool>(
           key: const Key('cheatsheet-scope'),
           showSelectedIcon: false,
-          segments: const [
-            ButtonSegment(value: false, label: Text('До конца главы')),
-            ButtonSegment(value: true, label: Text('Страниц')),
+          segments: [
+            ButtonSegment(
+              value: false,
+              label: Text(l10n.cheatsheetTitleChapter),
+            ),
+            ButtonSegment(value: true, label: Text(l10n.cheatsheetPages)),
           ],
           selected: {pages != null},
           onSelectionChanged: (s) => unawaited(
@@ -133,9 +138,9 @@ class _ScopeControl extends ConsumerWidget {
             value: pages,
             min: minCheatSheetPages,
             max: maxCheatSheetPages,
-            label: 'Страниц',
-            decreaseTooltip: 'Меньше',
-            increaseTooltip: 'Больше',
+            label: l10n.cheatsheetPages,
+            decreaseTooltip: l10n.cheatsheetFewer,
+            increaseTooltip: l10n.cheatsheetMore,
             onChanged: (n) => unawaited(
               _updateProfile(ref, (p) => p.copyWith(scope: CheatSheetPages(n))),
             ),

@@ -4,6 +4,7 @@ import 'package:core/application.dart';
 import 'package:core/domain_books.dart';
 import 'package:core_testing/core_testing.dart';
 import 'package:fake_async/fake_async.dart';
+import 'package:features_common/testing.dart';
 import 'package:features_reader/src/reading_session.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -115,7 +116,7 @@ void main() {
       expect(
         started,
         isA<SessionFailed>().having(
-          (f) => f.message,
+          (f) => f.message(englishStrings),
           'message',
           'This book is not in the library.',
         ),

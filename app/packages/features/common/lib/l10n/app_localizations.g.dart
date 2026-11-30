@@ -1029,6 +1029,264 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Colour wheel, hue {hue} degrees, saturation {saturation}%. Type the colour in the HEX field instead.'**
   String settingsColorWheel(int hue, int saturation);
+
+  /// No description provided for @cheatsheetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Cheat sheet'**
+  String get cheatsheetTitle;
+
+  /// No description provided for @cheatsheetTitleChapter.
+  ///
+  /// In en, this message translates to:
+  /// **'To end of chapter'**
+  String get cheatsheetTitleChapter;
+
+  /// No description provided for @cheatsheetTitlePages.
+  ///
+  /// In en, this message translates to:
+  /// **'Next ~{pages, plural, one{{pages} page} other{{pages} pages}}'**
+  String cheatsheetTitlePages(int pages);
+
+  /// No description provided for @cheatsheetLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not prepare the cheat sheet.'**
+  String get cheatsheetLoadFailed;
+
+  /// No description provided for @cheatsheetEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No unfamiliar words found.'**
+  String get cheatsheetEmpty;
+
+  /// No description provided for @cheatsheetRead.
+  ///
+  /// In en, this message translates to:
+  /// **'Read'**
+  String get cheatsheetRead;
+
+  /// No description provided for @cheatsheetKnow.
+  ///
+  /// In en, this message translates to:
+  /// **'Know'**
+  String get cheatsheetKnow;
+
+  /// No description provided for @cheatsheetMarkedKnown.
+  ///
+  /// In en, this message translates to:
+  /// **'Marked as known: {word}'**
+  String cheatsheetMarkedKnown(String word);
+
+  /// No description provided for @cheatsheetLookedUp.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{Looked up {count} time} other{Looked up {count} times}}'**
+  String cheatsheetLookedUp(int count);
+
+  /// No description provided for @cheatsheetFrequency.
+  ///
+  /// In en, this message translates to:
+  /// **'Frequency {bars} of {total}'**
+  String cheatsheetFrequency(int bars, int total);
+
+  /// No description provided for @cheatsheetAboveLevel.
+  ///
+  /// In en, this message translates to:
+  /// **'Above level'**
+  String get cheatsheetAboveLevel;
+
+  /// No description provided for @cheatsheetWords.
+  ///
+  /// In en, this message translates to:
+  /// **'Words'**
+  String get cheatsheetWords;
+
+  /// No description provided for @cheatsheetPages.
+  ///
+  /// In en, this message translates to:
+  /// **'Pages'**
+  String get cheatsheetPages;
+
+  /// No description provided for @cheatsheetFewer.
+  ///
+  /// In en, this message translates to:
+  /// **'Fewer'**
+  String get cheatsheetFewer;
+
+  /// No description provided for @cheatsheetMore.
+  ///
+  /// In en, this message translates to:
+  /// **'More'**
+  String get cheatsheetMore;
+
+  /// No description provided for @cheatsheetSavedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved cheat sheet'**
+  String get cheatsheetSavedTitle;
+
+  /// No description provided for @cheatsheetSavedHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The list you read before. It stays until you finish it.'**
+  String get cheatsheetSavedHint;
+
+  /// No description provided for @cheatsheetStartNew.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish and start a new one'**
+  String get cheatsheetStartNew;
+
+  /// No description provided for @cheatsheetJumpToEnd.
+  ///
+  /// In en, this message translates to:
+  /// **'To the end'**
+  String get cheatsheetJumpToEnd;
+
+  /// No description provided for @cheatsheetJumpToStart.
+  ///
+  /// In en, this message translates to:
+  /// **'To the start'**
+  String get cheatsheetJumpToStart;
+
+  /// No description provided for @readerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Reader'**
+  String get readerTitle;
+
+  /// No description provided for @readerDayNight.
+  ///
+  /// In en, this message translates to:
+  /// **'Day / Night'**
+  String get readerDayNight;
+
+  /// No description provided for @readerTranslateOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Translate: on'**
+  String get readerTranslateOn;
+
+  /// No description provided for @readerTranslateOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Translate: off'**
+  String get readerTranslateOff;
+
+  /// No description provided for @readerText.
+  ///
+  /// In en, this message translates to:
+  /// **'Text'**
+  String get readerText;
+
+  /// No description provided for @readerCheatSheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Cheat sheet'**
+  String get readerCheatSheet;
+
+  /// No description provided for @readerHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'History'**
+  String get readerHistory;
+
+  /// No description provided for @readerSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings'**
+  String get readerSettings;
+
+  /// No description provided for @readerOpenCheatSheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Open cheat sheet'**
+  String get readerOpenCheatSheet;
+
+  /// No description provided for @readerNoToc.
+  ///
+  /// In en, this message translates to:
+  /// **'No table of contents.'**
+  String get readerNoToc;
+
+  /// No description provided for @readerProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading progress'**
+  String get readerProgress;
+
+  /// No description provided for @readerProgressWithTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{title} · {percent}'**
+  String readerProgressWithTitle(String title, String percent);
+
+  /// No description provided for @readerFontSize.
+  ///
+  /// In en, this message translates to:
+  /// **'Font size'**
+  String get readerFontSize;
+
+  /// No description provided for @readerLineSpacing.
+  ///
+  /// In en, this message translates to:
+  /// **'Line spacing'**
+  String get readerLineSpacing;
+
+  /// No description provided for @readerDimming.
+  ///
+  /// In en, this message translates to:
+  /// **'Dimming'**
+  String get readerDimming;
+
+  /// No description provided for @readerHighlights.
+  ///
+  /// In en, this message translates to:
+  /// **'Highlights'**
+  String get readerHighlights;
+
+  /// No description provided for @readerHighlightDifficult.
+  ///
+  /// In en, this message translates to:
+  /// **'Difficult words'**
+  String get readerHighlightDifficult;
+
+  /// No description provided for @readerHighlightCheatSheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Cheat sheet'**
+  String get readerHighlightCheatSheet;
+
+  /// No description provided for @readerHighlightLookedUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Looked up'**
+  String get readerHighlightLookedUp;
+
+  /// No description provided for @readerHighlightRecent.
+  ///
+  /// In en, this message translates to:
+  /// **'Just translated'**
+  String get readerHighlightRecent;
+
+  /// No description provided for @readerBookNotInLibrary.
+  ///
+  /// In en, this message translates to:
+  /// **'This book is not in the library.'**
+  String get readerBookNotInLibrary;
+
+  /// No description provided for @readerBookCannotOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'The book cannot be opened.'**
+  String get readerBookCannotOpen;
+
+  /// No description provided for @readerBookCannotOpenReason.
+  ///
+  /// In en, this message translates to:
+  /// **'The book cannot be opened: {reason}'**
+  String readerBookCannotOpenReason(String reason);
 }
 
 class _AppLocalizationsDelegate

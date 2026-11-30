@@ -578,4 +578,158 @@ class AppLocalizationsEn extends AppLocalizations {
   String settingsColorWheel(int hue, int saturation) {
     return 'Colour wheel, hue $hue degrees, saturation $saturation%. Type the colour in the HEX field instead.';
   }
+
+  @override
+  String get cheatsheetTitle => 'Cheat sheet';
+
+  @override
+  String get cheatsheetTitleChapter => 'To end of chapter';
+
+  @override
+  String cheatsheetTitlePages(int pages) {
+    String _temp0 = intl.Intl.pluralLogic(
+      pages,
+      locale: localeName,
+      other: '$pages pages',
+      one: '$pages page',
+    );
+    return 'Next ~$_temp0';
+  }
+
+  @override
+  String get cheatsheetLoadFailed => 'Could not prepare the cheat sheet.';
+
+  @override
+  String get cheatsheetEmpty => 'No unfamiliar words found.';
+
+  @override
+  String get cheatsheetRead => 'Read';
+
+  @override
+  String get cheatsheetKnow => 'Know';
+
+  @override
+  String cheatsheetMarkedKnown(String word) {
+    return 'Marked as known: $word';
+  }
+
+  @override
+  String cheatsheetLookedUp(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Looked up $count times',
+      one: 'Looked up $count time',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String cheatsheetFrequency(int bars, int total) {
+    return 'Frequency $bars of $total';
+  }
+
+  @override
+  String get cheatsheetAboveLevel => 'Above level';
+
+  @override
+  String get cheatsheetWords => 'Words';
+
+  @override
+  String get cheatsheetPages => 'Pages';
+
+  @override
+  String get cheatsheetFewer => 'Fewer';
+
+  @override
+  String get cheatsheetMore => 'More';
+
+  @override
+  String get cheatsheetSavedTitle => 'Saved cheat sheet';
+
+  @override
+  String get cheatsheetSavedHint =>
+      'The list you read before. It stays until you finish it.';
+
+  @override
+  String get cheatsheetStartNew => 'Finish and start a new one';
+
+  @override
+  String get cheatsheetJumpToEnd => 'To the end';
+
+  @override
+  String get cheatsheetJumpToStart => 'To the start';
+
+  @override
+  String get readerTitle => 'Reader';
+
+  @override
+  String get readerDayNight => 'Day / Night';
+
+  @override
+  String get readerTranslateOn => 'Translate: on';
+
+  @override
+  String get readerTranslateOff => 'Translate: off';
+
+  @override
+  String get readerText => 'Text';
+
+  @override
+  String get readerCheatSheet => 'Cheat sheet';
+
+  @override
+  String get readerHistory => 'History';
+
+  @override
+  String get readerSettings => 'Settings';
+
+  @override
+  String get readerOpenCheatSheet => 'Open cheat sheet';
+
+  @override
+  String get readerNoToc => 'No table of contents.';
+
+  @override
+  String get readerProgress => 'Reading progress';
+
+  @override
+  String readerProgressWithTitle(String title, String percent) {
+    return '$title · $percent';
+  }
+
+  @override
+  String get readerFontSize => 'Font size';
+
+  @override
+  String get readerLineSpacing => 'Line spacing';
+
+  @override
+  String get readerDimming => 'Dimming';
+
+  @override
+  String get readerHighlights => 'Highlights';
+
+  @override
+  String get readerHighlightDifficult => 'Difficult words';
+
+  @override
+  String get readerHighlightCheatSheet => 'Cheat sheet';
+
+  @override
+  String get readerHighlightLookedUp => 'Looked up';
+
+  @override
+  String get readerHighlightRecent => 'Just translated';
+
+  @override
+  String get readerBookNotInLibrary => 'This book is not in the library.';
+
+  @override
+  String get readerBookCannotOpen => 'The book cannot be opened.';
+
+  @override
+  String readerBookCannotOpenReason(String reason) {
+    return 'The book cannot be opened: $reason';
+  }
 }

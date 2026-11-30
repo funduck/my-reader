@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:features_common/features_common.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Where the jump button of a long list takes the reader.
@@ -7,7 +8,7 @@ enum JumpTarget {
   /// To the first row.
   start,
 
-  /// To the end of the list, the "Читать" button.
+  /// To the end of the list, the "Read" button.
   end,
 }
 
@@ -110,9 +111,12 @@ class ListJumpButton extends StatelessWidget {
       builder: (context, target, _) {
         if (target == null) return const SizedBox.shrink();
         final toEnd = target == JumpTarget.end;
+        final l10n = AppLocalizations.of(context);
         return FloatingActionButton.small(
           key: const Key('cheatsheet-jump'),
-          tooltip: toEnd ? 'To the end' : 'To the start',
+          tooltip: toEnd
+              ? l10n.cheatsheetJumpToEnd
+              : l10n.cheatsheetJumpToStart,
           onPressed: () => unawaited(jump.jump()),
           child: Icon(toEnd ? Icons.arrow_downward : Icons.arrow_upward),
         );

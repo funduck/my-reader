@@ -17,7 +17,7 @@ class LookedUpMark extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return InfoLabel(
-      semanticsLabel: 'переводил: $count',
+      semanticsLabel: AppLocalizations.of(context).cheatsheetLookedUp(count),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -47,7 +47,8 @@ class FrequencyBars extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return InfoLabel(
-      semanticsLabel: 'частотность $bars из $total',
+      semanticsLabel: AppLocalizations.of(context)
+          .cheatsheetFrequency(bars, total),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.end,

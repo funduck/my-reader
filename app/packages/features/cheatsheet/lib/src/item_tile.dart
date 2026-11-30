@@ -10,7 +10,7 @@ import 'package:material_ui/material_ui.dart';
 import 'item_labels.dart';
 import 'providers.dart';
 
-/// The "Знаю" control of a row.
+/// The "Know" control of a row.
 ///
 /// Tapping it calls the callback; what it does is up to the screen: the new
 /// sheet hides the row, the saved one marks it.
@@ -49,16 +49,18 @@ void markKnownWithUndo(
   CheatSheetItem item,
 ) {
   final messenger = ScaffoldMessenger.of(context);
+  final message = AppLocalizations.of(context).cheatsheetMarkedKnown(item.text);
+  final undo = AppLocalizations.of(context).commonUndo;
   final known = ref.read(cheatSheetKnownProvider(request).notifier);
   unawaited(known.markKnown(item));
   messenger
     ..hideCurrentSnackBar()
     ..showSnackBar(
       SnackBar(
-        content: Text('«Знаю»: ${item.text}'),
+        content: Text(message),
         persist: false,
         action: SnackBarAction(
-          label: 'Undo',
+          label: undo,
           onPressed: () => unawaited(known.undo(item)),
         ),
       ),
@@ -83,7 +85,7 @@ class CheatSheetItemTile extends ConsumerWidget {
   /// Lookup direction, for the meaning of a row that has none of its own.
   final LookupMode mode;
 
-  /// What the "Знаю" control of the row does.
+  /// What the "Know" control of the row does.
   final KnownControl known;
 
   /// Called when the row is tapped.
@@ -129,11 +131,11 @@ class CheatSheetItemTile extends ConsumerWidget {
             ),
         ],
       ),
-      trailing: _trailing(),
+      trailing: _trailing(AppLocalizations.of(context)),
     );
   }
 
-  Widget _trailing() => switch (known) {
+  Widget _trailing(AppLocalizations l10n) => switch (known) {
     // A button, not a label: it acts on the row, so it has a border and
     // a check mark.
     KnownButton(:final onPressed) => OutlinedButton.icon(
@@ -141,11 +143,11 @@ class CheatSheetItemTile extends ConsumerWidget {
       style: compactButtonStyle,
       onPressed: onPressed,
       icon: const Icon(Icons.check, size: 18),
-      label: const Text('Знаю'),
+      label: Text(l10n.cheatsheetKnow),
     ),
     KnownToggle(:final marked, :final onChanged) => ToggleButton(
       key: Key('cheatsheet-known-${item.text}'),
-      label: 'Знаю',
+      label: l10n.cheatsheetKnow,
       selected: marked,
       onChanged: onChanged,
     ),

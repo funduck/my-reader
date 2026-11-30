@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:core/domain_lookup.dart';
+import 'package:features_common/features_common.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -10,13 +11,13 @@ import 'providers.dart';
 import 'saved_known.dart';
 
 /// The saved cheat sheet, view only (T-132): the rows as they were when the
-/// user tapped "Читать", with no level, limit or piece controls.
+/// user tapped "Read", with no level, limit or piece controls.
 ///
-/// "Знаю" marks the word known and leaves the row in the list, shown as
+/// "Know" marks the word known and leaves the row in the list, shown as
 /// marked (the mark is the status `known` of the term, so it is there on a
 /// later visit too); pressing it again takes the mark off (the term goes back
 /// to `learning`). [onStartNew] ends the saved sheet and builds a new one from
-/// the position of the reader. "Читать" only leaves: the snapshot stays as it
+/// the position of the reader. "Read" only leaves: the snapshot stays as it
 /// was.
 class SavedCheatSheetView extends ConsumerWidget {
   /// Creates the view of [snapshot].
@@ -39,10 +40,10 @@ class SavedCheatSheetView extends ConsumerWidget {
   /// The scroll controller of the list, for the jump button.
   final ScrollController controller;
 
-  /// Called by the "Читать" button.
+  /// Called by the "Read" button.
   final VoidCallback onRead;
 
-  /// Called by "Завершить и начать новую".
+  /// Called by "Finish and start a new one".
   final VoidCallback onStartNew;
 
   /// Called when a word is tapped; without it the rows are not tappable.
@@ -57,7 +58,7 @@ class SavedCheatSheetView extends ConsumerWidget {
         ref.watch(cheatSheetProfileProvider).value?.mode ??
         const UserProfile().mode;
     final onWordTap = this.onWordTap;
-    // The header first, the rows, the "Читать" button last.
+    // The header first, the rows, the "Read" button last.
     return ListView.builder(
       controller: controller,
       itemCount: itemCount,
@@ -65,7 +66,7 @@ class SavedCheatSheetView extends ConsumerWidget {
         if (i == 0) return _Header(onStartNew: onStartNew);
         if (i == itemCount - 1) return ReadButton(onRead: onRead);
         if (items.isEmpty) {
-          return const ListMessage('Незнакомых слов не нашлось.');
+          return ListMessage(AppLocalizations.of(context).cheatsheetEmpty);
         }
         final item = items[i - 1];
         return CheatSheetItemTile(
@@ -103,26 +104,24 @@ class _Header extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final l10n = AppLocalizations.of(context);
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Saved cheat sheet',
+            l10n.cheatsheetSavedTitle,
             key: const Key('cheatsheet-saved-caption'),
             style: theme.textTheme.titleMedium,
           ),
           const SizedBox(height: 4),
-          Text(
-            'The list you read before. It stays until you finish it.',
-            style: theme.textTheme.bodyMedium,
-          ),
+          Text(l10n.cheatsheetSavedHint, style: theme.textTheme.bodyMedium),
           const SizedBox(height: 8),
           OutlinedButton(
             key: const Key('cheatsheet-start-new'),
             onPressed: onStartNew,
-            child: const Text('Finish and start a new one'),
+            child: Text(l10n.cheatsheetStartNew),
           ),
         ],
       ),

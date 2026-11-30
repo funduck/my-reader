@@ -116,7 +116,7 @@ final StreamProvider<UserProfile> cheatSheetProfileProvider =
       name: 'cheatSheetProfileProvider',
     );
 
-/// The words marked "Знаю" on the screen of a [CheatSheetRequest], by
+/// The words marked "Know" on the screen of a [CheatSheetRequest], by
 /// `CheatSheetItem.text`; the selection leaves them out.
 ///
 /// Marks done in this visit only: a sheet built later hides the known terms
@@ -128,7 +128,7 @@ cheatSheetKnownProvider = NotifierProvider.autoDispose
       name: 'cheatSheetKnownProvider',
     );
 
-/// The marks of "Знаю" and "Undo" of one cheat sheet screen.
+/// The marks of "Know" and "Undo" of one cheat sheet screen.
 class CheatSheetKnown extends Notifier<Set<String>> {
   /// Creates the notifier of [request].
   new(this.request);
@@ -174,7 +174,7 @@ class CheatSheetKnown extends Notifier<Set<String>> {
 
 /// Writes the list on screen to the `CheatSheetLog` (B-027): the rows shown
 /// now (whole, T-132) and their words, the piece they were built for and the
-/// time of the call. The screen calls it when the user taps "Читать" of a new
+/// time of the call. The screen calls it when the user taps "Read" of a new
 /// sheet, and only then.
 ///
 /// While the list is loading or failed nothing is written; an empty shown
