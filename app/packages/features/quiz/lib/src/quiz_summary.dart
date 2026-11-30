@@ -1,6 +1,7 @@
 import 'package:features_common/features_common.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'quiz_gloss.dart';
 import 'quiz_state.dart';
 
 /// The result of the quiz: how many words are remembered and not, the list of
@@ -111,6 +112,10 @@ class _Row extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final item = state.items[index];
     final remembered = state.remembered[index] ?? false;
+    final gloss = switch (state.glossOf(index)) {
+      GlossFound(:final text) => text,
+      _ => null,
+    };
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 8),
       child: Row(
@@ -121,7 +126,7 @@ class _Row extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(item.text, style: Theme.of(context).textTheme.titleMedium),
-                Text(item.translation),
+                if (gloss != null) Text(gloss),
                 Text(
                   remembered
                       ? l10n.quizAnswerRemembered

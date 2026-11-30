@@ -1189,7 +1189,7 @@ abstract class AppLocalizations {
   /// No description provided for @quizEmpty.
   ///
   /// In en, this message translates to:
-  /// **'Nothing to check: no new words were translated after the cheat sheet.'**
+  /// **'Nothing to check: no words are left in the cheat sheet.'**
   String get quizEmpty;
 
   /// No description provided for @quizDone.
@@ -1203,6 +1203,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Show translation'**
   String get quizShowTranslation;
+
+  /// No description provided for @quizNoTranslation.
+  ///
+  /// In en, this message translates to:
+  /// **'No translation'**
+  String get quizNoTranslation;
 
   /// No description provided for @quizRemember.
   ///

@@ -1,12 +1,14 @@
 import 'package:core/domain_lookup.dart';
 import 'package:meta/meta.dart';
 
+import 'quiz_gloss.dart';
+
 /// A change of the "to review" flag the user made, to be written on "Save".
 typedef QuizChange = ({QuizItem item, bool review});
 
 /// Where the quiz is: on a card, or at the result.
 enum QuizStage {
-  /// Nothing was translated after the cheat sheet: there is nothing to ask.
+  /// The cheat sheet has no words left (or none was saved): nothing to ask.
   empty,
 
   /// A card is shown.
@@ -33,6 +35,7 @@ final class QuizState {
     this.revealed = false,
     this.remembered = const {},
     this.touched = const {},
+    this.glosses = const {},
     this.saving = false,
     this.saveFailed = false,
   });
@@ -43,7 +46,7 @@ final class QuizState {
     review: List.unmodifiable([for (final item in items) item.review]),
   );
 
-  /// The questions, in the order they were translated.
+  /// The questions, in the order of the cheat sheet.
   final List<QuizItem> items;
 
   /// The flag "to review" per item, as it would be written.
@@ -61,6 +64,10 @@ final class QuizState {
   /// Items whose flag the user set by hand; an answer does not touch it.
   final Set<int> touched;
 
+  /// Translations looked up in the dictionaries by item index, for the rows
+  /// of the cheat sheet that had none.
+  final Map<int, QuizGloss> glosses;
+
   /// Whether "Save" is writing.
   final bool saving;
 
@@ -75,6 +82,14 @@ final class QuizState {
 
   /// The card on the screen; null when there is none.
   QuizItem? get current => index < items.length ? items[index] : null;
+
+  /// The translation of the item [i]: the one from the cheat sheet row, else
+  /// what the dictionaries answered; null while nobody asked.
+  QuizGloss? glossOf(int i) {
+    if (i < 0 || i >= items.length) return null;
+    final translation = items[i].translation;
+    return translation != null ? GlossFound(translation) : glosses[i];
+  }
 
   /// How many items were answered "Remember".
   int get rememberedCount => remembered.values.where((v) => v).length;
@@ -115,6 +130,10 @@ final class QuizState {
     return copyWith(review: flags, touched: {...touched, i});
   }
 
+  /// Records [gloss] as the dictionary answer for the item [i].
+  QuizState withGloss(int i, QuizGloss gloss) =>
+      copyWith(glosses: {...glosses, i: gloss});
+
   /// Returns a copy with the given parts replaced.
   QuizState copyWith({
     List<bool>? review,
@@ -122,6 +141,7 @@ final class QuizState {
     bool? revealed,
     Map<int, bool>? remembered,
     Set<int>? touched,
+    Map<int, QuizGloss>? glosses,
     bool? saving,
     bool? saveFailed,
   }) => QuizState(
@@ -131,6 +151,7 @@ final class QuizState {
     revealed: revealed ?? this.revealed,
     remembered: remembered ?? this.remembered,
     touched: touched ?? this.touched,
+    glosses: glosses ?? this.glosses,
     saving: saving ?? this.saving,
     saveFailed: saveFailed ?? this.saveFailed,
   );

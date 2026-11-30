@@ -38,10 +38,14 @@ void main() {
   }
 
   Future<QuizController> open({bool withSnapshot = true}) async {
-    ports = await QuizPorts.create(withSnapshot: withSnapshot);
-    await ports.lookup('dust', 1);
-    await ports.lookup('wind', 2);
-    await ports.phrase('p1', 'so be it', 3);
+    ports = await QuizPorts.create(
+      withSnapshot: withSnapshot,
+      items: [
+        row('dust'),
+        row('wind', translation: 'ветер'),
+        row('spice'),
+      ],
+    );
     await start();
     return controller();
   }
@@ -50,14 +54,12 @@ void main() {
 
   Future<CheatSheetSnapshot?> snapshot() => ports.log.watch(book).first;
 
-  test(
-    'the items are the words and phrases translated after the sheet',
-    () async {
-      await open();
-      expect(state().items.map((i) => i.key), ['dust', 'wind', 'so be it']);
-      expect(state().stage, QuizStage.card);
-    },
-  );
+  test('the items are the rows of the cheat sheet, in its order', () async {
+    await open();
+    expect(state().items.map((i) => i.key), ['dust', 'wind', 'spice']);
+    expect(state().items.first.sentence, 'A sentence with dust.');
+    expect(state().stage, QuizStage.card);
+  });
 
   test('no saved cheat sheet: nothing to ask', () async {
     await open(withSnapshot: false);
@@ -65,12 +67,53 @@ void main() {
   });
 
   test('known terms are not asked', () async {
-    ports = await QuizPorts.create();
-    await ports.lookup('dust', 1);
-    await ports.lookup('wind', 2);
+    ports = await QuizPorts.create(items: [row('dust'), row('wind')]);
     await _markKnown(ports, 'wind');
     await start();
     expect(state().items.map((i) => i.key), ['dust']);
+  });
+
+  test('a translation of the row is shown with no lookup', () async {
+    final quiz = await open();
+    quiz
+      ..answer(remembered: true)
+      ..reveal();
+    expect(state().glossOf(1), const GlossFound('ветер'));
+    expect(ports.dictionary.calls, isEmpty);
+  });
+
+  test(
+    'without a translation the chain is asked once, then it is kept',
+    () async {
+      final quiz = await open();
+      ports.teach('dust', 'пыль');
+      ports.dictionary.delay = const Duration(milliseconds: 10);
+      quiz.reveal();
+      expect(state().revealed, isTrue);
+      expect(state().glossOf(0), isA<GlossLoading>());
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      expect(state().glossOf(0), const GlossFound('пыль'));
+      quiz.reveal();
+      expect(ports.dictionary.calls, hasLength(1));
+      expect(ports.dictionary.calls.single.text, 'dust');
+      // The lookup is not a translation of the reader: nothing is written.
+      expect(await ports.terms.watchAll().first, isEmpty);
+    },
+  );
+
+  test('a word no dictionary has: "No translation"', () async {
+    final quiz = await open();
+    quiz.reveal();
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    expect(state().glossOf(0), isA<GlossMissing>());
+  });
+
+  test('a failing dictionary is "No translation" too', () async {
+    final quiz = await open();
+    ports.dictionary.failure = const ProviderUnavailable('offline');
+    quiz.reveal();
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    expect(state().glossOf(0), isA<GlossMissing>());
   });
 
   test('answers walk through the cards to the summary', () async {
@@ -101,29 +144,17 @@ void main() {
       quiz
         ..answer(remembered: false) // dust: on
         ..answer(remembered: true) // wind: unchanged
-        ..answer(remembered: false) // phrase: on
-        ..setReview(2, review: false); // changed my mind about the phrase
+        ..answer(remembered: false) // spice: on
+        ..setReview(2, review: false); // changed my mind about spice
       expect(await quiz.save(), isTrue);
 
       final dust = await ports.terms.find('dust', 'en');
       expect(dust?.review, isTrue);
       expect(await ports.terms.find('wind', 'en'), isNull);
-      final phrase = (await ports.phrases.byBook(book)).single;
-      expect(phrase.review, isFalse);
+      expect(await ports.terms.find('spice', 'en'), isNull);
       expect((await snapshot())?.quizAt, DateTime.utc(2024, 1, 2));
     },
   );
-
-  test('a phrase flag is written to the phrase journal', () async {
-    final quiz = await open();
-    quiz
-      ..answer(remembered: true)
-      ..answer(remembered: true)
-      ..answer(remembered: false);
-    await quiz.save();
-    expect((await ports.phrases.byBook(book)).single.review, isTrue);
-    expect(await ports.terms.find('so be it', 'en'), isNull);
-  });
 
   test('an empty quiz only writes the time of the quiz', () async {
     ports = await QuizPorts.create();
@@ -145,8 +176,7 @@ void main() {
   });
 
   test('a failed save says so and can be repeated', () async {
-    ports = await QuizPorts.create();
-    await ports.lookup('dust', 1);
+    ports = await QuizPorts.create(items: [row('dust')]);
     ports.logPort = _FailingLog(ports.log);
     await start();
     final quiz = controller()..answer(remembered: false);

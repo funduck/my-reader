@@ -9,6 +9,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show AsyncNotifierProviderFamily;
 import 'package:logging/logging.dart';
 
+import 'quiz_gloss.dart';
 import 'quiz_state.dart';
 
 /// The quiz of one book: [QuizController] over a [QuizState].
@@ -34,23 +35,19 @@ class QuizController extends AsyncNotifier<QuizState> {
 
   static final Logger _log = Logger('QuizController');
 
+  final CancelToken _cancel = CancelToken();
+
   @override
   Future<QuizState> build() async {
+    ref.onDispose(_cancel.cancel);
     final snapshot = await ref.read(cheatSheetLogProvider).watch(bookId).first;
     // No cheat sheet, nothing to ask.
     if (snapshot == null) return QuizState.start(const []);
-    final events = await ref
-        .read(lookupJournalProvider)
-        .watch(LookupFilter(book: bookId))
-        .first;
-    final phrases = await ref.read(phraseJournalProvider).byBook(bookId);
     final terms = await ref.read(termRepositoryProvider).watchAll().first;
     final analyzer = ref.read(textAnalyzerProvider);
     return QuizState.start(
       selectQuizItems(
         snapshot,
-        events: events,
-        phrases: phrases,
         terms: terms,
         keyOf: (text) => termKey(analyzer, text),
       ),
@@ -64,7 +61,52 @@ class QuizController extends AsyncNotifier<QuizState> {
   }
 
   /// Shows the translation of the current card.
-  void reveal() => _update((s) => s.reveal());
+  ///
+  /// A row of the cheat sheet without a translation gets it from the
+  /// dictionaries: the card shows "loading" until the chain answers.
+  void reveal() {
+    final current = state.value;
+    if (current == null || current.current == null) return;
+    final index = current.index;
+    _update((s) => s.reveal());
+    if (current.glossOf(index) == null) unawaited(_loadGloss(index));
+  }
+
+  Future<void> _loadGloss(int index) async {
+    _setGloss(index, const GlossLoading());
+    final gloss = await _lookupGloss(state.requireValue.items[index].text);
+    // The screen can be closed while the dictionaries answer.
+    if (ref.mounted) _setGloss(index, gloss);
+  }
+
+  void _setGloss(int index, QuizGloss gloss) =>
+      _update((s) => s.withGloss(index, gloss));
+
+  /// The first sense of [text] through the provider chain, as the cheat sheet
+  /// does (`itemGlossProvider`); nothing is written to the history.
+  Future<QuizGloss> _lookupGloss(String text) async {
+    try {
+      final profiles = ref.read(profileRepositoryProvider);
+      final chain = ProviderChain(
+        providers: ref.read(lookupProvidersProvider),
+        profiles: profiles,
+      );
+      final profile = await profiles.get();
+      final result = await chain.lookup(
+        LookupQuery(text: text, mode: profile.mode),
+        cancel: _cancel,
+      );
+      return switch (result) {
+        ChainSuccess(:final result) when result.senses.isNotEmpty => GlossFound(
+          result.senses.first.text,
+        ),
+        ChainSuccess() || ChainFailure() => const GlossMissing(),
+      };
+    } on Object catch (error, stack) {
+      _log.warning('Cannot look up "$text"', error, stack);
+      return const GlossMissing();
+    }
+  }
 
   /// Answers the current card: "Remember" or "Don't remember".
   void answer({required bool remembered}) =>
@@ -101,14 +143,7 @@ class QuizController extends AsyncNotifier<QuizState> {
 
   Future<void> _writeFlags(List<QuizChange> changes) async {
     for (final (:item, :review) in changes) {
-      switch (item.kind) {
-        case QuizItemKind.word:
-          await ref.read(setTermReviewProvider).call(item.key, review: review);
-        case QuizItemKind.phrase:
-          final id = item.phraseId;
-          if (id == null) continue;
-          await ref.read(phraseJournalProvider).setReview(id, review: review);
-      }
+      await ref.read(setTermReviewProvider).call(item.key, review: review);
     }
   }
 }

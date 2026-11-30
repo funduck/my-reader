@@ -2,6 +2,8 @@ import 'package:core/domain_lookup.dart';
 import 'package:features_common/features_common.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'quiz_gloss.dart';
+
 /// One question of the quiz: the word or phrase with its sentence, the button
 /// that shows the translation, the flag "To review" and the two answers.
 ///
@@ -13,6 +15,7 @@ class QuizCard extends StatelessWidget {
     required this.position,
     required this.total,
     required this.revealed,
+    required this.gloss,
     required this.review,
     required this.onReveal,
     required this.onReviewChanged,
@@ -31,6 +34,9 @@ class QuizCard extends StatelessWidget {
 
   /// Whether the translation is shown.
   final bool revealed;
+
+  /// The translation to show once [revealed]; null means nobody asked yet.
+  final QuizGloss? gloss;
 
   /// The flag "To review" of this card.
   final bool review;
@@ -76,11 +82,7 @@ class QuizCard extends StatelessWidget {
         ],
         const SizedBox(height: 24),
         if (revealed)
-          Text(
-            item.translation,
-            key: const ValueKey('quiz-translation'),
-            style: theme.textTheme.titleLarge,
-          )
+          _Translation(gloss: gloss)
         else
           Align(
             alignment: AlignmentDirectional.centerStart,
@@ -119,5 +121,38 @@ class QuizCard extends StatelessWidget {
         ),
       ],
     );
+  }
+}
+
+class _Translation extends StatelessWidget {
+  const new({required this.gloss});
+
+  final QuizGloss? gloss;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final style = Theme.of(context).textTheme.titleLarge;
+    return switch (gloss) {
+      GlossFound(:final text) => Text(
+        text,
+        key: const ValueKey('quiz-translation'),
+        style: style,
+      ),
+      GlossMissing() => Text(
+        l10n.quizNoTranslation,
+        key: const ValueKey('quiz-no-translation'),
+        style: style,
+      ),
+      GlossLoading() || null => const Align(
+        alignment: AlignmentDirectional.centerStart,
+        child: SizedBox.square(
+          dimension: 28,
+          child: CircularProgressIndicator(
+            key: ValueKey('quiz-translation-loading'),
+          ),
+        ),
+      ),
+    };
   }
 }

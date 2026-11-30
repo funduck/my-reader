@@ -70,9 +70,14 @@ void main() {
   testWidgets('two cards, the summary, "Save": flags and quizAt are written', (
     tester,
   ) async {
-    ports = await QuizPorts.create();
-    await ports.lookup('dust', 1);
-    await ports.lookup('wind', 2);
+    ports =
+        await QuizPorts.create(
+            items: [
+              row('dust'),
+              row('wind', translation: 'ветер'),
+            ],
+          )
+          ..teach('dust', 'пыль');
     await open(tester);
 
     final strings = englishStrings;
@@ -80,14 +85,15 @@ void main() {
     expect(find.text('A sentence with dust.'), findsOneWidget);
     expect(find.text(strings.quizProgress(1, 2)), findsOneWidget);
     // The translation is hidden until asked.
-    expect(find.text('tr-dust'), findsNothing);
+    expect(find.text('пыль'), findsNothing);
     await tapKey(tester, 'quiz-reveal');
-    expect(find.text('tr-dust'), findsOneWidget);
+    await settle(tester);
+    expect(find.text('пыль'), findsOneWidget);
     await tapKey(tester, 'quiz-forget');
 
     expect(find.text('wind'), findsOneWidget);
     expect(find.text(strings.quizProgress(2, 2)), findsOneWidget);
-    expect(find.text('tr-wind'), findsNothing);
+    expect(find.text('ветер'), findsNothing);
     await tapKey(tester, 'quiz-remember');
 
     expect(find.text(strings.quizSummaryRemembered(1)), findsOneWidget);
@@ -112,8 +118,7 @@ void main() {
   testWidgets('"back" before "Save" writes nothing and does not call onDone', (
     tester,
   ) async {
-    ports = await QuizPorts.create();
-    await ports.lookup('dust', 1);
+    ports = await QuizPorts.create(items: [row('dust')]);
     await open(tester);
 
     await tapKey(tester, 'quiz-forget');
@@ -131,9 +136,7 @@ void main() {
   testWidgets('the toggle on the card is on after "Don\'t remember" only', (
     tester,
   ) async {
-    ports = await QuizPorts.create();
-    await ports.lookup('dust', 1);
-    await ports.lookup('wind', 2);
+    ports = await QuizPorts.create(items: [row('dust'), row('wind')]);
     await open(tester);
 
     await tapKey(tester, 'quiz-remember');
@@ -144,6 +147,59 @@ void main() {
     expect(selected('quiz-summary-review-0'), isFalse);
     expect(selected('quiz-summary-review-1'), isTrue);
   });
+
+  testWidgets('the quiz asks exactly the words of the sheet, not "known"', (
+    tester,
+  ) async {
+    ports = await QuizPorts.create(
+      items: [row('dust'), row('wind'), row('spice'), row('sand')],
+    );
+    await ports.terms.save(
+      const Term(
+        id: TermId('t-wind'),
+        normalized: 'wind',
+        language: 'en',
+        lookupCount: 1,
+        eventIds: [],
+        status: TermStatus.known,
+      ),
+    );
+    await open(tester);
+
+    final strings = englishStrings;
+    final asked = <String>[];
+    for (var i = 1; i <= 3; i++) {
+      expect(find.text(strings.quizProgress(i, 3)), findsOneWidget);
+      asked.add(
+        tester.widget<Text>(find.byKey(const ValueKey('quiz-text'))).data!,
+      );
+      await tapKey(tester, 'quiz-remember');
+    }
+    expect(asked, ['dust', 'spice', 'sand']);
+    expect(find.text(strings.quizSummaryRemembered(3)), findsOneWidget);
+  });
+
+  testWidgets(
+    'a word without a translation: a spinner, then "No translation"',
+    (tester) async {
+      ports = await QuizPorts.create(items: [row('dust')]);
+      ports.dictionary.delay = const Duration(milliseconds: 100);
+      await open(tester);
+
+      await tapKey(tester, 'quiz-reveal');
+      expect(
+        find.byKey(const ValueKey('quiz-translation-loading')),
+        findsOneWidget,
+      );
+      // The fake dictionary waits in fake time: pump it past the delay.
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(
+        find.byKey(const ValueKey('quiz-translation-loading')),
+        findsNothing,
+      );
+      expect(find.text(englishStrings.quizNoTranslation), findsOneWidget);
+    },
+  );
 
   testWidgets('an empty quiz: a message and "Done" that writes quizAt', (
     tester,
