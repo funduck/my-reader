@@ -6,9 +6,11 @@ import 'package:core/ports.dart';
 import 'package:drift/drift.dart';
 import 'package:drift/native.dart';
 
+import 'book_repositories.dart';
 import 'converters.dart';
-import 'repositories.dart';
+import 'journal_repositories.dart';
 import 'tables.dart';
+import 'term_repository.dart';
 
 part 'database.g.dart';
 
