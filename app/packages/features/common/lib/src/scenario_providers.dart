@@ -15,3 +15,17 @@ final Provider<SetTermStatus> setTermStatusProvider = Provider<SetTermStatus>(
   ),
   name: 'setTermStatusProvider',
 );
+
+/// The scenario "put a word on / off the review list" (`Term.review`, T-139),
+/// built from ports.
+///
+/// Shared by the quiz and the history; reading it before the app wires the
+/// ports throws `PortNotWiredError`.
+final Provider<SetTermReview> setTermReviewProvider = Provider<SetTermReview>(
+  (ref) => SetTermReview(
+    terms: ref.watch(termRepositoryProvider),
+    levels: ref.watch(levelDictionaryProvider),
+    ids: ref.watch(idGeneratorProvider),
+  ),
+  name: 'setTermReviewProvider',
+);
