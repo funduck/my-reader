@@ -78,6 +78,40 @@ void main() {
     });
   });
 
+  group('Locator position order', () {
+    Locator at(int chapter, double progression, {String? href}) => Locator(
+      book: const BookId('b1'),
+      chapter: ChapterRef(href: href ?? 'c$chapter.xhtml', index: chapter),
+      progression: progression,
+    );
+
+    test('the chapter decides first, then the progression', () {
+      expect(at(1, 0.9).comparePosition(at(2, 0.1)), isNegative);
+      expect(at(2, 0.1).comparePosition(at(1, 0.9)), isPositive);
+      expect(at(2, 0.2).comparePosition(at(2, 0.7)), isNegative);
+      expect(at(2, 0.7).comparePosition(at(2, 0.2)), isPositive);
+      expect(at(0, 0).comparePosition(at(0, 0)), isZero);
+    });
+
+    test('quote, engine hint and href do not count', () {
+      final a = _full();
+      final b = a.copyWith(
+        quote: const TextQuote(exact: 'other'),
+        engineHint: 'offset:1',
+        chapter: const ChapterRef(href: 'moved.xhtml', index: 3),
+      );
+      expect(a.comparePosition(b), isZero);
+      expect(a.isBefore(b), isFalse);
+    });
+
+    test('isBefore is strict', () {
+      expect(at(1, 0.5).isBefore(at(1, 0.6)), isTrue);
+      expect(at(1, 0.5).isBefore(at(1, 0.5)), isFalse);
+      expect(at(2, 0).isBefore(at(1, 1)), isFalse);
+      expect(at(1, 1).isBefore(at(2, 0)), isTrue);
+    });
+  });
+
   group('TextQuote JSON', () {
     test('round trip', () {
       const q = TextQuote(exact: 'e', prefix: 'p', suffix: 's');

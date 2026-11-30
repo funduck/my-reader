@@ -34,7 +34,7 @@ class AppDatabase extends _$AppDatabase {
   new(super.e);
 
   /// Current schema version; bump it and add a step to [migration] together.
-  static const int currentSchemaVersion = 4;
+  static const int currentSchemaVersion = 5;
 
   @override
   int get schemaVersion => currentSchemaVersion;
@@ -63,6 +63,14 @@ class AppDatabase extends _$AppDatabase {
       if (from < 4) {
         // v4: the last cheat sheet of each book.
         await m.createTable(cheatSheetSnapshots);
+      }
+      if (from == 4) {
+        // v5: the piece and the rows of the saved cheat sheet. Nullable, so
+        // old rows stay valid and read as "no piece, no rows". Only from v4:
+        // `createTable` above already builds the table with these columns.
+        await m.addColumn(cheatSheetSnapshots, cheatSheetSnapshots.fromLocator);
+        await m.addColumn(cheatSheetSnapshots, cheatSheetSnapshots.toLocator);
+        await m.addColumn(cheatSheetSnapshots, cheatSheetSnapshots.items);
       }
     },
   );

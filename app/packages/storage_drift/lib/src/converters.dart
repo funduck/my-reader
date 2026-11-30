@@ -87,3 +87,20 @@ final class SensesConverter extends TypeConverter<List<Sense>, String> {
     ],
   );
 }
+
+/// Stores a list of [CheatSheetItem] as a JSON array of their `toJson`.
+final class CheatSheetItemsConverter
+    extends TypeConverter<List<CheatSheetItem>, String> {
+  /// Creates the converter.
+  const new();
+
+  @override
+  List<CheatSheetItem> fromSql(String fromDb) => [
+    for (final item in jsonDecode(fromDb) as List<Object?>)
+      CheatSheetItem.fromJson(item! as Map<String, Object?>),
+  ];
+
+  @override
+  String toSql(List<CheatSheetItem> value) =>
+      jsonEncode([for (final item in value) item.toJson()]);
+}

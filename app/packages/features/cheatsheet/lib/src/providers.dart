@@ -172,9 +172,10 @@ class CheatSheetKnown extends Notifier<Set<String>> {
       hidden ? {...state, text} : ({...state}..remove(text));
 }
 
-/// Writes the list on screen to the `CheatSheetLog` (B-027): the words of the
-/// rows shown now, with the time of the call. The screen calls it when the
-/// user taps "Читать", and only then.
+/// Writes the list on screen to the `CheatSheetLog` (B-027): the rows shown
+/// now (whole, T-132) and their words, the piece they were built for and the
+/// time of the call. The screen calls it when the user taps "Читать" of a new
+/// sheet, and only then.
 ///
 /// While the list is loading or failed nothing is written; an empty shown
 /// list is written as an empty snapshot. A failed write is logged and does not
@@ -186,6 +187,9 @@ Future<void> saveShownCheatSheet(
   final log = Logger('CheatSheetSnapshot');
   final items = container.read(cheatSheetItemsProvider(request));
   if (items is! AsyncData<List<CheatSheetItem>>) return;
+  // The piece the list was built for; null when the book had nothing to
+  // analyse (then the snapshot has no end and the next opening builds anew).
+  final sheet = container.read(cheatSheetProvider(request)).value?.sheet;
   try {
     await container
         .read(cheatSheetLogProvider)
@@ -194,6 +198,9 @@ Future<void> saveShownCheatSheet(
             book: request.bookId,
             shownAt: container.read(clockProvider).now().toUtc(),
             lemmas: [for (final item in items.value) item.text],
+            from: sheet?.from,
+            to: sheet?.to,
+            items: items.value,
           ),
         );
   } on Object catch (error, stack) {

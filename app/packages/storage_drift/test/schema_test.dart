@@ -184,7 +184,8 @@ void main() {
 
     final db = AppDatabase(schema.newConnection());
     addTearDown(db.close);
-    await verifier.migrateAndValidate(db, 4);
+    // The migration builds the table of the current schema (v5), not v4.
+    await verifier.migrateAndValidate(db, 5);
 
     expect(
       (await db.bookRepository.get(const BookId('b1')))?.metadata.title,
@@ -204,4 +205,68 @@ void main() {
     await db.cheatSheetLog.save(snapshot);
     expect(await db.cheatSheetLog.watch(const BookId('b1')).first, snapshot);
   });
+
+  test(
+    'v4 snapshot reads without the new fields, a new one keeps them',
+    () async {
+      final schema = await verifier.schemaAt(4);
+      final at = DateTime.utc(2024, 1, 2, 3, 4, 5);
+      schema.rawDatabase
+        ..execute(
+          'INSERT INTO books (id, title, author, language, format, file_path, '
+          'content_hash, added_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+          ['b1', 'Moby-Dick', null, 'en', 'epub', '/b1.epub', 'h1', 1],
+        )
+        ..execute(
+          'INSERT INTO cheat_sheet_snapshots (book_id, shown_at, lemmas) '
+          'VALUES (?, ?, ?)',
+          [
+            'b1',
+            at.microsecondsSinceEpoch,
+            jsonEncode(['spice', 'flow']),
+          ],
+        );
+
+      final db = AppDatabase(schema.newConnection());
+      addTearDown(db.close);
+      await verifier.migrateAndValidate(db, 5);
+
+      const book = BookId('b1');
+      final old = await db.cheatSheetLog.watch(book).first;
+      expect(old?.lemmas, ['spice', 'flow']);
+      expect(old?.shownAt, at);
+      expect(old?.from, isNull);
+      expect(old?.to, isNull);
+      expect(old?.items, isEmpty);
+
+      const from = Locator(
+        book: book,
+        chapter: ChapterRef(href: 'c1.xhtml', index: 1),
+        progression: 0.2,
+      );
+      const to = Locator(
+        book: book,
+        chapter: ChapterRef(href: 'c1.xhtml', index: 1),
+        progression: 0.6,
+      );
+      final snapshot = CheatSheetSnapshot(
+        book: book,
+        shownAt: at,
+        lemmas: const ['spice'],
+        from: from,
+        to: to,
+        items: const [
+          CheatSheetItem(
+            text: 'spice',
+            kind: CheatSheetItemKind.word,
+            level: CefrLevel.c1,
+            example: 'The spice must flow.',
+            zipf: 3.5,
+          ),
+        ],
+      );
+      await db.cheatSheetLog.save(snapshot);
+      expect(await db.cheatSheetLog.watch(book).first, snapshot);
+    },
+  );
 }

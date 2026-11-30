@@ -176,10 +176,18 @@ void main() {
     engines.single.emit(PositionChanged(at(2, 0.25)));
     await tester.pump(const Duration(milliseconds: 100));
     router.go(Routes.cheatsheetFor('b1'));
-    await tester.pumpAndSettle();
-    await tester.runAsync(
-      () => Future<void>.delayed(const Duration(milliseconds: 50)),
-    );
+    // The route transition first, then the database, which answers in real
+    // time: a few rounds (which sheet to show, the sheet, the rows). Not
+    // `pumpAndSettle`: the spinner of the loading sheet never lets it settle.
+    for (var i = 0; i < 5; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    for (var i = 0; i < 3; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 50)),
+      );
+      await tester.pump(const Duration(milliseconds: 100));
+    }
     expect((await saved(tester))?.locator, at(2, 0.25));
     expect(engines.single.disposed, isTrue);
 

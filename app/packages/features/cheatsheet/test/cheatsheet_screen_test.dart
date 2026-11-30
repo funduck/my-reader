@@ -153,8 +153,9 @@ void main() {
         ),
       ),
     );
-    // Two rounds: the sheet with the profile, then the glosses of the rows.
-    for (var i = 0; i < 2; i++) {
+    // Three rounds: which sheet to show, the sheet with the profile, then the
+    // glosses of the rows.
+    for (var i = 0; i < 3; i++) {
       await tester.runAsync(
         () => Future<void>.delayed(const Duration(milliseconds: 50)),
       );
@@ -539,11 +540,19 @@ void main() {
       ]);
     });
 
-    CheatSheetSnapshot snapshot(List<String> lemmas, {DateTime? at}) =>
+    /// The snapshot of the rows [lemmas] of the generator: the piece the
+    /// generator was asked for and the whole rows.
+    CheatSheetSnapshot snapshot(List<String> lemmas, {DateTime? when}) =>
         CheatSheetSnapshot(
           book: id,
-          shownAt: at ?? DateTime.utc(2024, 3, 4, 5, 6),
+          shownAt: when ?? DateTime.utc(2024, 3, 4, 5, 6),
           lemmas: lemmas,
+          from: generator.calls.last.from,
+          to: generator.calls.last.to,
+          items: [
+            for (final lemma in lemmas)
+              generator.items.singleWhere((i) => i.text == lemma),
+          ],
         );
 
     Future<CheatSheetSnapshot?> stored(WidgetTester tester) =>
@@ -584,7 +593,7 @@ void main() {
 
       expect(shownWords(tester), ['w2', 'w5']);
       expect(log.saved, [
-        snapshot(['w2', 'w5'], at: DateTime.utc(2024, 3, 4, 5, 7)),
+        snapshot(['w2', 'w5'], when: DateTime.utc(2024, 3, 4, 5, 7)),
       ]);
       expect(await stored(tester), log.saved.single);
       expect(reads, 1);
