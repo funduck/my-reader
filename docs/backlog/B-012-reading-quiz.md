@@ -1,6 +1,6 @@
 # B-012. Тест после отрывка
 
-**Статус:** в задачах [T-139](../tasks/T-139.md)…[T-142](../tasks/T-142.md)  
+**Статус:** в задачах [T-139](../tasks/T-139.md)…[T-142](../tasks/T-142.md), done  
 **Тип:** новая функция  
 **Связано с:** L-3 в [Requirements.md](../Requirements.md), [B-011](B-011-cheatsheet-controls.md), [B-013](B-013-spaced-repetition.md)
 
