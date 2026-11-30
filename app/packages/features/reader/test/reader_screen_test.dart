@@ -669,6 +669,35 @@ void main() {
       await close(tester);
     });
 
+    macTest('while the card is shown the text takes no taps or scrolls', (
+      tester,
+    ) async {
+      await saveSheet();
+      await openAt(tester, at(2, 0));
+      final barrier = find.byKey(const ValueKey('reader-quiz-offer-barrier'));
+      expect(barrier, findsOneWidget);
+      // The barrier covers the whole text, so drags and taps stop at it.
+      final view = tester.getRect(find.text('engine view'));
+      final cover = tester.getRect(barrier);
+      expect(cover.contains(view.topLeft), isTrue);
+      expect(cover.contains(view.bottomRight - const Offset(1, 1)), isTrue);
+      final hits = tester.hitTestOnBinding(
+        tester.getCenter(find.text('engine view')),
+      );
+      expect(
+        hits.path.any(
+          (e) => e.target == tester.renderObject(find.text('engine view')),
+        ),
+        isFalse,
+      );
+
+      await tester.tap(find.text('Not now'));
+      await tester.pump();
+      await tester.pump();
+      expect(barrier, findsNothing);
+      await close(tester);
+    });
+
     macTest('no card once the quiz was taken or declined', (tester) async {
       await saveSheet(quizAt: DateTime.utc(2024, 5, 2));
       await openAt(tester, at(2, 0));

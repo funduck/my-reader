@@ -6,8 +6,11 @@ import 'package:material_ui/material_ui.dart';
 const double _panelLift = 72;
 
 /// The card at the bottom of the text that offers the quiz (T-141); it lies
-/// over the text, so the text does not move and taps on words still work
-/// outside the card.
+/// over the text, so the text does not move.
+///
+/// While it is shown, a barrier over the text takes every pointer event:
+/// the text does not scroll and words cannot be tapped until the reader
+/// picks "Take a quiz" or "Not now".
 class QuizOfferCard extends StatelessWidget {
   /// Creates the card; it is not shown while [offered] is false.
   const new({
@@ -40,45 +43,59 @@ class QuizOfferCard extends StatelessWidget {
       if (!shown) {
         return const Positioned(left: 0, bottom: 0, child: SizedBox.shrink());
       }
-      final l10n = AppLocalizations.of(context);
-      return Positioned(
-        left: 16,
-        right: 16,
-        bottom: panelVisible ? _panelLift : 16,
-        child: SafeArea(
-          top: false,
-          child: Card(
-            key: const ValueKey('reader-quiz-offer'),
-            child: Padding(
-              padding: const EdgeInsets.all(12),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(l10n.readerQuizOfferTitle),
-                  const SizedBox(height: 8),
-                  Wrap(
-                    alignment: WrapAlignment.end,
-                    spacing: 8,
-                    children: [
-                      TextButton(
-                        onPressed: onNotNow,
-                        child: Text(l10n.readerQuizNotNow),
-                      ),
-                      FilledButton(
-                        onPressed: onTakeQuiz,
-                        child: Text(l10n.readerQuizTake),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
+      return Positioned.fill(
+        child: Stack(
+          children: [
+            const ModalBarrier(
+              key: ValueKey('reader-quiz-offer-barrier'),
+              dismissible: false,
             ),
-          ),
+            _card(context),
+          ],
         ),
       );
     },
   );
+
+  Widget _card(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return Positioned(
+      left: 16,
+      right: 16,
+      bottom: panelVisible ? _panelLift : 16,
+      child: SafeArea(
+        top: false,
+        child: Card(
+          key: const ValueKey('reader-quiz-offer'),
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(l10n.readerQuizOfferTitle),
+                const SizedBox(height: 8),
+                Wrap(
+                  alignment: WrapAlignment.end,
+                  spacing: 8,
+                  children: [
+                    TextButton(
+                      onPressed: onNotNow,
+                      child: Text(l10n.readerQuizNotNow),
+                    ),
+                    FilledButton(
+                      onPressed: onTakeQuiz,
+                      child: Text(l10n.readerQuizTake),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 /// Asks whether to start the next cheat sheet after a saved quiz; `true` for
