@@ -11,6 +11,7 @@ import 'item_tile.dart';
 import 'list_jump.dart';
 import 'list_parts.dart';
 import 'providers.dart';
+import 'quiz_before_new.dart';
 import 'saved_cheat_sheet.dart';
 import 'saved_cheatsheet_view.dart';
 
@@ -38,6 +39,7 @@ class CheatSheetScreen extends ConsumerStatefulWidget {
     required this.onRead,
     this.from,
     this.onWordTap,
+    this.onTakeQuiz,
     super.key,
   });
 
@@ -53,12 +55,21 @@ class CheatSheetScreen extends ConsumerStatefulWidget {
   /// Called when a word is tapped; without it the rows are not tappable.
   final WordTapCallback? onWordTap;
 
+  /// Opens the quiz of the last cheat sheet and completes when the user is
+  /// back (T-144). With it, "Finish and start a new one" in the saved sheet
+  /// asks about an untaken quiz first; without it nothing is asked.
+  final Future<void> Function()? onTakeQuiz;
+
   @override
   ConsumerState<CheatSheetScreen> createState() => _CheatSheetScreenState();
 }
 
 class _CheatSheetScreenState extends ConsumerState<CheatSheetScreen> {
   final ListJump _jump = ListJump();
+  late final QuizBeforeNewSheet _quizBefore = buildQuizBeforeNewSheet(
+    ref,
+    widget.bookId,
+  );
 
   @override
   void dispose() {
@@ -81,9 +92,7 @@ class _CheatSheetScreenState extends ConsumerState<CheatSheetScreen> {
           snapshot: snapshot,
           controller: _jump.controller,
           onRead: widget.onRead,
-          onStartNew: ref
-              .read(savedCheatSheetProvider(request).notifier)
-              .startNew,
+          onStartNew: () => unawaited(_startNew(request)),
           onWordTap: widget.onWordTap,
         ),
       );
@@ -101,6 +110,18 @@ class _CheatSheetScreenState extends ConsumerState<CheatSheetScreen> {
     }
     return _newSheet(request, l10n);
   }
+
+  /// "Finish and start a new one": after the question about the quiz, when
+  /// there is one (T-144).
+  Future<void> _startNew(CheatSheetRequest request) => _quizBefore.run(
+    takeQuiz: widget.onTakeQuiz,
+    ask: () => mounted ? askQuizBeforeNewSheet(context) : Future.value(),
+    startNew: () {
+      if (mounted) {
+        ref.read(savedCheatSheetProvider(request).notifier).startNew();
+      }
+    },
+  );
 
   Widget _frame({required String title, required Widget body}) => Scaffold(
     appBar: AppBar(title: Text(title)),

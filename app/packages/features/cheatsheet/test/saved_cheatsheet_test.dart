@@ -74,6 +74,8 @@ void main() {
   late FakeTermRepository terms;
   late FakeCheatSheetLog log;
   var reads = 0;
+  var quizzes = 0;
+  Future<void> Function()? takeQuiz;
   final taps = <LookupQuery>[];
 
   Locator at(int chapter, double progression) => Locator(
@@ -83,6 +85,7 @@ void main() {
   );
 
   setUp(() async {
+    takeQuiz = null;
     books = FakeBookRepository();
     terms = FakeTermRepository();
     log = FakeCheatSheetLog();
@@ -131,6 +134,7 @@ void main() {
 
   Future<void> open(WidgetTester tester, {Locator? from}) async {
     reads = 0;
+    quizzes = 0;
     taps.clear();
     await tester.pumpWidget(
       ProviderScope(
@@ -156,6 +160,7 @@ void main() {
             from: from,
             onRead: () => reads++,
             onWordTap: (_, query) => taps.add(query),
+            onTakeQuiz: takeQuiz,
           ),
         ),
       ),
@@ -363,6 +368,96 @@ void main() {
       expect(log.saved, hasLength(2));
       expect(log.saved.last.to, generator.calls.single.to);
       expect(reads, 1);
+    });
+  });
+
+  group('quiz before a new sheet (T-144)', () {
+    const question = "You haven't taken the quiz for the last cheat sheet";
+    final startNew = find.byKey(const Key('cheatsheet-start-new'));
+
+    setUp(() {
+      takeQuiz = () async {
+        quizzes++;
+      };
+    });
+
+    Future<void> openSaved(WidgetTester tester, {DateTime? quizAt}) async {
+      await log.save(snapshot(to: at(1, 0.5)).copyWith(quizAt: quizAt));
+      await open(tester, from: at(0, 0.3));
+      expect(caption, findsOneWidget);
+      await tester.tap(startNew);
+      await settle(tester);
+    }
+
+    Future<DateTime?> quizAt(WidgetTester tester) async =>
+        (await tester.runAsync(() => log.watch(id).first))!.quizAt;
+
+    testWidgets('an untaken quiz: asks, and the saved sheet stays', (
+      tester,
+    ) async {
+      await openSaved(tester);
+
+      expect(find.text(question), findsOneWidget);
+      expect(find.text('Take the quiz'), findsOneWidget);
+      expect(find.text('Skip'), findsOneWidget);
+      expect(caption, findsOneWidget);
+      expect(generator.calls, isEmpty);
+    });
+
+    testWidgets('"Skip" writes quizAt and builds the new sheet', (
+      tester,
+    ) async {
+      await openSaved(tester);
+      await tester.tap(find.text('Skip'));
+      await settle(tester);
+
+      expect(quizzes, 0);
+      expect(await quizAt(tester), isNotNull);
+      expect(caption, findsNothing);
+      expect(controls, findsOneWidget);
+      expect(generator.calls.single.from.chapter.index, 0);
+    });
+
+    testWidgets('"Take the quiz" opens the quiz, then builds the new sheet', (
+      tester,
+    ) async {
+      await openSaved(tester);
+      await tester.tap(find.text('Take the quiz'));
+      await settle(tester);
+
+      expect(quizzes, 1);
+      expect(caption, findsNothing);
+      expect(controls, findsOneWidget);
+      expect(generator.calls, hasLength(1));
+    });
+
+    testWidgets('closing the question changes nothing', (tester) async {
+      await openSaved(tester);
+      await tester.tapAt(const Offset(2, 2));
+      await settle(tester);
+
+      expect(find.text(question), findsNothing);
+      expect(caption, findsOneWidget);
+      expect(quizzes, 0);
+      expect(await quizAt(tester), isNull);
+      expect(generator.calls, isEmpty);
+    });
+
+    testWidgets('the quiz was taken: no question', (tester) async {
+      await openSaved(tester, quizAt: DateTime.utc(2024, 4));
+
+      expect(find.text(question), findsNothing);
+      expect(caption, findsNothing);
+      expect(generator.calls, hasLength(1));
+    });
+
+    testWidgets('without the quiz callback: no question', (tester) async {
+      takeQuiz = null;
+      await openSaved(tester);
+
+      expect(find.text(question), findsNothing);
+      expect(caption, findsNothing);
+      expect(generator.calls, hasLength(1));
     });
   });
 

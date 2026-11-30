@@ -1366,6 +1366,24 @@ abstract class AppLocalizations {
   /// **'Later'**
   String get readerNextCheatSheetLater;
 
+  /// No description provided for @quizBeforeSheetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'You haven\'t taken the quiz for the last cheat sheet'**
+  String get quizBeforeSheetTitle;
+
+  /// No description provided for @quizBeforeSheetTake.
+  ///
+  /// In en, this message translates to:
+  /// **'Take the quiz'**
+  String get quizBeforeSheetTake;
+
+  /// No description provided for @quizBeforeSheetSkip.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip'**
+  String get quizBeforeSheetSkip;
+
   /// No description provided for @readerNoToc.
   ///
   /// In en, this message translates to:
