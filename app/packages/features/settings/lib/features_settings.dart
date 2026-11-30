@@ -32,6 +32,7 @@ export 'src/font_choice.dart'
 export 'src/highlights_section.dart' show HighlightsSection;
 export 'src/packs_controller.dart';
 export 'src/packs_section.dart';
+export 'src/palette_colors.dart';
 export 'src/reading_section.dart';
 export 'src/settings_screen.dart';
 export 'src/translation_section.dart'

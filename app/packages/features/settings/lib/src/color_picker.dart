@@ -3,7 +3,7 @@ import 'dart:math' as math;
 import 'package:features_common/features_common.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'reading_section.dart' show formatHexColor, parseHexColor;
+import 'palette_colors.dart' show formatHexColor, parseHexColor;
 
 /// Hue and saturation at [position] on a wheel of [size], with the hue of
 /// red on the right and growing clockwise; outside the rim the saturation is
