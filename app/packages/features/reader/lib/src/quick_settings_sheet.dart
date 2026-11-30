@@ -7,6 +7,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:logging/logging.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'display_sync.dart';
+
 final Logger _log = Logger('QuickSettingsSheet');
 
 /// The highlight preferences of the saved profile, updated on every change.
@@ -19,6 +21,16 @@ final StreamProvider<HighlightPrefs> highlightPrefsProvider =
           .distinct(),
       name: 'highlightPrefsProvider',
     );
+
+/// Opens the [QuickSettingsSheet] over [context]; the owner of [display]
+/// saves the changes.
+void showQuickSettingsSheet(BuildContext context, DisplaySync display) {
+  showModalBottomSheet<void>(
+    context: context,
+    builder: (_) =>
+        QuickSettingsSheet(display: display.display, onChanged: display.change),
+  );
+}
 
 /// Bottom sheet with the quick text settings: size, spacing, dimming and
 /// the highlights.

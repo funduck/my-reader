@@ -777,6 +777,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get readerNextCheatSheetLater => 'Later';
 
   @override
+  String get quizBeforeSheetTitle =>
+      'You haven\'t taken the quiz for the last cheat sheet';
+
+  @override
+  String get quizBeforeSheetTake => 'Take the quiz';
+
+  @override
+  String get quizBeforeSheetSkip => 'Skip';
+
+  @override
   String get readerNoToc => 'No table of contents.';
 
   @override

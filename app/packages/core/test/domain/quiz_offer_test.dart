@@ -8,15 +8,20 @@ Locator _at(int chapter, double progression, {String book = 'b1'}) => Locator(
   progression: progression,
 );
 
-CheatSheetSnapshot _snapshot({Locator? to, DateTime? quizAt}) =>
-    CheatSheetSnapshot(
-      book: const BookId('b1'),
-      shownAt: DateTime.utc(2024),
-      lemmas: const ['spice'],
-      from: _at(1, 0.1),
-      to: to,
-      quizAt: quizAt,
-    );
+CheatSheetSnapshot _snapshot({
+  Locator? to,
+  DateTime? quizAt,
+  List<String> lemmas = const ['spice'],
+  List<CheatSheetItem> items = const [],
+}) => CheatSheetSnapshot(
+  book: const BookId('b1'),
+  shownAt: DateTime.utc(2024),
+  lemmas: lemmas,
+  items: items,
+  from: _at(1, 0.1),
+  to: to,
+  quizAt: quizAt,
+);
 
 void main() {
   group('shouldOfferQuiz', () {
@@ -63,6 +68,61 @@ void main() {
         quote: TextQuote(exact: 'x'),
       );
       expect(shouldOfferQuiz(snapshot, other), isTrue);
+    });
+  });
+
+  group('shouldAskQuizBeforeNewSheet', () {
+    final snapshot = _snapshot(to: _at(2, 0.5));
+
+    test('no snapshot: no', () {
+      expect(shouldAskQuizBeforeNewSheet(null, _at(5, 0)), isFalse);
+    });
+
+    test('an empty snapshot: no', () {
+      final empty = _snapshot(to: _at(2, 0.5), lemmas: const []);
+      expect(shouldAskQuizBeforeNewSheet(empty, _at(5, 0)), isFalse);
+    });
+
+    test('the quiz was passed or dismissed: no', () {
+      final done = _snapshot(to: _at(2, 0.5), quizAt: DateTime.utc(2024, 2));
+      expect(shouldAskQuizBeforeNewSheet(done, _at(5, 0)), isFalse);
+    });
+
+    test('before the end the saved sheet opens: no', () {
+      expect(shouldAskQuizBeforeNewSheet(snapshot, _at(1, 0.9)), isFalse);
+      expect(shouldAskQuizBeforeNewSheet(snapshot, _at(2, 0.49)), isFalse);
+    });
+
+    test('on the end or after it a new sheet is built: yes', () {
+      expect(shouldAskQuizBeforeNewSheet(snapshot, _at(2, 0.5)), isTrue);
+      expect(shouldAskQuizBeforeNewSheet(snapshot, _at(3, 0)), isTrue);
+    });
+
+    test('a snapshot without the end builds a new sheet: yes', () {
+      expect(shouldAskQuizBeforeNewSheet(_snapshot(), _at(0, 0)), isTrue);
+    });
+
+    test('words as items count the same as lemmas', () {
+      final withItems = _snapshot(
+        to: _at(2, 0.5),
+        lemmas: const [],
+        items: const [
+          CheatSheetItem(text: 'spice', kind: CheatSheetItemKind.word),
+        ],
+      );
+      expect(shouldAskQuizBeforeNewSheet(withItems, _at(3, 0)), isTrue);
+    });
+  });
+
+  group('hasUntakenQuiz', () {
+    test('words and no quizAt: yes', () {
+      expect(hasUntakenQuiz(_snapshot(to: _at(2, 0.5))), isTrue);
+    });
+
+    test('no snapshot, no words or quizAt set: no', () {
+      expect(hasUntakenQuiz(null), isFalse);
+      expect(hasUntakenQuiz(_snapshot(lemmas: const [])), isFalse);
+      expect(hasUntakenQuiz(_snapshot(quizAt: DateTime.utc(2024, 2))), isFalse);
     });
   });
 }

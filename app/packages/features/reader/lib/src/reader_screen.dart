@@ -15,10 +15,13 @@ import 'highlights_wiring.dart';
 import 'mark_menu.dart';
 import 'providers.dart';
 import 'quick_settings_sheet.dart';
+import 'quiz_before_sheet.dart';
+import 'quiz_before_sheet_dialog.dart';
 import 'quiz_offer.dart';
 import 'quiz_offer_widgets.dart';
 import 'reader_app_bar.dart';
 import 'reader_highlights_controller.dart';
+import 'reader_lookup.dart';
 import 'reader_panels.dart';
 import 'reader_text_view.dart';
 import 'reading_session.dart';
@@ -79,6 +82,10 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
   late final ReaderHighlightsController _highlights;
   late final CheatSheetMarksSource _marks;
   late final QuizOfferController _quiz;
+  late final QuizBeforeSheet _beforeSheet = buildQuizBeforeSheet(
+    ref,
+    widget.bookId,
+  );
   late final ProfileRepository _profiles;
   late final ReaderBars _bars;
 
@@ -218,29 +225,8 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
     super.dispose();
   }
 
-  void _lookup(String text, Locator at, String sentence) {
-    if (!mounted) return;
-    unawaited(_showLookup(text, at, sentence));
-  }
-
-  /// Shows the lookup of [text]; while it is open, [at] is marked in the
-  /// text so that the reader sees which word the tap hit; after it closes the
-  /// word stays marked for a while as `recent`.
-  Future<void> _showLookup(String text, Locator at, String sentence) async {
-    final lookup = _highlights.lookupStarted(at);
-    try {
-      await ref.read(lookupPresenterProvider)(
-        context,
-        text: text,
-        at: at,
-        sentence: sentence,
-      );
-    } on Object catch (e, s) {
-      _log.severe('Showing the lookup of "$text" failed', e, s);
-    } finally {
-      if (mounted) unawaited(_highlights.lookupClosed(at, lookup));
-    }
-  }
+  void _lookup(String text, Locator at, String sentence) =>
+      unawaited(showReaderLookup(this, _highlights, text, at, sentence));
 
   /// A mark in the margin was tapped: its menu opens the saved cheat sheet or
   /// the quiz.
@@ -261,32 +247,29 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
     );
   }
 
+  /// [ReaderScreen.onOpenQuiz] with the bars back to normal first.
+  Future<bool> Function()? get _openQuiz {
+    final open = widget.onOpenQuiz;
+    if (open == null) return null;
+    return () {
+      _bars.leave();
+      return open();
+    };
+  }
+
   /// Opens the quiz; after a saved one asks whether to start the next cheat
   /// sheet from the current position.
   void _takeQuiz() {
-    final open = widget.onOpenQuiz;
+    final open = _openQuiz;
     if (open == null) return;
     _session.flush();
     unawaited(
       _quiz.takeQuiz(
-        openQuiz: () {
-          _bars.leave();
-          return open();
-        },
+        openQuiz: open,
         askNext: () => mounted && widget.onOpenCheatSheet != null
             ? askStartNextCheatSheet(context)
             : Future.value(false),
         startNext: _openCheatSheet,
-      ),
-    );
-  }
-
-  void _openQuickSettings() {
-    showModalBottomSheet<void>(
-      context: context,
-      builder: (_) => QuickSettingsSheet(
-        display: _display.display,
-        onChanged: _display.change,
       ),
     );
   }
@@ -298,6 +281,21 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
       _session.flush();
       _leave(() => widget.onOpenCheatSheet?.call(at));
     }
+  }
+
+  /// The "Cheat sheet" button: before a new sheet, asks about the quiz of the
+  /// last one (T-144).
+  void _openCheatSheetChecked() {
+    final at = _session.current;
+    if (at == null) return;
+    unawaited(
+      _beforeSheet.open(
+        at: at,
+        openQuiz: _openQuiz,
+        ask: () => mounted ? askQuizBeforeSheet(context) : Future.value(),
+        openSheet: () => mounted ? _openCheatSheet(at) : null,
+      ),
+    );
   }
 
   @override
@@ -340,8 +338,10 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
     display: _display.display,
     onToggleMode: _display.toggleMode,
     onToggleTranslate: _display.toggleTranslate,
-    onOpenQuickSettings: _openQuickSettings,
-    onOpenCheatSheet: widget.onOpenCheatSheet == null ? null : _openCheatSheet,
+    onOpenQuickSettings: () => showQuickSettingsSheet(context, _display),
+    onOpenCheatSheet: widget.onOpenCheatSheet == null
+        ? null
+        : _openCheatSheetChecked,
     onOpenHistory: widget.onOpenHistory == null
         ? null
         : () => _leave(widget.onOpenHistory!),

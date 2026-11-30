@@ -802,6 +802,187 @@ void main() {
     });
   });
 
+  group('quiz before a new cheat sheet (T-144)', () {
+    const question = "You haven't taken the quiz for the last cheat sheet";
+    final to = at(1, 0.6);
+
+    Future<void> saveSheet({
+      DateTime? quizAt,
+      List<String> lemmas = const ['cargo'],
+    }) => cheatSheets.save(
+      CheatSheetSnapshot(
+        book: id,
+        shownAt: DateTime.utc(2024, 5, 1, 12),
+        lemmas: lemmas,
+        from: at(1, 0.2),
+        to: to,
+        quizAt: quizAt,
+      ),
+    );
+
+    late List<Locator> sheets;
+    late Completer<bool> quiz;
+    late int quizOpened;
+
+    /// Opens the reader at [place], with both callbacks when [withQuiz].
+    Future<void> openAt(
+      WidgetTester tester,
+      Locator place, {
+      bool withQuiz = true,
+    }) async {
+      await tester.pumpWidget(
+        app(
+          onOpenCheatSheet: sheets.add,
+          onOpenQuiz: withQuiz
+              ? () {
+                  quizOpened++;
+                  quiz = Completer<bool>();
+                  return quiz.future;
+                }
+              : null,
+        ),
+      );
+      await tester.pump();
+      await tester.pump();
+      engines.single.emit(PositionChanged(place));
+      await tester.pump();
+      await tester.pump();
+    }
+
+    /// Presses the button; the log is read a moment later.
+    Future<void> pressSheetButton(WidgetTester tester) async {
+      await tester.tap(find.byTooltip('Cheat sheet'));
+      await tester.runAsync(pumpEventQueue);
+      await tester.pump();
+    }
+
+    Future<DateTime?> quizAt(WidgetTester tester) async =>
+        (await tester.runAsync(() => cheatSheets.watch(id).first))!.quizAt;
+
+    setUp(() {
+      sheets = [];
+      quizOpened = 0;
+      quiz = Completer<bool>();
+    });
+
+    macTest('a new sheet with an untaken quiz asks first and opens nothing', (
+      tester,
+    ) async {
+      await saveSheet();
+      await openAt(tester, at(2, 0));
+      // Take the card out of the way: the question is the button's.
+      await tester.tap(find.text('Not now'));
+      await tester.pump();
+      await saveSheet();
+      await tester.pump();
+      await pressSheetButton(tester);
+      expect(find.text(question), findsOneWidget);
+      expect(find.text('Take the quiz'), findsOneWidget);
+      expect(find.text('Skip'), findsOneWidget);
+      expect(sheets, isEmpty);
+      expect(quizOpened, 0);
+      await close(tester);
+    });
+
+    macTest('"Take the quiz" opens the quiz, then the cheat sheet', (
+      tester,
+    ) async {
+      await saveSheet();
+      await openAt(tester, at(2, 0));
+      await pressSheetButton(tester);
+      await tester.tap(find.text('Take the quiz'));
+      await tester.pump();
+      expect(quizOpened, 1);
+      expect(sheets, isEmpty);
+
+      quiz.complete(true);
+      await tester.pumpAndSettle();
+      expect(sheets, [at(2, 0)]);
+      await close(tester);
+    });
+
+    macTest('a quiz that was not saved opens the cheat sheet too', (
+      tester,
+    ) async {
+      await saveSheet();
+      await openAt(tester, at(2, 0));
+      await pressSheetButton(tester);
+      await tester.tap(find.text('Take the quiz'));
+      await tester.pump();
+      quiz.complete(false);
+      await tester.pumpAndSettle();
+      expect(sheets, [at(2, 0)]);
+      await close(tester);
+    });
+
+    macTest('"Skip" writes quizAt and opens the cheat sheet', (tester) async {
+      await saveSheet();
+      await openAt(tester, at(2, 0));
+      await pressSheetButton(tester);
+      await tester.tap(find.text('Skip'));
+      await tester.pumpAndSettle();
+      expect(quizOpened, 0);
+      expect(sheets, [at(2, 0)]);
+      expect(await quizAt(tester), isNotNull);
+      await close(tester);
+    });
+
+    macTest('closing the question opens nothing and writes nothing', (
+      tester,
+    ) async {
+      await saveSheet();
+      await openAt(tester, at(2, 0));
+      await pressSheetButton(tester);
+      // Tap outside the dialog.
+      await tester.tapAt(const Offset(2, 2));
+      await tester.pumpAndSettle();
+      expect(find.text(question), findsNothing);
+      expect(sheets, isEmpty);
+      expect(quizOpened, 0);
+      expect(await quizAt(tester), isNull);
+      await close(tester);
+    });
+
+    macTest('no question when the saved sheet opens (before its end)', (
+      tester,
+    ) async {
+      await saveSheet();
+      await openAt(tester, at(1, 0.3));
+      await pressSheetButton(tester);
+      expect(find.text(question), findsNothing);
+      expect(sheets, [at(1, 0.3)]);
+      await close(tester);
+    });
+
+    macTest('no question once the quiz was taken or skipped', (tester) async {
+      await saveSheet(quizAt: DateTime.utc(2024, 5, 2));
+      await openAt(tester, at(2, 0));
+      await pressSheetButton(tester);
+      expect(find.text(question), findsNothing);
+      expect(sheets, [at(2, 0)]);
+      await close(tester);
+    });
+
+    macTest('no question without words in the last sheet', (tester) async {
+      await saveSheet(lemmas: const []);
+      await openAt(tester, at(2, 0));
+      await tester.tap(find.text('Not now'));
+      await pressSheetButton(tester);
+      expect(find.text(question), findsNothing);
+      expect(sheets, [at(2, 0)]);
+      await close(tester);
+    });
+
+    macTest('no question without the quiz callback', (tester) async {
+      await saveSheet();
+      await openAt(tester, at(2, 0), withQuiz: false);
+      await pressSheetButton(tester);
+      expect(find.text(question), findsNothing);
+      expect(sheets, [at(2, 0)]);
+      await close(tester);
+    });
+  });
+
   group('progress panel', () {
     // Chapters of 4, 4, 6 and 5 characters: 19 in all.
     String caption(WidgetTester tester) => tester

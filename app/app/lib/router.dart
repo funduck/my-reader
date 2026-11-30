@@ -105,6 +105,9 @@ GoRouter createRouter({String initialLocation = Routes.library}) {
             key: ValueKey('${bookId.value}|$param'),
             bookId: bookId,
             from: parseLocatorParam(param),
+            onTakeQuiz: () async {
+              await context.push<bool>(Routes.quizFor(bookId.value));
+            },
             onWordTap: (sheetContext, query) => unawaited(
               showLookupSheet(
                 sheetContext,
