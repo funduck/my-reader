@@ -117,6 +117,10 @@
       }
     }
   },
+  "historyReviewFilter": "To review",
+  "historyNoReview": "Nothing to review.",
+  "historyReviewAdd": "Add to review",
+  "historyReviewRemove": "Remove from review",
   "lookupSomethingWrong": "Something went wrong.",
   "lookupNothingFound": "Nothing found for \"{text}\".",
   "@lookupNothingFound": {

@@ -153,6 +153,18 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get historyReviewFilter => 'To review';
+
+  @override
+  String get historyNoReview => 'Nothing to review.';
+
+  @override
+  String get historyReviewAdd => 'Add to review';
+
+  @override
+  String get historyReviewRemove => 'Remove from review';
+
+  @override
   String get lookupSomethingWrong => 'Something went wrong.';
 
   @override

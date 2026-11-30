@@ -334,6 +334,30 @@ abstract class AppLocalizations {
   /// **'Phrases are unavailable: {error}'**
   String historyPhrasesUnavailable(String error);
 
+  /// No description provided for @historyReviewFilter.
+  ///
+  /// In en, this message translates to:
+  /// **'To review'**
+  String get historyReviewFilter;
+
+  /// No description provided for @historyNoReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing to review.'**
+  String get historyNoReview;
+
+  /// No description provided for @historyReviewAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to review'**
+  String get historyReviewAdd;
+
+  /// No description provided for @historyReviewRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from review'**
+  String get historyReviewRemove;
+
   /// No description provided for @lookupSomethingWrong.
   ///
   /// In en, this message translates to:
