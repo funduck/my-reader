@@ -35,6 +35,7 @@ void main() {
       expect(term.status, TermStatus.known);
       expect(term.lookupCount, 0);
       expect(term.eventIds, isEmpty);
+      expect(term.origin, TermOrigin.cheatSheet);
       expect(term.level, CefrLevel.a2);
       expect(await terms.find('run', 'en'), term);
     },
@@ -47,6 +48,7 @@ void main() {
 
   test('an existing term changes only its status', () async {
     const existing = Term(
+      origin: TermOrigin.lookup,
       id: TermId('t1'),
       normalized: 'run',
       language: 'en',
@@ -57,6 +59,7 @@ void main() {
     await terms.save(existing);
     final term = await setStatus('run', TermStatus.known);
     expect(term, existing.copyWith(status: TermStatus.known));
+    expect(term.origin, TermOrigin.lookup);
     expect(term.id, existing.id);
     expect(term.level, CefrLevel.b1);
     expect(terms.terms.values.single, term);

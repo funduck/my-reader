@@ -1379,6 +1379,7 @@ void main() {
       for (final lemma in ['sand', 'spice']) {
         await terms.save(
           Term(
+            origin: TermOrigin.lookup,
             id: TermId('t-$lemma'),
             normalized: lemma,
             language: 'en',
@@ -1606,6 +1607,7 @@ void main() {
 
       await terms.save(
         const Term(
+          origin: TermOrigin.lookup,
           id: TermId('t-cargo'),
           normalized: 'cargo',
           language: 'en',
@@ -1621,6 +1623,7 @@ void main() {
     });
 
     Term seen(String word, {int lookups = 1, String language = 'en'}) => Term(
+      origin: TermOrigin.lookup,
       id: TermId('t-$language-$word'),
       normalized: word,
       language: language,

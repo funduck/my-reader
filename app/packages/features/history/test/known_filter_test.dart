@@ -45,6 +45,7 @@ void main() {
     TermStatus status = TermStatus.learning,
   }) => terms.save(
     Term(
+      origin: TermOrigin.lookup,
       id: TermId('t-$word'),
       normalized: word,
       language: 'en',

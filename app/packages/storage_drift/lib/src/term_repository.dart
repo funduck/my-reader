@@ -72,6 +72,7 @@ final class DriftTermRepository implements TermRepository {
             status: term.status,
             level: term.level,
             review: Value(term.review),
+            origin: Value(term.origin),
           ),
         );
     await (_db.delete(
@@ -108,6 +109,7 @@ final class DriftTermRepository implements TermRepository {
             language: language,
             lookupCount: 1,
             eventIds: [event],
+            origin: TermOrigin.lookup,
             level: level,
           )
         : existing.copyWith(
@@ -142,6 +144,7 @@ final class DriftTermRepository implements TermRepository {
           status: row.status,
           level: row.level,
           review: row.review,
+          origin: row.origin,
         ),
     ];
   }

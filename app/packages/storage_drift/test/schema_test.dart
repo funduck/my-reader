@@ -322,7 +322,7 @@ void main() {
 
     final db = AppDatabase(schema.newConnection());
     addTearDown(db.close);
-    await verifier.migrateAndValidate(db, 6);
+    await verifier.migrateAndValidate(db, AppDatabase.currentSchemaVersion);
 
     // Old rows: not in the repetition, quiz not taken, the rest as it was.
     final term = await db.termRepository.find('run', 'en');
@@ -345,5 +345,32 @@ void main() {
     final marked = await db.cheatSheetLog.watch(book).first;
     expect(marked?.quizAt, at);
     expect(marked, snapshot?.copyWith(quizAt: at));
+  });
+
+  test('v6 terms get an origin from their lookup count', () async {
+    final schema = await verifier.schemaAt(6);
+    const insert =
+        'INSERT INTO terms (id, normalized, language, lookup_count, status, '
+        'level, review) VALUES (?, ?, ?, ?, ?, ?, ?)';
+    schema.rawDatabase
+      ..execute(insert, ['t1', 'run', 'en', 3, 'learning', 'b1', 0])
+      ..execute(insert, ['t2', 'spice', 'en', 0, 'known', 'c1', 0])
+      ..execute(insert, ['t3', 'gave up', 'en', 1, 'learning', 'unknown', 1]);
+
+    final db = AppDatabase(schema.newConnection());
+    addTearDown(db.close);
+    await verifier.migrateAndValidate(db, AppDatabase.currentSchemaVersion);
+
+    // Looked up at least once: `lookup`; never looked up: `cheatSheet`.
+    final repository = db.termRepository;
+    expect((await repository.find('run', 'en'))?.origin, TermOrigin.lookup);
+    final spice = await repository.find('spice', 'en');
+    expect(spice?.origin, TermOrigin.cheatSheet);
+    expect(spice?.status, TermStatus.known);
+    expect((await repository.find('gave up', 'en'))?.origin, TermOrigin.lookup);
+
+    // The origin is written and read back.
+    await repository.save(spice!.copyWith(origin: TermOrigin.lookup));
+    expect((await repository.find('spice', 'en'))?.origin, TermOrigin.lookup);
   });
 }

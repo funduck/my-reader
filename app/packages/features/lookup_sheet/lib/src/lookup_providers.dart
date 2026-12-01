@@ -1,4 +1,5 @@
 import 'package:core/application.dart';
+import 'package:core/domain_books.dart';
 import 'package:core/domain_lookup.dart';
 import 'package:core/ports.dart';
 import 'package:features_common/features_common.dart';
@@ -21,8 +22,34 @@ final Provider<LookupSelection> lookupSelectionProvider =
         profiles: profiles,
         clock: ref.watch(clockProvider),
         ids: ref.watch(idGeneratorProvider),
+        cheatSheets: _LazyCheatSheetLog(ref),
       );
     });
+
+/// The `CheatSheetLog` port, resolved when a translation is recorded and not
+/// when the scenario is built.
+///
+/// `LookupSelection` reads the log only to decide the origin of a term, and a
+/// failed read there already counts as "outside the window" (a warning, the
+/// lookup is still recorded). An unwired port fails the same way, so the
+/// translation never depends on this secondary port.
+class _LazyCheatSheetLog implements CheatSheetLog {
+  new(this._ref);
+
+  final Ref _ref;
+
+  CheatSheetLog get _log => _ref.read(cheatSheetLogProvider);
+
+  @override
+  Future<void> save(CheatSheetSnapshot snapshot) => _log.save(snapshot);
+
+  @override
+  Future<void> markQuizzed(BookId book, DateTime at) =>
+      _log.markQuizzed(book, at);
+
+  @override
+  Stream<CheatSheetSnapshot?> watch(BookId book) => _log.watch(book);
+}
 
 /// The provider of phrase translations (DeepL).
 ///

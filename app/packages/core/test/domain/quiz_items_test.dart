@@ -22,6 +22,7 @@ Term _term(
   TermStatus status = TermStatus.learning,
   bool review = false,
 }) => Term(
+  origin: TermOrigin.lookup,
   id: TermId('t-$key'),
   normalized: key,
   language: 'en',

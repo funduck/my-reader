@@ -196,6 +196,7 @@ void main() {
 
 Future<void> _markKnown(QuizPorts ports, String key) => ports.terms.save(
   Term(
+    origin: TermOrigin.lookup,
     id: TermId('t-$key'),
     normalized: key,
     language: 'en',

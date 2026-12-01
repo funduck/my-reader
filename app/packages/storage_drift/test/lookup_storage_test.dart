@@ -273,6 +273,7 @@ void main() {
       const ids = [LookupEventId('z'), LookupEventId('a'), LookupEventId('m')];
       await terms.save(
         const Term(
+          origin: TermOrigin.lookup,
           id: TermId('t1'),
           normalized: 'run',
           language: 'en',
@@ -283,10 +284,45 @@ void main() {
       expect((await terms.find('run', 'en'))!.eventIds, ids);
     });
 
+    test(
+      'origin is stored and read back, upsert makes a lookup term',
+      () async {
+        final terms = _inMemory().termRepository;
+        await terms.save(
+          const Term(
+            id: TermId('t1'),
+            normalized: 'spice',
+            language: 'en',
+            lookupCount: 0,
+            eventIds: [],
+            origin: TermOrigin.cheatSheet,
+          ),
+        );
+        expect(
+          (await terms.find('spice', 'en'))?.origin,
+          TermOrigin.cheatSheet,
+        );
+        expect(
+          (await terms.watchAll().first).single.origin,
+          TermOrigin.cheatSheet,
+        );
+
+        final created = await terms.upsert(
+          id: const TermId('t2'),
+          lemma: 'run',
+          language: 'en',
+          event: const LookupEventId('e1'),
+        );
+        expect(created.origin, TermOrigin.lookup);
+        expect((await terms.find('run', 'en'))?.origin, TermOrigin.lookup);
+      },
+    );
+
     test('allLemmas returns lemmas by language and status', () async {
       final terms = _inMemory().termRepository;
       Term term(String id, String lemma, String lang, TermStatus status) =>
           Term(
+            origin: TermOrigin.lookup,
             id: TermId(id),
             normalized: lemma,
             language: lang,

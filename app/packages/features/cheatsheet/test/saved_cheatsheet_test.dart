@@ -288,6 +288,7 @@ void main() {
         'makes it learning', (tester) async {
       await terms.save(
         const Term(
+          origin: TermOrigin.lookup,
           id: TermId('t-w03'),
           normalized: 'w03',
           language: 'en',

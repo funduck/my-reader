@@ -64,6 +64,7 @@ void main() {
 
   Future<void> term(String word, List<String> eventIds) => terms.save(
     Term(
+      origin: TermOrigin.lookup,
       id: TermId('t-$word'),
       normalized: word,
       language: 'en',
