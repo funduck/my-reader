@@ -2,3 +2,4 @@
 .claude/worktrees/
 .idea/
 *.iml
+__pycache__/

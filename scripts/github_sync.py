@@ -91,8 +91,8 @@ def map_status(raw: str) -> str:
         return "Ждёт"
     if s.startswith("частично") or s.startswith("в работе"):
         return "В работе"
-    if s.startswith("в задачах"):
-        return "В задачах"
+    if s.startswith("в задач") or s.startswith("в вехе"):
+        return "Готово" if re.search(r"\bdone\b", s) else "В задачах"
     if s.startswith("открыт") or s.startswith("backlog"):
         return "Бэклог"
     print(f"warning: unknown status {raw!r}, using К работе", file=sys.stderr)
