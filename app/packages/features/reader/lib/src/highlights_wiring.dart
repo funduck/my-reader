@@ -20,7 +20,6 @@ ReaderHighlightsController buildHighlightsController(
   wordSource: (onChanged) => WordHighlightSource(
     book: bookId,
     cheatSheets: ref.read(cheatSheetLogProvider),
-    journal: ref.read(lookupJournalProvider),
     terms: ref.read(termRepositoryProvider),
     analyzer: ref.read(textAnalyzerProvider),
     onChanged: onChanged,

@@ -145,7 +145,6 @@ void main() {
   late List<_FakeEngine> engines;
   late _FakeChrome chrome;
   late FakeCheatSheetLog cheatSheets;
-  late FakeLookupJournal journal;
   late FakeTermRepository terms;
   final navigator = GlobalKey<NavigatorState>();
   late List<({String text, Locator at, String sentence})> lookups;
@@ -174,7 +173,6 @@ void main() {
     engines = [];
     chrome = _FakeChrome();
     cheatSheets = FakeCheatSheetLog();
-    journal = FakeLookupJournal();
     _engineView = null;
     lookups = [];
     lookupOpen = null;
@@ -203,7 +201,6 @@ void main() {
       progressRepositoryProvider.overrideWithValue(progress),
       profileRepositoryProvider.overrideWithValue(profiles),
       cheatSheetLogProvider.overrideWithValue(cheatSheets),
-      lookupJournalProvider.overrideWithValue(journal),
       termRepositoryProvider.overrideWithValue(terms),
       textAnalyzerProvider.overrideWithValue(_WordAnalyzer()),
       cheatSheetGeneratorProvider.overrideWithValue(generator),
@@ -1253,15 +1250,24 @@ void main() {
     await close(tester);
   });
 
-  group('word highlights (T-119)', () {
+  group('word highlights (T-119, T-146)', () {
     final shownAt = DateTime.utc(2024, 5, 1, 12);
-    var eventNo = 0;
+    var termNo = 0;
 
-    LookupEvent event(String text, DateTime when) => LookupEvent(
-      id: LookupEventId('e${eventNo++}'),
-      query: LookupQuery(text: text, mode: LookupMode.enEn, locator: at(0, 0)),
-      result: const LookupResult(provider: ProviderId('p'), senses: []),
-      at: when,
+    Future<void> saveTerm(
+      String lemma, {
+      TermOrigin origin = TermOrigin.lookup,
+      TermStatus status = TermStatus.learning,
+    }) => terms.save(
+      Term(
+        origin: origin,
+        id: TermId('t${termNo++}'),
+        normalized: lemma,
+        language: 'en',
+        lookupCount: origin == TermOrigin.lookup ? 1 : 0,
+        eventIds: const [],
+        status: status,
+      ),
     );
 
     Set<String> words(_FakeEngine e, HighlightKind kind) =>
@@ -1269,14 +1275,24 @@ void main() {
         ? const {}
         : e.allHighlights.last.words[kind] ?? const {};
 
-    Future<void> saveSheet(List<String> lemmas, {DateTime? when}) =>
-        cheatSheets.save(
-          CheatSheetSnapshot(
-            book: id,
-            shownAt: when ?? shownAt,
-            lemmas: lemmas,
-          ),
-        );
+    LocatorRange? scope(_FakeEngine e) => e.allHighlights.isEmpty
+        ? null
+        : e.allHighlights.last.wordScopes[HighlightKind.cheatSheet];
+
+    Future<void> saveSheet(
+      List<String> lemmas, {
+      DateTime? when,
+      Locator? from,
+      Locator? to,
+    }) => cheatSheets.save(
+      CheatSheetSnapshot(
+        book: id,
+        shownAt: when ?? shownAt,
+        lemmas: lemmas,
+        from: from,
+        to: to,
+      ),
+    );
 
     Future<void> settle(WidgetTester tester) async {
       await tester.pump();
@@ -1293,55 +1309,45 @@ void main() {
       await close(tester);
     });
 
-    macTest('a lookup after the cheat sheet is lookedUp, one before is not', (
+    macTest('a looked up word is marked without a cheat sheet', (tester) async {
+      await saveTerm('spice');
+      await saveTerm('take off');
+      await open(tester);
+      // By the lemma of the term; a phrase is left out.
+      expect(words(engines.single, HighlightKind.lookedUp), {'spice'});
+      expect(scope(engines.single), isNull);
+      await close(tester);
+    });
+
+    macTest(
+      'a looked up word is marked with a cheat sheet and after a new one',
+      (tester) async {
+        await saveTerm('spice');
+        await saveSheet(['sand']);
+        await open(tester);
+        final engine = engines.single;
+        expect(words(engine, HighlightKind.lookedUp), {'spice'});
+        expect(words(engine, HighlightKind.cheatSheet), {'sand'});
+
+        await saveSheet([
+          'water',
+        ], when: shownAt.add(const Duration(minutes: 5)));
+        await settle(tester);
+        expect(words(engine, HighlightKind.cheatSheet), {'water'});
+        expect(words(engine, HighlightKind.lookedUp), {'spice'});
+        await close(tester);
+      },
+    );
+
+    macTest('a cheat sheet word that was looked up is lookedUp only', (
       tester,
     ) async {
-      await saveSheet(['sand']);
-      await journal.record(
-        event('spice', shownAt.subtract(const Duration(minutes: 1))),
-      );
-      await journal.record(
-        event('running', shownAt.add(const Duration(minutes: 1))),
-      );
-      await journal.record(
-        event('take off', shownAt.add(const Duration(minutes: 2))),
-      );
+      await saveTerm('sand');
+      await saveSheet(['sand', 'dune']);
       await open(tester);
       final engine = engines.single;
-      // By the lemma of the term; a phrase is left out.
-      expect(words(engine, HighlightKind.lookedUp), {'run'});
-      expect(words(engine, HighlightKind.cheatSheet), {'sand'});
-      await close(tester);
-    });
-
-    macTest('without a cheat sheet every lookup of the book counts', (
-      tester,
-    ) async {
-      await journal.record(event('spice', DateTime.utc(2020)));
-      await open(tester);
-      expect(words(engines.single, HighlightKind.lookedUp), {'spice'});
-      await close(tester);
-    });
-
-    macTest('a lookup of another book does not count', (tester) async {
-      await journal.record(
-        LookupEvent(
-          id: const LookupEventId('other'),
-          query: const LookupQuery(
-            text: 'water',
-            mode: LookupMode.enEn,
-            locator: Locator(
-              book: BookId('b2'),
-              chapter: ChapterRef(href: 'c.xhtml', index: 0),
-              progression: 0,
-            ),
-          ),
-          result: const LookupResult(provider: ProviderId('p'), senses: []),
-          at: shownAt,
-        ),
-      );
-      await open(tester);
-      expect(words(engines.single, HighlightKind.lookedUp), isEmpty);
+      expect(words(engine, HighlightKind.lookedUp), {'sand'});
+      expect(words(engine, HighlightKind.cheatSheet), {'dune'});
       await close(tester);
     });
 
@@ -1349,50 +1355,57 @@ void main() {
       await open(tester);
       final engine = engines.single;
       expect(words(engine, HighlightKind.lookedUp), isEmpty);
-      await journal.record(event('water', shownAt));
+      await saveTerm('water');
       await settle(tester);
       expect(words(engine, HighlightKind.lookedUp), {'water'});
       await close(tester);
     });
 
-    macTest('a new cheat sheet resets lookedUp', (tester) async {
-      await saveSheet(['sand']);
-      await journal.record(
-        event('spice', shownAt.add(const Duration(minutes: 1))),
-      );
-      await open(tester);
-      final engine = engines.single;
-      expect(words(engine, HighlightKind.lookedUp), {'spice'});
-
-      await saveSheet(['water'], when: shownAt.add(const Duration(minutes: 5)));
-      await settle(tester);
-      expect(words(engine, HighlightKind.cheatSheet), {'water'});
-      expect(words(engine, HighlightKind.lookedUp), isEmpty);
-      await close(tester);
-    });
-
     macTest('known words are not marked', (tester) async {
       await saveSheet(['sand', 'dune']);
-      await journal.record(
-        event('spice', shownAt.add(const Duration(minutes: 1))),
-      );
-      for (final lemma in ['sand', 'spice']) {
-        await terms.save(
-          Term(
-            origin: TermOrigin.lookup,
-            id: TermId('t-$lemma'),
-            normalized: lemma,
-            language: 'en',
-            lookupCount: 1,
-            eventIds: const [],
-            status: TermStatus.known,
-          ),
-        );
-      }
+      await saveTerm('sand', status: TermStatus.known);
+      await saveTerm('spice', status: TermStatus.known);
       await open(tester);
       final engine = engines.single;
       expect(words(engine, HighlightKind.cheatSheet), {'dune'});
       expect(words(engine, HighlightKind.lookedUp), isEmpty);
+      await close(tester);
+    });
+
+    macTest('the cheat sheet words are limited to the window of the snapshot', (
+      tester,
+    ) async {
+      await saveSheet(['sand'], from: at(1, 0.2), to: at(1, 0.6));
+      await saveTerm('spice');
+      await open(tester);
+      final engine = engines.single;
+      // Inside the window the engine draws the word, outside it does not:
+      // it gets the words and the window to cut them by.
+      expect(words(engine, HighlightKind.cheatSheet), {'sand'});
+      expect(scope(engine), LocatorRange(from: at(1, 0.2), to: at(1, 0.6)));
+      // The looked up words have no window: they are marked everywhere.
+      expect(words(engine, HighlightKind.lookedUp), {'spice'});
+      expect(engine.allHighlights.last.wordScopes.keys, [
+        HighlightKind.cheatSheet,
+      ]);
+
+      await saveSheet(
+        ['water'],
+        when: shownAt.add(const Duration(minutes: 5)),
+        from: at(2, 0.1),
+        to: at(2, 0.4),
+      );
+      await settle(tester);
+      expect(words(engine, HighlightKind.cheatSheet), {'water'});
+      expect(scope(engine), LocatorRange(from: at(2, 0.1), to: at(2, 0.4)));
+      await close(tester);
+    });
+
+    macTest('a snapshot without from and to has no window', (tester) async {
+      await saveSheet(['sand']);
+      await open(tester);
+      expect(words(engines.single, HighlightKind.cheatSheet), {'sand'});
+      expect(scope(engines.single), isNull);
       await close(tester);
     });
   });
@@ -1778,7 +1791,6 @@ void main() {
           progressRepositoryProvider.overrideWithValue(progress),
           profileRepositoryProvider.overrideWithValue(profiles),
           cheatSheetLogProvider.overrideWithValue(cheatSheets),
-          lookupJournalProvider.overrideWithValue(journal),
           termRepositoryProvider.overrideWithValue(terms),
           textAnalyzerProvider.overrideWithValue(_WordAnalyzer()),
           bookFormatsProvider.overrideWithValue([adapter]),
@@ -1902,7 +1914,6 @@ void main() {
             progressRepositoryProvider.overrideWithValue(progress),
             profileRepositoryProvider.overrideWithValue(counting),
             cheatSheetLogProvider.overrideWithValue(cheatSheets),
-            lookupJournalProvider.overrideWithValue(journal),
             termRepositoryProvider.overrideWithValue(terms),
             textAnalyzerProvider.overrideWithValue(_WordAnalyzer()),
             bookFormatsProvider.overrideWithValue([adapter]),

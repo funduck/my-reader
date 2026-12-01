@@ -72,6 +72,57 @@ class ChapterLemmas {
       ];
 }
 
+/// The part of one chapter that a [LocatorRange] covers: the indexes in
+/// `ChapterText.text` from [start] to [end], both included (T-146).
+///
+/// A range that ends before the chapter or starts after it covers nothing;
+/// one that starts before the chapter covers it from its start, one that
+/// ends after it, to its end.
+class TextScope {
+  /// Creates the scope of the indexes [start]..[end]; `start > end` is empty.
+  const new(this.start, this.end);
+
+  /// No index of the chapter.
+  static const TextScope empty = TextScope(1, 0);
+
+  /// First index covered.
+  final int start;
+
+  /// Last index covered.
+  final int end;
+
+  /// Whether the index [index] of the chapter text is covered.
+  bool contains(int index) => start <= index && index <= end;
+}
+
+/// The part of chapter [chapter] (its [text]) that [range] covers, found by
+/// the chapter and the place in the chapter of its ends, as the margin marks
+/// are placed (T-133): a locator is resolved by its hint, its quote, then its
+/// `progression`.
+TextScope scopeIn(LocatorRange range, ChapterText text, int chapter) {
+  var start = 0;
+  var end = text.text.length;
+  final from = range.from;
+  if (from != null) {
+    if (from.chapter.index > chapter) return TextScope.empty;
+    if (from.chapter.index == chapter) {
+      start = text.indexOf(
+        resolveLocator(locator: from, chapter: chapter, text: text),
+      );
+    }
+  }
+  final to = range.to;
+  if (to != null) {
+    if (to.chapter.index < chapter) return TextScope.empty;
+    if (to.chapter.index == chapter) {
+      end = text.indexOf(
+        resolveLocator(locator: to, chapter: chapter, text: text),
+      );
+    }
+  }
+  return TextScope(start, end);
+}
+
 /// What [ReaderHighlights] mark in one chapter, by block.
 ///
 /// The places and the margin marks are resolved at once; the words are looked
@@ -113,7 +164,18 @@ class ChapterHighlights {
       [
         for (final kind in HighlightKind.values)
           if (highlights.words[kind] case final words? when words.isNotEmpty)
-            (kind, words),
+            (
+              kind,
+              words,
+              switch (highlights.wordScopes[kind]) {
+                final scope? when !scope.isUnbounded => scopeIn(
+                  scope,
+                  text,
+                  chapter,
+                ),
+                _ => null,
+              },
+            ),
       ],
       lemmas,
       marks,
@@ -137,8 +199,9 @@ class ChapterHighlights {
 
   final Map<int, List<BlockHighlight>> _ranges;
 
-  // Kinds that have words, in priority order.
-  final List<(HighlightKind, Set<String>)> _words;
+  // Kinds that have words, in priority order, with the part of the chapter
+  // where the words are drawn (null: all of it).
+  final List<(HighlightKind, Set<String>, TextScope?)> _words;
   final ChapterLemmas _lemmas;
   final Map<int, List<ReaderMark>> _marks;
   final Map<int, List<BlockHighlight>> _blocks = {};
@@ -154,8 +217,10 @@ class ChapterHighlights {
     final result = [...?_ranges[block]];
     if (_words.isNotEmpty) {
       for (final word in _lemmas.of(block)) {
-        for (final (kind, lemmas) in _words) {
-          if (lemmas.contains(word.lemma)) {
+        final index = text.indexOf(BlockPosition(block, word.start));
+        for (final (kind, lemmas, scope) in _words) {
+          if (lemmas.contains(word.lemma) &&
+              (scope == null || scope.contains(index))) {
             result.add((start: word.start, end: word.end, kind: kind));
             break;
           }

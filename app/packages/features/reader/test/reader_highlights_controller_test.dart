@@ -132,6 +132,84 @@ void main() {
     });
   });
 
+  group('composeHighlights: the window of the cheat sheet (T-146)', () {
+    const allOn = HighlightPrefs(difficult: true);
+    final window = LocatorRange(from: at(1, 0.2), to: at(1, 0.6));
+    final words = WordHighlightSets(
+      cheatSheet: const {'cargo'},
+      lookedUp: const {'dusk'},
+      cheatSheetWindow: window,
+    );
+
+    test('the range of the snapshot limits the cheatSheet words only', () {
+      final h = composeHighlights(prefs: allOn, words: words);
+      expect(h.wordScopes, {HighlightKind.cheatSheet: window});
+      expect(h.words.keys.toSet(), {
+        HighlightKind.cheatSheet,
+        HighlightKind.lookedUp,
+      });
+    });
+
+    test('without a window there is no range', () {
+      final h = composeHighlights(
+        prefs: allOn,
+        words: const WordHighlightSets(cheatSheet: {'cargo'}),
+      );
+      expect(h.wordScopes, isEmpty);
+      expect(h.words.keys, [HighlightKind.cheatSheet]);
+    });
+
+    test('a window with only one end is passed on', () {
+      final open = LocatorRange(from: at(1, 0.2));
+      final h = composeHighlights(
+        prefs: allOn,
+        words: WordHighlightSets(
+          cheatSheet: const {'cargo'},
+          cheatSheetWindow: open,
+        ),
+      );
+      expect(h.wordScopes, {HighlightKind.cheatSheet: open});
+    });
+
+    test('a switched off kind has no range, nor has an empty set', () {
+      expect(
+        composeHighlights(
+          prefs: allOn.copyWith(cheatSheet: false),
+          words: words,
+        ).wordScopes,
+        isEmpty,
+      );
+      expect(
+        composeHighlights(prefs: allOn.copyWith(enabled: false), words: words),
+        ReaderHighlights.none,
+      );
+      expect(
+        composeHighlights(
+          prefs: allOn,
+          words: WordHighlightSets(cheatSheetWindow: window),
+        ),
+        ReaderHighlights.none,
+      );
+    });
+
+    test('the window is part of the sets equality', () {
+      expect(
+        words,
+        WordHighlightSets(
+          cheatSheet: const {'cargo'},
+          lookedUp: const {'dusk'},
+          cheatSheetWindow: LocatorRange(from: at(1, 0.2), to: at(1, 0.6)),
+        ),
+      );
+      expect(
+        words,
+        isNot(
+          const WordHighlightSets(cheatSheet: {'cargo'}, lookedUp: {'dusk'}),
+        ),
+      );
+    });
+  });
+
   group('ReaderHighlightsController', () {
     late FakeProfileRepository profiles;
     late FakeEngine engine;

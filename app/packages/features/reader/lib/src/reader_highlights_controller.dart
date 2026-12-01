@@ -17,7 +17,9 @@ final Logger _log = Logger('ReaderHighlightsController');
 /// (the word whose translation is open); `recent` holds [recent]. Word kinds
 /// follow the switches of [prefs]: none while `prefs.enabled` is off. Empty
 /// kinds are left out, so with nothing to show the result equals
-/// [ReaderHighlights.none]. [cheatSheetMarks] go to `ReaderHighlights.marks`
+/// [ReaderHighlights.none]. The `cheatSheet` words are drawn only inside
+/// `words.cheatSheetWindow` (`ReaderHighlights.wordScopes`, T-146); without a
+/// window, everywhere. [cheatSheetMarks] go to `ReaderHighlights.marks`
 /// as they are: they are signs on the margin, not word highlights, so the
 /// switches of [prefs] do not touch them.
 ReaderHighlights composeHighlights({
@@ -43,6 +45,11 @@ ReaderHighlights composeHighlights({
       if (on(prefs.lookedUp, words.lookedUp))
         HighlightKind.lookedUp: words.lookedUp,
       if (on(prefs.difficult, difficult)) HighlightKind.difficult: difficult,
+    },
+    wordScopes: {
+      if (on(prefs.cheatSheet, words.cheatSheet) &&
+          words.cheatSheetWindow != null)
+        HighlightKind.cheatSheet: words.cheatSheetWindow!,
     },
     marks: cheatSheetMarks,
   );
