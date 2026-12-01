@@ -178,8 +178,10 @@ class CheatSheetKnown extends Notifier<Set<String>> {
 /// sheet, and only then.
 ///
 /// While the list is loading or failed nothing is written; an empty shown
-/// list is written as an empty snapshot. A failed write is logged and does not
-/// throw, so the caller goes on to the reader.
+/// list is written as an empty snapshot. After a successful write every row
+/// without a term gets one with `origin: cheatSheet` (`RecordCheatSheetTerms`,
+/// B-029). A failed write is logged and does not throw, so the caller goes on
+/// to the reader.
 Future<void> saveShownCheatSheet(
   ProviderContainer container,
   CheatSheetRequest request,
@@ -203,10 +205,26 @@ Future<void> saveShownCheatSheet(
             items: items.value,
           ),
         );
+    // The words came from the cheat sheet: remember it (B-029). The snapshot
+    // stays saved when this fails.
+    await container.read(recordCheatSheetTermsProvider)(items.value);
   } on Object catch (error, stack) {
     log.warning('Cannot save the shown cheat sheet', error, stack);
   }
 }
+
+/// The scenario that gives the rows of a read cheat sheet their terms (B-029),
+/// built from the port providers of `features_common`.
+final Provider<RecordCheatSheetTerms> recordCheatSheetTermsProvider =
+    Provider<RecordCheatSheetTerms>(
+      (ref) => RecordCheatSheetTerms(
+        terms: ref.watch(termRepositoryProvider),
+        levels: ref.watch(levelDictionaryProvider),
+        ids: ref.watch(idGeneratorProvider),
+        analyzer: ref.watch(textAnalyzerProvider),
+      ),
+      name: 'recordCheatSheetTermsProvider',
+    );
 
 /// The rows to show: the candidates of the sheet cut by the level and the
 /// limit of the profile, without the words marked known on the screen.

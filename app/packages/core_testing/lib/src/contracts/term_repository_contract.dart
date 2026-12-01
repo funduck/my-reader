@@ -12,6 +12,7 @@ Term _term(
   TermStatus status = TermStatus.learning,
   bool noEvents = false,
 }) => Term(
+  origin: TermOrigin.lookup,
   id: TermId(id),
   normalized: word,
   language: language,
@@ -42,6 +43,7 @@ void termRepositoryContract(FutureOr<TermRepository> Function() create) {
     test('a term with no events is stored and read back (T-098)', () async {
       // A word marked "known" from the cheat sheet was never looked up.
       const term = Term(
+        origin: TermOrigin.lookup,
         id: TermId('t1'),
         normalized: 'word',
         language: 'en',

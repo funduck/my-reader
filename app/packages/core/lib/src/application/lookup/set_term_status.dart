@@ -1,5 +1,6 @@
 import '../../domain/lookup/ids.dart';
 import '../../domain/lookup/term.dart';
+import '../../domain/lookup/term_origin.dart';
 import '../../domain/lookup/term_status.dart';
 import '../../ports/id_generator.dart';
 import '../../ports/level_dictionary.dart';
@@ -9,8 +10,10 @@ import '../../ports/repositories.dart';
 ///
 /// Works on a term key, the same one `LookupSelection` writes into
 /// `Term.normalized` (see `termKey`). A word that was never looked up (marked
-/// from the cheat sheet) gets a term with no lookups and no events, so the
-/// mark survives; its level comes from the [LevelDictionary]. For an existing
+/// from the cheat sheet) gets a term with no lookups and no events and
+/// `origin: cheatSheet` (B-029: only the words of a cheat sheet have this
+/// button), so the mark survives; its level comes from the [LevelDictionary].
+/// For an existing
 /// term only the status changes, and only if it differs.
 class SetTermStatus {
   /// Creates the scenario.
@@ -36,6 +39,7 @@ class SetTermStatus {
         language: language,
         lookupCount: 0,
         eventIds: const [],
+        origin: TermOrigin.cheatSheet,
         status: status,
         level: _levels.levelOf(normalized).level,
       );

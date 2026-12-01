@@ -36,7 +36,7 @@ class AppDatabase extends _$AppDatabase {
   new(super.e);
 
   /// Current schema version; bump it and add a step to [migration] together.
-  static const int currentSchemaVersion = 6;
+  static const int currentSchemaVersion = 7;
 
   @override
   int get schemaVersion => currentSchemaVersion;
@@ -86,6 +86,16 @@ class AppDatabase extends _$AppDatabase {
       }
       if (from >= 4 && from < 6) {
         await m.addColumn(cheatSheetSnapshots, cheatSheetSnapshots.quizAt);
+      }
+      // v7: where the term came from. Only where `terms` already exists at
+      // `from` (a later `createTable` builds it with the column). The column
+      // is added with the default `lookup`; terms that were never looked up
+      // (marked from a cheat sheet) are `cheatSheet`.
+      if (from >= 2 && from < 7) {
+        await m.addColumn(terms, terms.origin);
+        await customStatement(
+          "UPDATE terms SET origin = 'cheatSheet' WHERE lookup_count = 0",
+        );
       }
     },
   );

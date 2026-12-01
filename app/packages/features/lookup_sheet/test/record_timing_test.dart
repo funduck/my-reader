@@ -73,6 +73,7 @@ class _Selection implements LookupSelection {
   Future<Term> record(LookupOutcome outcome) async {
     recorded.add(outcome.event);
     return Term(
+      origin: TermOrigin.lookup,
       id: const TermId('t'),
       normalized: 'cat',
       language: 'en',

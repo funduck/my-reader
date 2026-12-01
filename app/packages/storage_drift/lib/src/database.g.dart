@@ -1879,6 +1879,16 @@ class $TermsTable extends Terms with TableInfo<$TermsTable, TermRow> {
     defaultValue: const Constant(false),
   );
   @override
+  late final GeneratedColumnWithTypeConverter<TermOrigin, String> origin =
+      GeneratedColumn<String>(
+        'origin',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+        defaultValue: Constant(TermOrigin.lookup.name),
+      ).withConverter<TermOrigin>($TermsTable.$converterorigin);
+  @override
   List<GeneratedColumn> get $columns => [
     id,
     normalized,
@@ -1887,6 +1897,7 @@ class $TermsTable extends Terms with TableInfo<$TermsTable, TermRow> {
     status,
     level,
     review,
+    origin,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -1979,6 +1990,12 @@ class $TermsTable extends Terms with TableInfo<$TermsTable, TermRow> {
         DriftSqlType.bool,
         data['${effectivePrefix}review'],
       )!,
+      origin: $TermsTable.$converterorigin.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}origin'],
+        )!,
+      ),
     );
   }
 
@@ -1991,6 +2008,8 @@ class $TermsTable extends Terms with TableInfo<$TermsTable, TermRow> {
       const EnumNameConverter<TermStatus>(TermStatus.values);
   static JsonTypeConverter2<CefrLevel, String, String> $converterlevel =
       const EnumNameConverter<CefrLevel>(CefrLevel.values);
+  static JsonTypeConverter2<TermOrigin, String, String> $converterorigin =
+      const EnumNameConverter<TermOrigin>(TermOrigin.values);
 }
 
 class TermRow extends DataClass implements Insertable<TermRow> {
@@ -2015,6 +2034,10 @@ class TermRow extends DataClass implements Insertable<TermRow> {
   /// `Term.review`: the term is in the repetition. Added in v6; rows written
   /// before read as false.
   final bool review;
+
+  /// `TermOrigin` name. Added in v7; the migration sets it for old rows from
+  /// `lookup_count` (the default only fills the column before that).
+  final TermOrigin origin;
   const TermRow({
     required this.id,
     required this.normalized,
@@ -2023,6 +2046,7 @@ class TermRow extends DataClass implements Insertable<TermRow> {
     required this.status,
     required this.level,
     required this.review,
+    required this.origin,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -2040,6 +2064,11 @@ class TermRow extends DataClass implements Insertable<TermRow> {
       map['level'] = Variable<String>($TermsTable.$converterlevel.toSql(level));
     }
     map['review'] = Variable<bool>(review);
+    {
+      map['origin'] = Variable<String>(
+        $TermsTable.$converterorigin.toSql(origin),
+      );
+    }
     return map;
   }
 
@@ -2052,6 +2081,7 @@ class TermRow extends DataClass implements Insertable<TermRow> {
       status: Value(status),
       level: Value(level),
       review: Value(review),
+      origin: Value(origin),
     );
   }
 
@@ -2072,6 +2102,9 @@ class TermRow extends DataClass implements Insertable<TermRow> {
         serializer.fromJson<String>(json['level']),
       ),
       review: serializer.fromJson<bool>(json['review']),
+      origin: $TermsTable.$converterorigin.fromJson(
+        serializer.fromJson<String>(json['origin']),
+      ),
     );
   }
   @override
@@ -2089,6 +2122,9 @@ class TermRow extends DataClass implements Insertable<TermRow> {
         $TermsTable.$converterlevel.toJson(level),
       ),
       'review': serializer.toJson<bool>(review),
+      'origin': serializer.toJson<String>(
+        $TermsTable.$converterorigin.toJson(origin),
+      ),
     };
   }
 
@@ -2100,6 +2136,7 @@ class TermRow extends DataClass implements Insertable<TermRow> {
     TermStatus? status,
     CefrLevel? level,
     bool? review,
+    TermOrigin? origin,
   }) => TermRow(
     id: id ?? this.id,
     normalized: normalized ?? this.normalized,
@@ -2108,6 +2145,7 @@ class TermRow extends DataClass implements Insertable<TermRow> {
     status: status ?? this.status,
     level: level ?? this.level,
     review: review ?? this.review,
+    origin: origin ?? this.origin,
   );
   TermRow copyWithCompanion(TermsCompanion data) {
     return TermRow(
@@ -2122,6 +2160,7 @@ class TermRow extends DataClass implements Insertable<TermRow> {
       status: data.status.present ? data.status.value : this.status,
       level: data.level.present ? data.level.value : this.level,
       review: data.review.present ? data.review.value : this.review,
+      origin: data.origin.present ? data.origin.value : this.origin,
     );
   }
 
@@ -2134,14 +2173,23 @@ class TermRow extends DataClass implements Insertable<TermRow> {
           ..write('lookupCount: $lookupCount, ')
           ..write('status: $status, ')
           ..write('level: $level, ')
-          ..write('review: $review')
+          ..write('review: $review, ')
+          ..write('origin: $origin')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode =>
-      Object.hash(id, normalized, language, lookupCount, status, level, review);
+  int get hashCode => Object.hash(
+    id,
+    normalized,
+    language,
+    lookupCount,
+    status,
+    level,
+    review,
+    origin,
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -2152,7 +2200,8 @@ class TermRow extends DataClass implements Insertable<TermRow> {
           other.lookupCount == this.lookupCount &&
           other.status == this.status &&
           other.level == this.level &&
-          other.review == this.review);
+          other.review == this.review &&
+          other.origin == this.origin);
 }
 
 class TermsCompanion extends UpdateCompanion<TermRow> {
@@ -2163,6 +2212,7 @@ class TermsCompanion extends UpdateCompanion<TermRow> {
   final Value<TermStatus> status;
   final Value<CefrLevel> level;
   final Value<bool> review;
+  final Value<TermOrigin> origin;
   final Value<int> rowid;
   const TermsCompanion({
     this.id = const Value.absent(),
@@ -2172,6 +2222,7 @@ class TermsCompanion extends UpdateCompanion<TermRow> {
     this.status = const Value.absent(),
     this.level = const Value.absent(),
     this.review = const Value.absent(),
+    this.origin = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   TermsCompanion.insert({
@@ -2182,6 +2233,7 @@ class TermsCompanion extends UpdateCompanion<TermRow> {
     required TermStatus status,
     required CefrLevel level,
     this.review = const Value.absent(),
+    this.origin = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        normalized = Value(normalized),
@@ -2197,6 +2249,7 @@ class TermsCompanion extends UpdateCompanion<TermRow> {
     Expression<String>? status,
     Expression<String>? level,
     Expression<bool>? review,
+    Expression<String>? origin,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -2207,6 +2260,7 @@ class TermsCompanion extends UpdateCompanion<TermRow> {
       if (status != null) 'status': status,
       if (level != null) 'level': level,
       if (review != null) 'review': review,
+      if (origin != null) 'origin': origin,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -2219,6 +2273,7 @@ class TermsCompanion extends UpdateCompanion<TermRow> {
     Value<TermStatus>? status,
     Value<CefrLevel>? level,
     Value<bool>? review,
+    Value<TermOrigin>? origin,
     Value<int>? rowid,
   }) {
     return TermsCompanion(
@@ -2229,6 +2284,7 @@ class TermsCompanion extends UpdateCompanion<TermRow> {
       status: status ?? this.status,
       level: level ?? this.level,
       review: review ?? this.review,
+      origin: origin ?? this.origin,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -2261,6 +2317,11 @@ class TermsCompanion extends UpdateCompanion<TermRow> {
     if (review.present) {
       map['review'] = Variable<bool>(review.value);
     }
+    if (origin.present) {
+      map['origin'] = Variable<String>(
+        $TermsTable.$converterorigin.toSql(origin.value),
+      );
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -2277,6 +2338,7 @@ class TermsCompanion extends UpdateCompanion<TermRow> {
           ..write('status: $status, ')
           ..write('level: $level, ')
           ..write('review: $review, ')
+          ..write('origin: $origin, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -4660,6 +4722,7 @@ typedef $$TermsTableCreateCompanionBuilder = TermsCompanion Function({
   required TermStatus status,
   required CefrLevel level,
   Value<bool> review,
+  Value<TermOrigin> origin,
   Value<int> rowid,
 });
 typedef $$TermsTableUpdateCompanionBuilder = TermsCompanion Function({
@@ -4670,6 +4733,7 @@ typedef $$TermsTableUpdateCompanionBuilder = TermsCompanion Function({
   Value<TermStatus> status,
   Value<CefrLevel> level,
   Value<bool> review,
+  Value<TermOrigin> origin,
   Value<int> rowid,
 });
 
@@ -4717,6 +4781,12 @@ class $$TermsTableFilterComposer extends Composer<_$AppDatabase, $TermsTable> {
     column: $table.review,
     builder: (column) => ColumnFilters(column),
   );
+
+  ColumnWithTypeConverterFilters<TermOrigin, TermOrigin, String> get origin =>
+      $composableBuilder(
+        column: $table.origin,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
 }
 
 class $$TermsTableOrderingComposer
@@ -4762,6 +4832,11 @@ class $$TermsTableOrderingComposer
     column: $table.review,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get origin => $composableBuilder(
+    column: $table.origin,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$TermsTableAnnotationComposer
@@ -4797,6 +4872,9 @@ class $$TermsTableAnnotationComposer
 
   GeneratedColumn<bool> get review =>
       $composableBuilder(column: $table.review, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<TermOrigin, String> get origin =>
+      $composableBuilder(column: $table.origin, builder: (column) => column);
 }
 
 class $$TermsTableTableManager
@@ -4834,6 +4912,7 @@ class $$TermsTableTableManager
                 Value<TermStatus> status = const Value.absent(),
                 Value<CefrLevel> level = const Value.absent(),
                 Value<bool> review = const Value.absent(),
+                Value<TermOrigin> origin = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => TermsCompanion(
                 id: id,
@@ -4843,6 +4922,7 @@ class $$TermsTableTableManager
                 status: status,
                 level: level,
                 review: review,
+                origin: origin,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -4854,6 +4934,7 @@ class $$TermsTableTableManager
                 required TermStatus status,
                 required CefrLevel level,
                 Value<bool> review = const Value.absent(),
+                Value<TermOrigin> origin = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => TermsCompanion.insert(
                 id: id,
@@ -4863,6 +4944,7 @@ class $$TermsTableTableManager
                 status: status,
                 level: level,
                 review: review,
+                origin: origin,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

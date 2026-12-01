@@ -36,6 +36,7 @@ void main() {
       expect(term.normalized, 'run');
       expect(term.lookupCount, 0);
       expect(term.eventIds, isEmpty);
+      expect(term.origin, TermOrigin.cheatSheet);
       expect(term.status, TermStatus.learning);
       expect(term.level, CefrLevel.a2);
       expect(await terms.find('run', 'en'), term);
@@ -44,6 +45,7 @@ void main() {
 
   test('an existing term changes only the flag', () async {
     const existing = Term(
+      origin: TermOrigin.lookup,
       id: TermId('t1'),
       normalized: 'run',
       language: 'en',
@@ -55,6 +57,7 @@ void main() {
     await terms.save(existing);
     final term = await setReview('run', review: true);
     expect(term, existing.copyWith(review: true));
+    expect(term.origin, TermOrigin.lookup);
     expect(terms.terms.values.single, term);
   });
 

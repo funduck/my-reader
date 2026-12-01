@@ -28,6 +28,7 @@ Term _term(
   TermStatus status = TermStatus.learning,
   List<String> events = const [],
 }) => Term(
+  origin: TermOrigin.lookup,
   id: TermId('t-$word'),
   normalized: word,
   language: 'en',

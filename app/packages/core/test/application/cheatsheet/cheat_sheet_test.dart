@@ -108,6 +108,7 @@ Term _term(
   TermStatus status = TermStatus.learning,
   int lookups = 1,
 }) => Term(
+  origin: TermOrigin.lookup,
   id: TermId('t-$language-$normalized'),
   normalized: normalized,
   language: language,

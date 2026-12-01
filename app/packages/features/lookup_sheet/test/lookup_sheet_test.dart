@@ -77,6 +77,7 @@ LookupEvent _event(LookupResult result) => LookupEvent(
 );
 
 Term _term(CefrLevel level) => Term(
+  origin: TermOrigin.lookup,
   id: const TermId('t1'),
   normalized: 'ephemeral',
   language: 'en',
@@ -378,6 +379,7 @@ void main() {
     testWidgets('starts on for a word that is already known', (tester) async {
       await support.terms.save(
         const Term(
+          origin: TermOrigin.lookup,
           id: TermId('t1'),
           normalized: 'ephemeral',
           language: 'en',
@@ -398,6 +400,7 @@ void main() {
 
       await support.terms.save(
         const Term(
+          origin: TermOrigin.lookup,
           id: TermId('t1'),
           normalized: 'ephemeral',
           language: 'en',

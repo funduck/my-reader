@@ -1,5 +1,6 @@
 import '../../domain/lookup/ids.dart';
 import '../../domain/lookup/term.dart';
+import '../../domain/lookup/term_origin.dart';
 import '../../ports/id_generator.dart';
 import '../../ports/level_dictionary.dart';
 import '../../ports/repositories.dart';
@@ -7,9 +8,9 @@ import '../../ports/repositories.dart';
 /// The scenario "put a word into the repetition / take it out" (T-139, B-012).
 ///
 /// Works on a term key like `SetTermStatus` (see `termKey`) and, like it,
-/// creates a term with no lookups when there is none. For an existing term
-/// only `review` changes, and only if it differs. The flag of a phrase is on
-/// `PhraseJournal.setReview`, not here.
+/// creates a term with no lookups and `origin: cheatSheet` when there is none.
+/// For an existing term only `review` changes, and only if it differs. The
+/// flag of a phrase is on `PhraseJournal.setReview`, not here.
 class SetTermReview {
   /// Creates the scenario.
   new({required this._terms, required this._levels, required this._ids});
@@ -35,6 +36,7 @@ class SetTermReview {
         language: language,
         lookupCount: 0,
         eventIds: const [],
+        origin: TermOrigin.cheatSheet,
         level: _levels.levelOf(normalized).level,
         review: review,
       );

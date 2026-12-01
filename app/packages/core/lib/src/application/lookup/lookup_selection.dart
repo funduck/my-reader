@@ -1,11 +1,17 @@
+import 'package:logging/logging.dart';
+
 import '../../domain/books/locator.dart';
+import '../../domain/lookup/cheat_sheet_snapshot.dart';
+import '../../domain/lookup/cheat_sheet_window.dart';
 import '../../domain/lookup/ids.dart';
 import '../../domain/lookup/lookup_event.dart';
 import '../../domain/lookup/lookup_mode.dart';
 import '../../domain/lookup/lookup_query.dart';
 import '../../domain/lookup/lookup_result.dart';
 import '../../domain/lookup/term.dart';
+import '../../domain/lookup/term_origin.dart';
 import '../../ports/cancel_token.dart';
+import '../../ports/cheat_sheet_log.dart';
 import '../../ports/clock.dart';
 import '../../ports/id_generator.dart';
 import '../../ports/level_dictionary.dart';
@@ -32,6 +38,11 @@ const lookupLanguage = 'en';
 /// rebuildable from the journal: `lookupCount` counts events and `eventIds`
 /// lists them.
 ///
+/// The `Term` also keeps where it came from (`Term.origin`, B-029): a new term
+/// is `lookup`; a term that came from a cheat sheet becomes `lookup` when the
+/// word is translated outside the window of the last cheat sheet of that book
+/// (`inCheatSheetWindow`); `lookup` never changes back.
+///
 /// The outcome also carries the `WordLevel` of the same key (lemma of a
 /// single word, lower-cased text of a phrase), so the lemma is chosen here,
 /// not by the caller.
@@ -50,6 +61,7 @@ class LookupSelection {
     required this._profiles,
     required this._clock,
     required this._ids,
+    this._cheatSheets,
   });
 
   final ProviderChain _chain;
@@ -60,6 +72,12 @@ class LookupSelection {
   final ProfileRepository _profiles;
   final Clock _clock;
   final IdGenerator _ids;
+
+  /// Where the last cheat sheet of a book is read; null means there is none,
+  /// so no translation is inside a window.
+  final CheatSheetLog? _cheatSheets;
+
+  static final Logger _log = Logger('LookupSelection');
 
   /// Looks up [text].
   ///
@@ -135,17 +153,48 @@ class LookupSelection {
         language: lookupLanguage,
         lookupCount: 1,
         eventIds: [event.id],
+        origin: TermOrigin.lookup,
         level: level,
       );
     } else {
       term = existing.copyWith(
         lookupCount: existing.lookupCount + 1,
         eventIds: [...existing.eventIds, event.id],
+        origin: await _originAfterLookup(existing, normalized, event.query),
         level: level.isKnown ? level : existing.level,
       );
     }
     await _terms.save(term);
     return term;
+  }
+
+  /// `lookup` stays; `cheatSheet` becomes `lookup` unless the translation is
+  /// inside the window of the last cheat sheet of its book.
+  Future<TermOrigin> _originAfterLookup(
+    Term existing,
+    String normalized,
+    LookupQuery query,
+  ) async {
+    if (existing.origin == TermOrigin.lookup) return TermOrigin.lookup;
+    final inWindow = await _inWindow(normalized, query.locator);
+    return inWindow ? TermOrigin.cheatSheet : TermOrigin.lookup;
+  }
+
+  Future<bool> _inWindow(String normalized, Locator? at) async {
+    final log = _cheatSheets;
+    if (log == null || at == null) return false;
+    final CheatSheetSnapshot? snapshot;
+    try {
+      snapshot = await log.watch(at.book).first;
+    } on Object catch (error, stack) {
+      _log.warning(
+        'Cannot read the last cheat sheet of ${at.book}',
+        error,
+        stack,
+      );
+      return false;
+    }
+    return inCheatSheetWindow(snapshot, normalized, at);
   }
 
   String _normalize(String text) => termKey(_analyzer, text);

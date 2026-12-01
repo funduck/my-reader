@@ -159,6 +159,11 @@ class Terms extends Table {
   /// before read as false.
   BoolColumn get review => boolean().withDefault(const Constant(false))();
 
+  /// `TermOrigin` name. Added in v7; the migration sets it for old rows from
+  /// `lookup_count` (the default only fills the column before that).
+  TextColumn get origin =>
+      textEnum<TermOrigin>().withDefault(Constant(TermOrigin.lookup.name))();
+
   @override
   Set<Column<Object>> get primaryKey => {id};
 }

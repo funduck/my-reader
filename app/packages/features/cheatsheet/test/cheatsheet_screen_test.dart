@@ -232,6 +232,11 @@ void main() {
   testWidgets('the Read button calls onRead', (tester) async {
     await open(tester, from: at(0, 0));
     await tester.tap(find.text('Read'));
+    // The snapshot and the terms are written first, then the screen goes on.
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 20)),
+    );
+    await tester.pump();
     expect(reads, 1);
   });
 
@@ -620,6 +625,64 @@ void main() {
       expect(reads, 1);
     });
 
+    Future<List<Term>> storedTerms(WidgetTester tester) async =>
+        (await tester.runAsync(() => terms.watchAll().first))!;
+
+    testWidgets('"Read" gives the shown rows cheat sheet terms', (
+      tester,
+    ) async {
+      // A word translated before keeps its term as it is.
+      const looked = Term(
+        id: TermId('old'),
+        normalized: 'w2',
+        language: 'en',
+        lookupCount: 2,
+        eventIds: [LookupEventId('e1')],
+        origin: TermOrigin.lookup,
+      );
+      await terms.save(looked);
+      await open(tester, from: at(0, 0));
+      expect(await storedTerms(tester), [looked]);
+
+      await pressRead(tester);
+
+      final byKey = {
+        for (final t in await storedTerms(tester)) t.normalized: t,
+      };
+      expect(byKey.keys, unorderedEquals(['w1', 'w2', 'w3', 'w5']));
+      expect(byKey['w2'], looked);
+      for (final key in ['w1', 'w3', 'w5']) {
+        final term = byKey[key]!;
+        expect(term.origin, TermOrigin.cheatSheet, reason: key);
+        expect(term.lookupCount, 0, reason: key);
+        expect(term.eventIds, isEmpty, reason: key);
+        expect(term.status, TermStatus.learning, reason: key);
+      }
+      expect(reads, 1);
+    });
+
+    testWidgets('a term that fails to save does not stop "Read"', (
+      tester,
+    ) async {
+      terms = _FailingTerms();
+      await open(tester, from: at(0, 0));
+
+      await pressRead(tester);
+
+      expect(log.saved, hasLength(1));
+      expect(reads, 1);
+    });
+
+    testWidgets('a failing log writes no terms', (tester) async {
+      log = _FailingLog();
+      await open(tester, from: at(0, 0));
+
+      await pressRead(tester);
+
+      expect(await storedTerms(tester), isEmpty);
+      expect(reads, 1);
+    });
+
     testWidgets('an unbuilt sheet goes to the reader without a write', (
       tester,
     ) async {
@@ -749,6 +812,7 @@ void main() {
 
   group('looked-up words', () {
     Term seen(String text, {int lookups = 3}) => Term(
+      origin: TermOrigin.lookup,
       id: TermId('seen-$text'),
       normalized: text,
       language: 'en',
@@ -846,6 +910,7 @@ void main() {
     ) async {
       await terms.save(
         const Term(
+          origin: TermOrigin.lookup,
           id: TermId('seen-w1'),
           normalized: 'w1',
           language: 'en',
