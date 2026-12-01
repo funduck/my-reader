@@ -236,20 +236,21 @@ class _TocDrawerState extends State<TocDrawer> {
   }
 }
 
-/// The bottom panel with the progress of the book of [session] (T-104); it
-/// lies over the text, so the text does not move.
+/// The progress of the book of [session] (T-104), laid out in a column under
+/// the text: on a desktop the panel is always shown and must not cover it.
+Widget readerProgressBar(ReadingSession session) => ProgressPanel(
+  toc: session.opened?.toc ?? const [],
+  chapterCount: session.opened?.spine.length ?? 0,
+  position: session.position,
+  lengths: session.lengths,
+);
+
+/// The sliding bottom panel with the progress of the book of [session]
+/// (T-104); on a phone it lies over the text, so the text does not move.
 Widget readerProgressPanel(ReadingSession session, {required bool visible}) =>
     Positioned(
       left: 0,
       right: 0,
       bottom: 0,
-      child: SlidingPanel(
-        visible: visible,
-        child: ProgressPanel(
-          toc: session.opened?.toc ?? const [],
-          chapterCount: session.opened?.spine.length ?? 0,
-          position: session.position,
-          lengths: session.lengths,
-        ),
-      ),
+      child: SlidingPanel(visible: visible, child: readerProgressBar(session)),
     );

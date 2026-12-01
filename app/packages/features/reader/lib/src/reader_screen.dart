@@ -321,11 +321,19 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
       return Scaffold(
         appBar: appBar,
         drawer: _drawer(),
-        body: Stack(
+        // The panel is always shown here, so it sits under the text instead
+        // of over it: the end of a chapter ("Next chapter") stays reachable.
+        body: Column(
           children: [
-            Positioned.fill(child: engine.buildView(context)),
-            readerProgressPanel(_session, visible: true),
-            _quizCard(panelVisible: true),
+            Expanded(
+              child: Stack(
+                children: [
+                  Positioned.fill(child: engine.buildView(context)),
+                  _quizCard(panelVisible: false),
+                ],
+              ),
+            ),
+            readerProgressBar(_session),
           ],
         ),
       );

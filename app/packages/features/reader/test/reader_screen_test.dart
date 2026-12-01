@@ -1020,6 +1020,33 @@ void main() {
       await close(tester);
     });
 
+    macTest('on a desktop the panel sits under the text, not over it', (
+      tester,
+    ) async {
+      _engineView = (_) => const SizedBox.expand(child: Text('engine view'));
+      await open(tester);
+      final view = tester.getRect(
+        find
+            .ancestor(
+              of: find.text('engine view'),
+              matching: find.byType(SizedBox),
+            )
+            .first,
+      );
+      final panel = tester.getRect(
+        find
+            .ancestor(
+              of: find.byType(LinearProgressIndicator),
+              matching: find.byType(Material),
+            )
+            .first,
+      );
+      final screen = tester.view.physicalSize / tester.view.devicePixelRatio;
+      expect(panel.bottom, closeTo(screen.height, 0.01));
+      expect(view.bottom, lessThanOrEqualTo(panel.top));
+      await close(tester);
+    });
+
     macTest('starts at the place where the book opened', (tester) async {
       await open(tester, locator: at(1, 0));
       expect(find.text('Chapter 2 · 21%'), findsOneWidget);
