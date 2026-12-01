@@ -4,9 +4,9 @@ import 'package:material_ui/material_ui.dart';
 
 import 'quiz_gloss.dart';
 
-/// One question of the quiz: the word with its sentence, the flag "To review"
-/// and the two answers; after "Don't remember" the translation and "Next"
-/// instead of the answers.
+/// One question of the quiz: the word with the flag "To review" on its right,
+/// the sentence, and the two answers centred at the bottom; after "Don't
+/// remember" the translation and "Next" in place of the answers.
 ///
 /// Draws what it is given; every action goes out through a callback.
 class QuizCard extends StatelessWidget {
@@ -56,72 +56,83 @@ class QuizCard extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final sentence = item.sentence;
-    return ListView(
-      padding: const EdgeInsets.all(24),
+    return Column(
       children: [
-        Align(
-          alignment: AlignmentDirectional.centerEnd,
-          child: Text(
-            l10n.quizProgress(position, total),
-            key: const ValueKey('quiz-progress'),
-            style: theme.textTheme.labelLarge,
-          ),
-        ),
-        const SizedBox(height: 16),
-        Text(
-          item.text,
-          key: const ValueKey('quiz-text'),
-          style: theme.textTheme.headlineMedium,
-        ),
-        if (sentence != null && sentence.isNotEmpty) ...[
-          const SizedBox(height: 12),
-          Text(
-            sentence,
-            key: const ValueKey('quiz-sentence'),
-            style: theme.textTheme.bodyLarge,
-          ),
-        ],
-        const SizedBox(height: 24),
-        if (revealed) ...[
-          _Translation(gloss: gloss),
-          const SizedBox(height: 24),
-        ],
-        Align(
-          alignment: AlignmentDirectional.centerStart,
-          child: ToggleButton(
-            key: const ValueKey('quiz-review'),
-            label: l10n.quizToReview,
-            selected: review,
-            onChanged: onReviewChanged,
-          ),
-        ),
-        const SizedBox(height: 24),
-        if (revealed)
-          Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: FilledButton(
-              key: const ValueKey('quiz-next'),
-              onPressed: onNext,
-              child: Text(l10n.quizNext),
-            ),
-          )
-        else
-          Wrap(
-            spacing: 12,
-            runSpacing: 12,
+        Expanded(
+          child: ListView(
+            padding: const EdgeInsets.all(24),
             children: [
-              OutlinedButton(
-                key: const ValueKey('quiz-forget'),
-                onPressed: () => onAnswer(false),
-                child: Text(l10n.quizDontRemember),
+              Align(
+                alignment: AlignmentDirectional.centerEnd,
+                child: Text(
+                  l10n.quizProgress(position, total),
+                  key: const ValueKey('quiz-progress'),
+                  style: theme.textTheme.labelLarge,
+                ),
               ),
-              FilledButton(
-                key: const ValueKey('quiz-remember'),
-                onPressed: () => onAnswer(true),
-                child: Text(l10n.quizRemember),
+              const SizedBox(height: 16),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      item.text,
+                      key: const ValueKey('quiz-text'),
+                      style: theme.textTheme.headlineMedium,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  ToggleButton(
+                    key: const ValueKey('quiz-review'),
+                    label: l10n.quizToReview,
+                    selected: review,
+                    onChanged: onReviewChanged,
+                  ),
+                ],
               ),
+              if (sentence != null && sentence.isNotEmpty) ...[
+                const SizedBox(height: 12),
+                Text(
+                  sentence,
+                  key: const ValueKey('quiz-sentence'),
+                  style: theme.textTheme.bodyLarge,
+                ),
+              ],
+              if (revealed) ...[
+                const SizedBox(height: 24),
+                _Translation(gloss: gloss),
+              ],
             ],
           ),
+        ),
+        SafeArea(
+          top: false,
+          minimum: const EdgeInsets.fromLTRB(24, 12, 24, 24),
+          child: Center(
+            child: revealed
+                ? FilledButton(
+                    key: const ValueKey('quiz-next'),
+                    onPressed: onNext,
+                    child: Text(l10n.quizNext),
+                  )
+                : Wrap(
+                    alignment: WrapAlignment.center,
+                    spacing: 12,
+                    runSpacing: 12,
+                    children: [
+                      OutlinedButton(
+                        key: const ValueKey('quiz-forget'),
+                        onPressed: () => onAnswer(false),
+                        child: Text(l10n.quizDontRemember),
+                      ),
+                      FilledButton(
+                        key: const ValueKey('quiz-remember'),
+                        onPressed: () => onAnswer(true),
+                        child: Text(l10n.quizRemember),
+                      ),
+                    ],
+                  ),
+          ),
+        ),
       ],
     );
   }
