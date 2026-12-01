@@ -163,6 +163,79 @@ void main() {
     );
   });
 
+  group('LocatorRange (T-146)', () {
+    const a = Locator(book: BookId('b'), chapter: _chapter, progression: 0.2);
+    const b = Locator(book: BookId('b'), chapter: _chapter, progression: 0.6);
+
+    test('has value equality over both ends; no ends is unbounded', () {
+      expect(
+        const LocatorRange(from: a, to: b),
+        const LocatorRange(from: a, to: b),
+      );
+      expect(
+        const LocatorRange(from: a, to: b).hashCode,
+        const LocatorRange(from: a, to: b).hashCode,
+      );
+      expect(const LocatorRange(from: a), isNot(const LocatorRange(to: a)));
+      expect(const LocatorRange(from: a), isNot(const LocatorRange(from: b)));
+      expect(
+        const LocatorRange(from: a, to: b),
+        isNot(const LocatorRange(from: a)),
+      );
+      expect(const LocatorRange().isUnbounded, isTrue);
+      expect(const LocatorRange(from: a).isUnbounded, isFalse);
+      expect(const LocatorRange(to: b).isUnbounded, isFalse);
+    });
+
+    test(
+      'word scopes are part of the highlights equality, not of emptiness',
+      () {
+        const words = {
+          HighlightKind.cheatSheet: {'sand'},
+        };
+        const scoped = ReaderHighlights(
+          words: words,
+          wordScopes: {HighlightKind.cheatSheet: LocatorRange(from: a, to: b)},
+        );
+        const same = ReaderHighlights(
+          words: words,
+          wordScopes: {HighlightKind.cheatSheet: LocatorRange(from: a, to: b)},
+        );
+        expect(scoped, same);
+        expect(scoped.hashCode, same.hashCode);
+        expect(scoped, isNot(const ReaderHighlights(words: words)));
+        expect(
+          scoped,
+          isNot(
+            const ReaderHighlights(
+              words: words,
+              wordScopes: {HighlightKind.cheatSheet: LocatorRange(from: a)},
+            ),
+          ),
+        );
+        expect(
+          scoped,
+          isNot(
+            const ReaderHighlights(
+              words: words,
+              wordScopes: {
+                HighlightKind.lookedUp: LocatorRange(from: a, to: b),
+              },
+            ),
+          ),
+        );
+        expect(ReaderHighlights.none.wordScopes, isEmpty);
+        // A scope without words marks nothing.
+        expect(
+          const ReaderHighlights(
+            wordScopes: {HighlightKind.cheatSheet: LocatorRange(from: a)},
+          ).isEmpty,
+          isTrue,
+        );
+      },
+    );
+  });
+
   group('ReaderMark (T-133)', () {
     const at = Locator(book: BookId('b'), chapter: _chapter, progression: 0.5);
     const start = ReaderMark(kind: ReaderMarkKind.cheatSheetStart, at: at);

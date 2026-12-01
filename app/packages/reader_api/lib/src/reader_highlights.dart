@@ -1,6 +1,7 @@
 import 'package:core/domain_books.dart';
 import 'package:flutter/foundation.dart';
 
+import 'locator_range.dart';
 import 'reader_marks.dart';
 
 /// How long the engine pulses a `recent` highlight (T-124).
@@ -23,10 +24,11 @@ enum HighlightKind {
   /// [recentPulseDuration] and then draws nothing (T-124).
   recent,
 
-  /// A word the reader has looked up before.
+  /// A word the reader has looked up before, anywhere in the book.
   lookedUp,
 
-  /// A word that was in the last cheat sheet.
+  /// A word of the last cheat sheet, inside the piece of text it was made
+  /// for (`ReaderHighlights.wordScopes`, T-146).
   cheatSheet,
 
   /// A word that is hard for the reader's level.
@@ -38,8 +40,9 @@ enum HighlightKind {
 ///
 /// [ranges] are places given as [Locator]s (they need a `quote`); [words] are
 /// lemmas (lower case, as `TextAnalyzer.lemma` returns them) that the engine
-/// looks for in the chapter on its own; [marks] are signs on the margin,
-/// apart from the words (T-133). The collections are not changed after
+/// looks for in the chapter on its own; [wordScopes] limit a kind of [words]
+/// to a piece of the book (T-146); [marks] are signs on the margin, apart
+/// from the words (T-133). The collections are not changed after
 /// construction.
 @immutable
 final class ReaderHighlights {
@@ -47,6 +50,7 @@ final class ReaderHighlights {
   const new({
     this.ranges = const {},
     this.words = const {},
+    this.wordScopes = const {},
     this.marks = const [],
   });
 
@@ -58,6 +62,12 @@ final class ReaderHighlights {
 
   /// Lemmas by kind: every form of such a word is marked.
   final Map<HighlightKind, Set<String>> words;
+
+  /// Where the words of a kind are drawn (T-146): only between the ends of
+  /// the range, both included. A kind without an entry is drawn in the whole
+  /// book; an entry for a kind without words does nothing. A word outside the
+  /// range is left to the kinds of lower priority.
+  final Map<HighlightKind, LocatorRange> wordScopes;
 
   /// Signs on the margin, in no particular order; they do not take part in
   /// the priority of the kinds.
@@ -74,6 +84,7 @@ final class ReaderHighlights {
       other is ReaderHighlights &&
       _sameMap(ranges, other.ranges, listEquals<Locator>) &&
       _sameMap(words, other.words, setEquals<String>) &&
+      _sameMap(wordScopes, other.wordScopes, (a, b) => a == b) &&
       listEquals(marks, other.marks);
 
   @override
@@ -86,12 +97,16 @@ final class ReaderHighlights {
       for (final e in words.entries)
         Object.hash(e.key, Object.hashAllUnordered(e.value)),
     ]),
+    Object.hashAllUnordered([
+      for (final e in wordScopes.entries) Object.hash(e.key, e.value),
+    ]),
     Object.hashAll(marks),
   );
 
   @override
   String toString() =>
-      'ReaderHighlights(ranges: $ranges, words: $words, marks: $marks)';
+      'ReaderHighlights(ranges: $ranges, words: $words, '
+      'wordScopes: $wordScopes, marks: $marks)';
 }
 
 bool _sameMap<V>(
