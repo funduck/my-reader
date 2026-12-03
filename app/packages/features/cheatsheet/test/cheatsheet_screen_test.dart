@@ -154,9 +154,9 @@ void main() {
         ),
       ),
     );
-    // Three rounds: which sheet to show, the sheet with the profile, then the
-    // glosses of the rows.
-    for (var i = 0; i < 3; i++) {
+    // Four rounds: which sheet to show, the last sheet for the bound (T-151),
+    // the sheet with the profile, then the glosses of the rows.
+    for (var i = 0; i < 4; i++) {
       await tester.runAsync(
         () => Future<void>.delayed(const Duration(milliseconds: 50)),
       );
@@ -755,12 +755,13 @@ void main() {
       (tester) async {
         await open(tester, from: at(0, 0));
         expect(generator.calls, hasLength(1));
-        await tester.tap(
-          find.descendant(
-            of: find.byKey(const Key('cheatsheet-scope')),
-            matching: find.text('To end of chapter'),
-          ),
+        // One button that switches the mode in a circle (T-149).
+        final button = find.byKey(const Key('cheatsheet-scope'));
+        expect(
+          find.descendant(of: button, matching: find.text('Pages')),
+          findsOneWidget,
         );
+        await tester.tap(button);
         await settle(tester);
         expect((await profiles.get()).scope, const CheatSheetChapter());
         expect(generator.calls, hasLength(2));
@@ -775,12 +776,59 @@ void main() {
         );
         expect(shownWords(tester), ['w1', 'w2']);
 
-        await tester.tap(find.text('Pages'));
+        await tester.tap(button);
         await settle(tester);
         expect((await profiles.get()).scope, CheatSheetScope.defaultScope);
         expect(generator.calls, hasLength(3));
       },
     );
+
+    testWidgets('from the end of a passed sheet: the next paragraph (T-151)', (
+      tester,
+    ) async {
+      await log.save(
+        CheatSheetSnapshot(
+          book: id,
+          shownAt: DateTime.utc(2024),
+          lemmas: const ['spice'],
+          from: at(0, 0),
+          to: at(0, 1),
+          quizAt: DateTime.utc(2024, 2),
+        ),
+      );
+      await open(tester, from: at(0, 1));
+      expect(generator.calls.single.text, startsWith('Second chapter.'));
+      expect(generator.calls.single.from.chapter.index, 1);
+    });
+
+    testWidgets('the same place without a passed quiz: the same paragraph', (
+      tester,
+    ) async {
+      await log.save(
+        CheatSheetSnapshot(
+          book: id,
+          shownAt: DateTime.utc(2024),
+          lemmas: const ['spice'],
+          from: at(0, 0),
+          to: at(0, 1),
+        ),
+      );
+      await open(tester, from: at(0, 1));
+      expect(generator.calls.single.text, startsWith('The spice must flow.'));
+    });
+
+    testWidgets('the controls fit a phone 360 wide (T-149)', (tester) async {
+      tester.view
+        ..physicalSize = const Size(360, 800)
+        ..devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await open(tester, from: at(0, 0));
+      expect(tester.takeException(), isNull);
+      expect(
+        tester.getTopRight(find.byKey(const Key('cheatsheet-pages'))).dx,
+        lessThanOrEqualTo(360),
+      );
+    });
 
     testWidgets('a page count saves the scope; the level does not rebuild', (
       tester,

@@ -92,8 +92,8 @@ class CheatSheetControls extends ConsumerWidget {
 }
 
 /// The piece of text the sheet covers: a number of pages or the rest of the
-/// chapter. The same value as "Cheat sheet piece" in the settings; a change
-/// builds the sheet again.
+/// chapter, switched by one button (T-149). The same value as "Cheat sheet
+/// piece" in the settings; a change builds the sheet again.
 class _ScopeControl extends ConsumerWidget {
   const new({required this.scope});
 
@@ -109,27 +109,11 @@ class _ScopeControl extends ConsumerWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        SegmentedButton<bool>(
+        CheatSheetScopeButton(
           key: const Key('cheatsheet-scope'),
-          showSelectedIcon: false,
-          segments: [
-            ButtonSegment(
-              value: false,
-              label: Text(l10n.cheatsheetTitleChapter),
-            ),
-            ButtonSegment(value: true, label: Text(l10n.cheatsheetPages)),
-          ],
-          selected: {pages != null},
-          onSelectionChanged: (s) => unawaited(
-            _updateProfile(
-              ref,
-              (p) => p.copyWith(
-                scope: s.first
-                    ? CheatSheetScope.defaultScope
-                    : const CheatSheetChapter(),
-              ),
-            ),
-          ),
+          scope: scope,
+          onChanged: (next) =>
+              unawaited(_updateProfile(ref, (p) => p.copyWith(scope: next))),
         ),
         if (pages != null) ...[
           const SizedBox(width: 8),

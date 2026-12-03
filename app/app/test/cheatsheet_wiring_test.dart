@@ -251,8 +251,9 @@ void main() {
       ),
     );
 
+    // Four rounds: the cheat sheet also reads the last snapshot (T-151).
     Future<void> settle() async {
-      for (var i = 0; i < 3; i++) {
+      for (var i = 0; i < 4; i++) {
         await tester.runAsync(
           () => Future<void>.delayed(const Duration(milliseconds: 50)),
         );

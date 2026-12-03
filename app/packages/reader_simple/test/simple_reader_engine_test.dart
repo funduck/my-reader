@@ -287,6 +287,17 @@ void main() {
       expect(_text(tester, 'c0-p0').style!.color, const Color(0xFF212121));
     });
 
+    test('recent pulses in the colour of lookedUp (T-148)', () {
+      for (final theme in ReaderTheme.values) {
+        final style = ReaderStyle.fromSettings(ReaderSettings(theme: theme));
+        expect(
+          style.highlightOf(HighlightKind.recent),
+          style.highlightOf(HighlightKind.lookedUp),
+          reason: '$theme',
+        );
+      }
+    });
+
     test('ReaderStyle takes colours and line height from the settings', () {
       final style = ReaderStyle.fromSettings(
         const ReaderSettings(

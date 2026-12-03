@@ -82,10 +82,13 @@ void main() {
         find.byType(SegmentedButton<LookupMode>),
       );
       expect(mode.selected, {LookupMode.enRu});
-      final scope = tester.widget<SegmentedButton<bool>>(
-        find.byType(SegmentedButton<bool>),
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('scope')),
+          matching: find.text('To end of chapter'),
+        ),
+        findsOneWidget,
       );
-      expect(scope.selected, {false});
       expect(find.byKey(const Key('pages')), findsNothing);
     });
 
@@ -147,12 +150,22 @@ void main() {
       final profile = FakeProfileRepository();
       await pump(tester, profile: profile, packs: FakePackStore());
 
-      await tester.tap(find.text('To end of chapter'));
+      // One button that shows the mode and switches it in a circle (T-149).
+      final button = find.byKey(const Key('scope'));
+      expect(
+        find.descendant(of: button, matching: find.text('Pages')),
+        findsOneWidget,
+      );
+      await tester.tap(button);
       await tester.pumpAndSettle();
       expect((await profile.get()).scope, const CheatSheetChapter());
       expect(find.byKey(const Key('pages')), findsNothing);
+      expect(
+        find.descendant(of: button, matching: find.text('To end of chapter')),
+        findsOneWidget,
+      );
 
-      await tester.tap(find.text('Pages'));
+      await tester.tap(button);
       await tester.pumpAndSettle();
       expect((await profile.get()).scope, CheatSheetScope.defaultScope);
       expect(find.byKey(const Key('pages')), findsOneWidget);

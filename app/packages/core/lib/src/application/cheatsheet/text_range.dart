@@ -92,6 +92,11 @@ int countWords(String text) => _word.allMatches(text).length;
 /// Locators of the result carry chapter, progression and a [TextQuote] of the
 /// first (start) or last (end) up to 30 characters of the paragraph.
 ///
+/// [notBefore] keeps the piece after the end of the last cheat sheet (T-151):
+/// a paragraph that starts before it is not taken, and when it is in a later
+/// chapter than [from], the piece starts in that chapter. A [notBefore]
+/// before [from], or in a chapter not in the spine, changes nothing.
+///
 /// Returns null when [from] names a chapter that is not in `book.spine`, or
 /// when there is no text at or after the paragraph (for [CheatSheetChapter]:
 /// in the chapter itself).
@@ -99,10 +104,19 @@ Future<CheatSheetRange?> selectCheatSheetRange(
   OpenedBook book, {
   required Locator from,
   required CheatSheetScope scope,
+  Locator? notBefore,
 }) async {
   final spine = book.spine;
-  final startIndex = _spineIndex(spine, from.chapter);
+  var startIndex = _spineIndex(spine, from.chapter);
   if (startIndex < 0) return null;
+  final boundIndex = notBefore == null
+      ? -1
+      : _spineIndex(spine, notBefore.chapter);
+  var startAt = from.progression;
+  if (boundIndex > startIndex) {
+    startIndex = boundIndex;
+    startAt = 0;
+  }
   final budget = switch (scope) {
     CheatSheetPages(:final pages) => pages * wordsPerPage,
     CheatSheetChapter() => null,
@@ -114,7 +128,14 @@ Future<CheatSheetRange?> selectCheatSheetRange(
   var words = 0;
   for (var i = startIndex; i < spine.length; i++) {
     final chapter = _Chapter.parse(spine[i], await book.chapter(spine[i]));
-    final first = i == startIndex ? chapter.unitAt(from.progression) : 0;
+    var first = i == startIndex ? chapter.unitAt(startAt) : 0;
+    if (i == boundIndex) {
+      final bound = (notBefore!.progression * chapter.text.length).round();
+      while (first < chapter.units.length &&
+          chapter.units[first].start < bound) {
+        first++;
+      }
+    }
     var reached = false;
     for (var j = first; j < chapter.units.length && !reached; j++) {
       final unit = chapter.units[j];

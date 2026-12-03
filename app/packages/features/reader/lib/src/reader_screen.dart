@@ -127,7 +127,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
     _quiz = QuizOfferController(
       book: widget.bookId,
       cheatSheets: () => ref.read(cheatSheetLogProvider),
-      position: _session.position,
+      position: _session.middle,
       now: () => ref.read(clockProvider).now(),
     );
     _bars.apply();
@@ -274,9 +274,9 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
     );
   }
 
-  /// Opens the cheat sheet at [target], or at the current position.
+  /// Opens the cheat sheet at [target], or at `QuizOfferController.sheetStart`.
   void _openCheatSheet([Locator? target]) {
-    final at = target ?? _session.current;
+    final at = target ?? _quiz.sheetStart(_session.current);
     if (at != null) {
       _session.flush();
       _leave(() => widget.onOpenCheatSheet?.call(at));
@@ -286,7 +286,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
   /// The "Cheat sheet" button: before a new sheet, asks about the quiz of the
   /// last one (T-144).
   void _openCheatSheetChecked() {
-    final at = _session.current;
+    final at = _quiz.sheetStart(_session.current);
     if (at == null) return;
     unawaited(
       _beforeSheet.open(

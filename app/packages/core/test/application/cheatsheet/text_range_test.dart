@@ -182,6 +182,67 @@ void main() {
       expect(range.wordCount, 300);
     });
 
+    group('notBefore (T-151)', () {
+      // Two chapters of three paragraphs: a b c | d e f, 901 characters each.
+      final book = _FakeBook.fromStrings([
+        ['a', 'b', 'c'].map((w) => _para(w, 150)).join('\n\n'),
+        ['d', 'e', 'f'].map((w) => _para(w, 150)).join('\n\n'),
+      ]);
+
+      test(
+        'from inside the last paragraph of the old piece: the next one',
+        () async {
+          // The old piece ended with b (offset 600); the screen starts in b.
+          final range = await selectCheatSheetRange(
+            book,
+            from: _at(ch0, 400 / 901),
+            scope: const CheatSheetPages(1),
+            notBefore: _at(ch0, 600 / 901),
+          );
+          expect(range!.start.chapter, ch0);
+          expect(range.start.progression, 602 / 901);
+          expect(range.text, startsWith(_para('c', 150)));
+        },
+      );
+
+      test('a bound in a later chapter starts the piece there', () async {
+        final range = await selectCheatSheetRange(
+          book,
+          from: _at(ch0, 0),
+          scope: const CheatSheetPages(1),
+          notBefore: _at(ch1, 299 / 901),
+        );
+        expect(range!.start.chapter, ch1);
+        expect(range.start.progression, 301 / 901);
+        expect(range.text, startsWith(_para('e', 150)));
+      });
+
+      test('a bound before from changes nothing', () async {
+        final range = await selectCheatSheetRange(
+          book,
+          from: _at(ch1, 0),
+          scope: const CheatSheetPages(1),
+          notBefore: _at(ch0, 600 / 901),
+        );
+        final plain = await selectCheatSheetRange(
+          book,
+          from: _at(ch1, 0),
+          scope: const CheatSheetPages(1),
+        );
+        expect(range, plain);
+      });
+
+      test('a bound at the end of the chapter scope gives nothing', () async {
+        final range = await selectCheatSheetRange(
+          book,
+          from: _at(ch0, 0),
+          scope: const CheatSheetChapter(),
+          notBefore: _at(ch0, 1),
+        );
+        expect(range, isNull);
+      });
+    });
+
     test('pages: the end of the book stops the range', () async {
       final book = _FakeBook.fromStrings([
         ['a', 'b', 'c'].map((w) => _para(w, 150)).join('\n\n'),

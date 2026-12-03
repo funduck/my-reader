@@ -18,17 +18,24 @@ sealed class ReaderEvent {
 /// for saving progress.
 final class PositionChanged extends ReaderEvent {
   /// Creates the event for the new position [locator].
-  const new(this.locator);
+  const new(this.locator, {this.middle});
 
   /// Current position, the start of the visible text.
   final Locator locator;
 
-  @override
-  bool operator ==(Object other) =>
-      other is PositionChanged && other.locator == locator;
+  /// The text on the line at the middle of the view's height (T-150): how far
+  /// the reader has read, as opposed to where the screen starts. `null` when
+  /// the engine does not tell.
+  final Locator? middle;
 
   @override
-  int get hashCode => Object.hash(PositionChanged, locator);
+  bool operator ==(Object other) =>
+      other is PositionChanged &&
+      other.locator == locator &&
+      other.middle == middle;
+
+  @override
+  int get hashCode => Object.hash(PositionChanged, locator, middle);
 }
 
 /// The user selected a word or phrase and the selection is ready (T-1,

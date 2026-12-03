@@ -61,11 +61,12 @@ final class ReaderStyle {
   });
 
   // Colours of the kinds, accepted in the demo (T-113): `focus` is the former
-  // single highlight, the other kinds are fills of different hues. The user
-  // will be able to change them with B-020.
+  // single highlight, the other kinds are fills of different hues. `recent`
+  // pulses in the colour of `lookedUp`, which the word gets afterwards
+  // (T-148). The user will be able to change them with B-020.
   static const Map<HighlightKind, HighlightStyle> _lightHighlights = {
     HighlightKind.focus: HighlightStyle(background: Color(0x80FFEB3B)),
-    HighlightKind.recent: HighlightStyle(background: Color(0x6666BB6A)),
+    HighlightKind.recent: HighlightStyle(background: Color(0x5542A5F5)),
     HighlightKind.lookedUp: HighlightStyle(background: Color(0x5542A5F5)),
     HighlightKind.cheatSheet: HighlightStyle(background: Color(0x55AB47BC)),
     HighlightKind.difficult: HighlightStyle(background: Color(0x55FF7043)),
@@ -73,7 +74,7 @@ final class ReaderStyle {
 
   static const Map<HighlightKind, HighlightStyle> _darkHighlights = {
     HighlightKind.focus: HighlightStyle(background: Color(0x66FFD54F)),
-    HighlightKind.recent: HighlightStyle(background: Color(0x6681C784)),
+    HighlightKind.recent: HighlightStyle(background: Color(0x6664B5F6)),
     HighlightKind.lookedUp: HighlightStyle(background: Color(0x6664B5F6)),
     HighlightKind.cheatSheet: HighlightStyle(background: Color(0x66CE93D8)),
     HighlightKind.difficult: HighlightStyle(background: Color(0x66FF8A65)),

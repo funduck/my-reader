@@ -3,6 +3,7 @@ import 'package:features_common/features_common.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'quiz_gloss.dart';
+import 'quiz_layout.dart';
 
 /// One question of the quiz: the word with the flag "To review" on its right,
 /// the sentence, and the two answers centred at the bottom; after "Don't
@@ -106,31 +107,33 @@ class QuizCard extends StatelessWidget {
         ),
         SafeArea(
           top: false,
-          minimum: const EdgeInsets.fromLTRB(24, 12, 24, 24),
-          child: Center(
-            child: revealed
-                ? FilledButton(
-                    key: const ValueKey('quiz-next'),
-                    onPressed: onNext,
-                    child: Text(l10n.quizNext),
-                  )
-                : Wrap(
-                    alignment: WrapAlignment.center,
-                    spacing: 12,
-                    runSpacing: 12,
-                    children: [
-                      OutlinedButton(
-                        key: const ValueKey('quiz-forget'),
-                        onPressed: () => onAnswer(false),
-                        child: Text(l10n.quizDontRemember),
-                      ),
-                      FilledButton(
-                        key: const ValueKey('quiz-remember'),
-                        onPressed: () => onAnswer(true),
-                        child: Text(l10n.quizRemember),
-                      ),
-                    ],
-                  ),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(24, 12, 24, quizBottomGap),
+            child: Center(
+              child: revealed
+                  ? FilledButton(
+                      key: const ValueKey('quiz-next'),
+                      onPressed: onNext,
+                      child: Text(l10n.quizNext),
+                    )
+                  : Wrap(
+                      alignment: WrapAlignment.center,
+                      spacing: 12,
+                      runSpacing: 12,
+                      children: [
+                        OutlinedButton(
+                          key: const ValueKey('quiz-forget'),
+                          onPressed: () => onAnswer(false),
+                          child: Text(l10n.quizDontRemember),
+                        ),
+                        FilledButton(
+                          key: const ValueKey('quiz-remember'),
+                          onPressed: () => onAnswer(true),
+                          child: Text(l10n.quizRemember),
+                        ),
+                      ],
+                    ),
+            ),
           ),
         ),
       ],

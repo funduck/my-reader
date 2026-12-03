@@ -56,7 +56,7 @@ class SimpleReaderEngine implements ReaderEngine, TextInteractions {
   OpenedBook? _book;
   BookId? _bookId;
   ViewportBridge? _bridge;
-  Locator? _lastReported;
+  PositionChanged? _lastReported;
   final _highlights = ValueNotifier<ReaderHighlights>(ReaderHighlights.none);
   ChapterLemmas? _lemmas;
   ChapterHighlights? _resolved;
@@ -134,11 +134,15 @@ class SimpleReaderEngine implements ReaderEngine, TextInteractions {
 
   /// The reading position now, without waiting for the next
   /// [PositionChanged]; `null` until a chapter is on screen.
-  Locator? currentLocator() {
+  Locator? currentLocator() => _locatorAt(0);
+
+  /// The place of the text on the line [fraction] of the view's height down;
+  /// `null` until a chapter is on screen.
+  Locator? _locatorAt(double fraction) {
     final chapter = _chapter.value;
     final ref = chapter?.ref;
     final bookId = _bookId;
-    final visible = _bridge?.firstVisible();
+    final visible = _bridge?.visibleAt(fraction);
     if (chapter == null || ref == null || bookId == null || visible == null) {
       return null;
     }
@@ -172,9 +176,11 @@ class SimpleReaderEngine implements ReaderEngine, TextInteractions {
 
   bool _reportPosition() {
     final locator = currentLocator();
-    if (locator == null || locator == _lastReported) return false;
-    _lastReported = locator;
-    _emit(PositionChanged(locator));
+    if (locator == null) return false;
+    final event = PositionChanged(locator, middle: _locatorAt(0.5));
+    if (event == _lastReported) return false;
+    _lastReported = event;
+    _emit(event);
     return true;
   }
 

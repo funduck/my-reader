@@ -63,6 +63,24 @@ void main() {
     expect(describe(tap), 'view tapped 3.0');
   });
 
+  test('PositionChanged has value equality over locator and middle', () {
+    const top = Locator(book: BookId('b'), chapter: _chapter, progression: 0.2);
+    const mid = Locator(book: BookId('b'), chapter: _chapter, progression: 0.3);
+    expect(
+      const PositionChanged(top, middle: mid),
+      const PositionChanged(top, middle: mid),
+    );
+    expect(
+      const PositionChanged(top, middle: mid).hashCode,
+      const PositionChanged(top, middle: mid).hashCode,
+    );
+    expect(
+      const PositionChanged(top),
+      isNot(const PositionChanged(top, middle: mid)),
+    );
+    expect(const PositionChanged(top).middle, isNull);
+  });
+
   test('ChapterFinished has value equality', () {
     expect(
       const ChapterFinished(_chapter),

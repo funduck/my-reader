@@ -80,6 +80,11 @@ class QuizOfferController {
     }
   }
 
+  /// Where a new cheat sheet opens for a reader at [position] (T-151): not
+  /// before the end of the last passed sheet (`nextCheatSheetFrom`).
+  Locator? sheetStart(Locator? position) =>
+      position == null ? null : nextCheatSheetFrom(_snapshot, book, position);
+
   /// Opens the quiz with [openQuiz]; when it was saved, asks with
   /// [askNext] whether to start the next cheat sheet and, if so, calls
   /// [startNext]. Going back from the quiz ends here.

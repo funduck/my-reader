@@ -6,10 +6,12 @@ import 'position.dart';
 /// What the list view tells the engine about itself; implemented by the view.
 @internal
 abstract interface class ViewportBridge {
-  /// The first block that is at least partly on screen and the offset of the
-  /// first visible character in it; `null` while nothing is laid out.
-  /// `lineEnd` is the end of that line in the block text, when known.
-  ({BlockPosition position, int? lineEnd})? firstVisible();
+  /// The block on the line [fraction] of the view's height down (0 is the
+  /// top edge, 0.5 the middle) and the offset of the first character of that
+  /// line in it; `null` while nothing is laid out. At 0 it is the first
+  /// visible character. Below the end of the text it is the end of the last
+  /// block. `lineEnd` is the end of that line in the block text, when known.
+  ({BlockPosition position, int? lineEnd})? visibleAt(double fraction);
 }
 
 /// A chapter shown by the engine and where its list starts.

@@ -125,4 +125,52 @@ void main() {
       expect(hasUntakenQuiz(_snapshot(quizAt: DateTime.utc(2024, 2))), isFalse);
     });
   });
+
+  group('nextCheatSheetBound (T-151)', () {
+    const book = BookId('b1');
+    final passed = _snapshot(to: _at(2, 0.5), quizAt: DateTime.utc(2025));
+
+    test('from the end of a passed sheet or after it: its end', () {
+      expect(nextCheatSheetBound(passed, book, _at(2, 0.5)), _at(2, 0.5));
+      expect(nextCheatSheetBound(passed, book, _at(3, 0)), _at(2, 0.5));
+    });
+
+    test('from inside the passed sheet: no bound', () {
+      expect(nextCheatSheetBound(passed, book, _at(2, 0.3)), isNull);
+    });
+
+    test('no quiz yet, no end, no snapshot, another book: no bound', () {
+      final from = _at(3, 0);
+      expect(
+        nextCheatSheetBound(_snapshot(to: _at(2, 0.5)), book, from),
+        isNull,
+      );
+      expect(
+        nextCheatSheetBound(_snapshot(quizAt: DateTime.utc(2025)), book, from),
+        isNull,
+      );
+      expect(nextCheatSheetBound(null, book, from), isNull);
+      expect(nextCheatSheetBound(passed, const BookId('b2'), from), isNull);
+    });
+  });
+
+  group('nextCheatSheetFrom (T-151)', () {
+    const book = BookId('b1');
+    final passed = _snapshot(to: _at(2, 0.5), quizAt: DateTime.utc(2025));
+
+    test('before the end of a passed sheet: its end', () {
+      expect(nextCheatSheetFrom(passed, book, _at(2, 0.3)), _at(2, 0.5));
+      expect(nextCheatSheetFrom(passed, book, _at(1, 0.9)), _at(2, 0.5));
+    });
+
+    test('at or after the end, or no passed sheet: the position', () {
+      expect(nextCheatSheetFrom(passed, book, _at(2, 0.5)), _at(2, 0.5));
+      expect(nextCheatSheetFrom(passed, book, _at(3, 0)), _at(3, 0));
+      expect(
+        nextCheatSheetFrom(_snapshot(to: _at(2, 0.5)), book, _at(2, 0.3)),
+        _at(2, 0.3),
+      );
+      expect(nextCheatSheetFrom(null, book, _at(2, 0.3)), _at(2, 0.3));
+    });
+  });
 }

@@ -178,6 +178,21 @@ void main() {
       expect(s.chapter.value, 2);
       await s.close();
     });
+
+    test(
+      'middle comes from the event, else from the locator (T-150)',
+      () async {
+        final s = session();
+        await s.start();
+        expect(s.middle.value, s.current);
+        engines.single.emit(PositionChanged(at(2, 0.1), middle: at(2, 0.15)));
+        expect(s.middle.value, at(2, 0.15));
+        expect(s.current, at(2, 0.1));
+        engines.single.emit(PositionChanged(at(2, 0.2)));
+        expect(s.middle.value, at(2, 0.2));
+        await s.close();
+      },
+    );
   });
 
   group('saving', () {

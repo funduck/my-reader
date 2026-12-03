@@ -35,3 +35,39 @@ bool hasUntakenQuiz(CheatSheetSnapshot? snapshot) =>
     snapshot != null &&
     snapshot.quizAt == null &&
     (snapshot.items.isNotEmpty || snapshot.lemmas.isNotEmpty);
+
+/// The end of the last passed cheat sheet of [book] (T-151): `to` of
+/// [snapshot] once its quiz was passed or dismissed (`quizAt` is set). `null`
+/// without a snapshot of [book], without `quizAt` or without `to`.
+Locator? passedCheatSheetEnd(CheatSheetSnapshot? snapshot, BookId book) {
+  if (snapshot == null || snapshot.book != book) return null;
+  if (snapshot.quizAt == null) return null;
+  return snapshot.to;
+}
+
+/// The bound for a new sheet of [book] built from [from] (T-151): the end of
+/// the passed sheet ([passedCheatSheetEnd]) when [from] is on it or after it,
+/// so the paragraph that ends the old piece is not taken again. A sheet
+/// started inside the old piece ("Finish and start a new one", T-132) has no
+/// bound.
+Locator? nextCheatSheetBound(
+  CheatSheetSnapshot? snapshot,
+  BookId book,
+  Locator from,
+) {
+  final end = passedCheatSheetEnd(snapshot, book);
+  return end != null && !from.isBefore(end) ? end : null;
+}
+
+/// Where the reader at [position] opens a new cheat sheet of [book] (T-151):
+/// [position], or the end of the last passed sheet ([passedCheatSheetEnd])
+/// when [position] is still before it. Opening at that end, the passed sheet
+/// is not shown again (`savedCheatSheetFor`) and the new one follows it.
+Locator nextCheatSheetFrom(
+  CheatSheetSnapshot? snapshot,
+  BookId book,
+  Locator position,
+) {
+  final end = passedCheatSheetEnd(snapshot, book);
+  return end != null && position.isBefore(end) ? end : position;
+}

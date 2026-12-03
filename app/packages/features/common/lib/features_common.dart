@@ -17,4 +17,5 @@ export 'src/number_input.dart';
 export 'src/number_stepper.dart';
 export 'src/port_providers.dart';
 export 'src/scenario_providers.dart';
+export 'src/scope_button.dart';
 export 'src/toggle_button.dart';

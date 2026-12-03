@@ -44,6 +44,8 @@ cheatSheetProvider = FutureProvider.autoDispose
     .family<CheatSheetLoad, CheatSheetRequest>((ref, request) async {
       final profiles = ref.watch(profileRepositoryProvider);
       await ref.watch(cheatSheetProfileProvider.selectAsync((p) => p.scope));
+      // Read along with opening the book, not after it.
+      final lastSheet = _lastSheet(ref, request.bookId);
       final outcome = await OpenBook(
         adapters: ref.watch(bookFormatsProvider),
         books: ref.watch(bookRepositoryProvider),
@@ -72,7 +74,15 @@ cheatSheetProvider = FutureProvider.autoDispose
                 generator: ref.watch(cheatSheetGeneratorProvider),
                 profiles: profiles,
                 terms: ref.watch(termRepositoryProvider),
-              )(opened, from: from);
+              )(
+                opened,
+                from: from,
+                notBefore: nextCheatSheetBound(
+                  await lastSheet,
+                  request.bookId,
+                  from,
+                ),
+              );
         // The whole list of candidates: level, limit and "known" are applied
         // by `cheatSheetItemsProvider`, so changing them never lands here.
         return CheatSheetLoad(
@@ -84,6 +94,18 @@ cheatSheetProvider = FutureProvider.autoDispose
         await opened.close();
       }
     }, retry: (_, _) => null);
+
+/// The last cheat sheet of [book], for the bound of a new one
+/// (`nextCheatSheetBound`, T-151). A log that fails gives none, so no bound.
+Future<CheatSheetSnapshot?> _lastSheet(Ref ref, BookId book) async {
+  try {
+    return await ref.read(cheatSheetLogProvider).watch(book).first;
+  } on Object catch (error, stack) {
+    Logger('CheatSheet')
+        .warning('Cannot read the last cheat sheet', error, stack);
+    return null;
+  }
+}
 
 /// The first sense of a word for the list, or null when no provider answers.
 ///

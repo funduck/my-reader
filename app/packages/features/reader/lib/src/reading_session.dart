@@ -106,6 +106,12 @@ final class ReadingSession {
   ValueListenable<Locator?> get position => _position;
   final ValueNotifier<Locator?> _position = ValueNotifier(null);
 
+  /// How far the reader has read: the middle of the screen from the last
+  /// [PositionChanged] (T-150), its start when the engine does not tell, and
+  /// where the book opened until the engine reports.
+  ValueListenable<Locator?> get middle => _middle;
+  final ValueNotifier<Locator?> _middle = ValueNotifier(null);
+
   /// Chapter index of the last [PositionChanged]; `null` until there is one.
   ValueListenable<int?> get chapter => _chapter;
   final ValueNotifier<int?> _chapter = ValueNotifier(null);
@@ -153,7 +159,7 @@ final class ReadingSession {
     final engine = _engineFactory();
     _opened = opened;
     _engine = engine;
-    _position.value =
+    _position.value = _middle.value =
         locator ??
         outcome.resumeAt ??
         (opened.spine.isEmpty
@@ -179,8 +185,9 @@ final class ReadingSession {
         onMarkTapped?.call(mark, position);
       case ChapterFinished():
         break;
-      case PositionChanged(:final locator):
+      case PositionChanged(:final locator, :final middle):
         _position.value = locator;
+        _middle.value = middle ?? locator;
         _chapter.value = locator.chapter.index;
         _pending = locator;
         _debounce?.cancel();
@@ -244,6 +251,7 @@ final class ReadingSession {
     // No event arrives once `cancel` is called, so the notifiers can go.
     unawaited(_events?.cancel());
     _position.dispose();
+    _middle.dispose();
     _chapter.dispose();
     _lengths.dispose();
     try {

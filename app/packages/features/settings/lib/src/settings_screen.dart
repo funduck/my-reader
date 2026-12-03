@@ -226,25 +226,11 @@ class _ScopeSetting extends ConsumerWidget {
         runSpacing: 8,
         crossAxisAlignment: WrapCrossAlignment.center,
         children: [
-          SegmentedButton<bool>(
-            segments: [
-              ButtonSegment(
-                value: false,
-                label: Text(l10n.settingsScopeChapter),
-              ),
-              ButtonSegment(value: true, label: Text(l10n.settingsScopePages)),
-            ],
-            selected: {pages != null},
-            onSelectionChanged: (s) => unawaited(
-              _update(
-                ref,
-                (p) => p.copyWith(
-                  scope: s.first
-                      ? CheatSheetScope.defaultScope
-                      : const CheatSheetChapter(),
-                ),
-              ),
-            ),
+          CheatSheetScopeButton(
+            key: const Key('scope'),
+            scope: scope,
+            onChanged: (next) =>
+                unawaited(_update(ref, (p) => p.copyWith(scope: next))),
           ),
           if (pages != null)
             NumberStepper(

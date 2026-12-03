@@ -264,12 +264,11 @@ void main() {
     testWidgets('other kinds are steady while a mark pulses', (tester) async {
       final engine = await _open(tester);
       await _highlight(tester, engine, _recent('dog', {'cat'}));
-      final blue = engine.style.value
-          .highlightOf(HighlightKind.lookedUp)
-          .background;
+      // `recent` has the colour of `lookedUp` (T-148): tell them by place.
+      final cat = _paragraphs[1].indexOf('cat');
       for (var i = 0; i < 10; i++) {
         await tester.pump(const Duration(milliseconds: 400));
-        final looked = _plates(tester).where((p) => p.color == blue);
+        final looked = _plates(tester).where((p) => p.start == cat);
         expect(looked.map((p) => p.opacity), [1]);
       }
     });

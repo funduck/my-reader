@@ -223,4 +223,22 @@ void main() {
     final snapshot = await tester.runAsync(() => ports.log.watch(book).first);
     expect(snapshot?.quizAt, DateTime.utc(2024, 1, 2));
   });
+
+  testWidgets('the buttons keep 48 above the bottom edge (T-147)', (
+    tester,
+  ) async {
+    ports = await QuizPorts.create(items: [row('dust')]);
+    await open(tester);
+    final screen = tester.getBottomLeft(find.byType(QuizScreen)).dy;
+    double gap(String key) =>
+        screen - tester.getBottomLeft(find.byKey(ValueKey(key))).dy;
+
+    expect(gap('quiz-remember'), greaterThanOrEqualTo(48));
+    expect(gap('quiz-forget'), greaterThanOrEqualTo(48));
+    await tapKey(tester, 'quiz-forget');
+    expect(gap('quiz-next'), greaterThanOrEqualTo(48));
+    await tapKey(tester, 'quiz-next');
+    await settle(tester);
+    expect(gap('quiz-save'), greaterThanOrEqualTo(48));
+  });
 }

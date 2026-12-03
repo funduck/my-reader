@@ -137,6 +137,22 @@ void main() {
     });
   });
 
+  group('sheetStart (T-151)', () {
+    test('not before the end of a passed sheet', () async {
+      await saveSheet(end: to);
+      offer.start();
+      await pumpEventQueue();
+      // Not passed yet: the position as it is.
+      expect(offer.sheetStart(at(1, 0.5)), at(1, 0.5));
+
+      await log.markQuizzed(id, now);
+      await pumpEventQueue();
+      expect(offer.sheetStart(at(1, 0.5)), to);
+      expect(offer.sheetStart(at(2, 0)), at(2, 0));
+      expect(offer.sheetStart(null), isNull);
+    });
+  });
+
   group('takeQuiz', () {
     Future<void> run({
       required bool? saved,

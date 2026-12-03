@@ -127,14 +127,21 @@ class _ChapterListState extends State<ChapterList>
   }
 
   @override
-  ({BlockPosition position, int? lineEnd})? firstVisible() {
+  ({BlockPosition position, int? lineEnd})? visibleAt(double fraction) {
     final box = _listBox;
     if (box == null || _blockCount == 0) return null;
-    final top = box.localToGlobal(Offset.zero).dy;
+    final top = box.localToGlobal(Offset.zero).dy + fraction * box.size.height;
+    final positions = _positions.itemPositions.value;
     int? first;
-    for (final p in _positions.itemPositions.value) {
-      if (p.itemTrailingEdge <= 0) continue;
+    for (final p in positions) {
+      if (p.itemTrailingEdge <= fraction) continue;
       if (first == null || p.index < first) first = p.index;
+    }
+    // Under the end of the list: the last item on screen.
+    if (first == null && fraction > 0) {
+      for (final p in positions) {
+        if (first == null || p.index > first) first = p.index;
+      }
     }
     if (first == null) return null;
     final block = (first - 1).clamp(0, _blockCount - 1);

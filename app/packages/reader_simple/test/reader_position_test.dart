@@ -129,6 +129,31 @@ void main() {
       expect(opened.engine.currentLocator(), last);
     });
 
+    testWidgets('middle is the paragraph at the middle of the view (T-150)', (
+      tester,
+    ) async {
+      final opened = await _open(tester);
+      PositionChanged? last;
+      final sub = opened.engine.events.listen((e) {
+        if (e is PositionChanged) last = e;
+      });
+      addTearDown(sub.cancel);
+      await _scrollBy(tester, 3000);
+
+      final event = last!;
+      final middle = event.middle!;
+      expect(middle.chapter.index, 0);
+      expect(middle.progression, greaterThan(event.locator.progression));
+      final block = _hint(middle).block;
+      final view = tester.getRect(find.byType(Scrollable).first);
+      final paragraph = tester.getRect(
+        find.textContaining('c0-p$block-w0 ', findRichText: true).first,
+      );
+      expect(paragraph.top, lessThanOrEqualTo(view.center.dy));
+      expect(paragraph.bottom, greaterThanOrEqualTo(view.center.dy));
+      expect(middle.quote!.exact, contains('c0-p$block-w'));
+    });
+
     testWidgets('exactly once per 500 ms while scrolling', (tester) async {
       final opened = await _open(tester);
       final start = tester.binding.clock.now();

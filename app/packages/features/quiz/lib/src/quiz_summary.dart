@@ -2,6 +2,7 @@ import 'package:features_common/features_common.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'quiz_gloss.dart';
+import 'quiz_layout.dart';
 import 'quiz_state.dart';
 
 /// The result of the quiz: how many words are remembered and not, the list of
@@ -69,7 +70,7 @@ class QuizSummary extends StatelessWidget {
         SafeArea(
           top: false,
           child: Padding(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, quizBottomGap),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [

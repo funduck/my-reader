@@ -33,13 +33,15 @@ final class BuildCheatSheet {
   /// Source of the lemmas looked up and marked known before.
   final TermRepository terms;
 
-  /// Builds the sheet for [book] from [from].
+  /// Builds the sheet for [book] from [from], not before [notBefore] (the end
+  /// of the last passed sheet, `nextCheatSheetBound`, T-151).
   ///
   /// Returns null when there is nothing to analyse (see
   /// [selectCheatSheetRange]). Throws [CancelledException] if [cancel] fires.
   Future<CheatSheet?> call(
     OpenedBook book, {
     required Locator from,
+    Locator? notBefore,
     CancelToken? cancel,
   }) async {
     final profile = await profiles.get();
@@ -48,6 +50,7 @@ final class BuildCheatSheet {
       book,
       from: from,
       scope: profile.scope,
+      notBefore: notBefore,
     );
     if (range == null) return null;
     cancel?.throwIfCancelled();
