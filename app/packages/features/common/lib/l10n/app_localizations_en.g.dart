@@ -755,6 +755,21 @@ class AppLocalizationsEn extends AppLocalizations {
   String get readerSettings => 'Settings';
 
   @override
+  String get readerMenu => 'Menu';
+
+  @override
+  String get readerTranslateOnSelect => 'Translate on selection';
+
+  @override
+  String get readerPin => 'Pin to the top bar';
+
+  @override
+  String get readerUnpin => 'Unpin from the top bar';
+
+  @override
+  String get readerContents => 'Contents';
+
+  @override
   String get readerOpenCheatSheet => 'Open cheat sheet';
 
   @override

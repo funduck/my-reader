@@ -154,16 +154,30 @@ class ProgressPanel extends StatelessWidget {
   }
 }
 
-/// The table of contents; the entry of the current chapter is selected and
-/// scrolled into view when the drawer opens.
+/// The left panel of the reader (B-024): links to the cheat sheet, history
+/// and settings, then the table of contents. The entry of the current chapter
+/// is selected and scrolled into view when the drawer opens.
 class TocDrawer extends StatefulWidget {
   /// Creates the drawer.
   const new({
     required this.toc,
     required this.chapter,
     required this.onSelect,
+    this.onOpenCheatSheet,
+    this.onOpenHistory,
+    this.onOpenSettings,
     super.key,
   });
+
+  /// Called by the "Cheat sheet" link after the drawer closes; `null` hides
+  /// the link.
+  final VoidCallback? onOpenCheatSheet;
+
+  /// Called by the "History" link after the drawer closes; `null` hides it.
+  final VoidCallback? onOpenHistory;
+
+  /// Called by the "Settings" link after the drawer closes; `null` hides it.
+  final VoidCallback? onOpenSettings;
 
   /// The entries shown.
   final List<TocEntry> toc;
@@ -205,35 +219,90 @@ class _TocDrawerState extends State<TocDrawer> {
     collect(widget.toc, 0);
     final index = widget.chapter.value;
     final current = index == null ? null : currentTocEntry(widget.toc, index);
+    final l10n = AppLocalizations.of(context);
     return Drawer(
       child: SafeArea(
-        child: rows.isEmpty
-            ? Center(child: Text(AppLocalizations.of(context).readerNoToc))
-            : SingleChildScrollView(
-                child: Column(
-                  children: [
-                    for (final (entry, depth) in rows)
-                      ListTile(
-                        key: identical(entry, current) ? _currentKey : null,
-                        contentPadding: EdgeInsetsDirectional.only(
-                          start: 16.0 + 16.0 * depth,
-                          end: 16,
-                        ),
-                        selected: identical(entry, current),
-                        title: Text(
-                          entry.title,
-                          style: identical(entry, current)
-                              ? const TextStyle(fontWeight: FontWeight.bold)
-                              : null,
-                        ),
-                        onTap: () => widget.onSelect(entry),
-                      ),
-                  ],
-                ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            ..._links(context, l10n),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+              child: Text(
+                l10n.readerContents,
+                style: Theme.of(context).textTheme.titleSmall,
               ),
+            ),
+            Expanded(child: _toc(rows, current, l10n)),
+          ],
+        ),
       ),
     );
   }
+
+  List<Widget> _links(BuildContext context, AppLocalizations l10n) {
+    Widget link(String key, IconData icon, String label, VoidCallback open) =>
+        ListTile(
+          key: ValueKey('reader-drawer-$key'),
+          leading: Icon(icon),
+          title: Text(label),
+          onTap: () {
+            Navigator.of(context).pop();
+            open();
+          },
+        );
+    final cheatSheet = widget.onOpenCheatSheet;
+    final history = widget.onOpenHistory;
+    final settings = widget.onOpenSettings;
+    final links = [
+      if (cheatSheet != null)
+        link(
+          'cheatSheet',
+          Icons.lightbulb_outline,
+          l10n.readerCheatSheet,
+          cheatSheet,
+        ),
+      if (history != null)
+        link('history', Icons.history, l10n.readerHistory, history),
+      if (settings != null)
+        link(
+          'settings',
+          Icons.settings_outlined,
+          l10n.readerSettings,
+          settings,
+        ),
+    ];
+    return links.isEmpty ? links : [...links, const Divider()];
+  }
+
+  Widget _toc(
+    List<(TocEntry, int)> rows,
+    TocEntry? current,
+    AppLocalizations l10n,
+  ) => rows.isEmpty
+      ? Center(child: Text(l10n.readerNoToc))
+      : SingleChildScrollView(
+          child: Column(
+            children: [
+              for (final (entry, depth) in rows)
+                ListTile(
+                  key: identical(entry, current) ? _currentKey : null,
+                  contentPadding: EdgeInsetsDirectional.only(
+                    start: 16.0 + 16.0 * depth,
+                    end: 16,
+                  ),
+                  selected: identical(entry, current),
+                  title: Text(
+                    entry.title,
+                    style: identical(entry, current)
+                        ? const TextStyle(fontWeight: FontWeight.bold)
+                        : null,
+                  ),
+                  onTap: () => widget.onSelect(entry),
+                ),
+            ],
+          ),
+        );
 }
 
 /// The progress of the book of [session] (T-104), laid out in a column under

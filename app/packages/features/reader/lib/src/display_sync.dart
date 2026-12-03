@@ -128,6 +128,23 @@ final class DisplaySync {
     );
   }
 
+  /// Pins the menu item [id] to the top bar or unpins it, saved at once.
+  void togglePinned(String id) {
+    final prefs = _display.value;
+    final pinned = prefs.pinnedActions;
+    change(
+      prefs.copyWith(
+        pinnedActions: pinned.contains(id)
+            ? [
+                for (final p in pinned)
+                  if (p != id) p,
+              ]
+            : [...pinned, id],
+      ),
+      immediate: true,
+    );
+  }
+
   /// Saves a change that is still waiting.
   void flush() {
     if (_debounce == null) return;

@@ -186,6 +186,7 @@ final class DisplayPrefs {
     double dim = 0,
     this.edgeTaps = true,
     this.translateOnSelect = false,
+    this.pinnedActions = defaultPinnedActions,
     this.font,
     this.fontFolder,
   }) : fontSize = fontSize < minFontSize
@@ -219,6 +220,10 @@ final class DisplayPrefs {
       dim: number('dim', 0),
       edgeTaps: edgeTaps is! bool || edgeTaps,
       translateOnSelect: json['translateOnSelect'] == true,
+      pinnedActions: switch (json['pinnedActions']) {
+        final List<Object?> ids => List.unmodifiable(ids.whereType<String>()),
+        _ => defaultPinnedActions,
+      },
       font: FontChoice.fromJson(json['font']),
       fontFolder: switch (json['fontFolder']) {
         final String folder when folder.isNotEmpty => folder,
@@ -241,6 +246,14 @@ final class DisplayPrefs {
 
   /// Largest dimming share.
   static const double maxDim = 0.8;
+
+  /// Menu items pinned to the reader's top bar unless the user changed them.
+  static const List<String> defaultPinnedActions = [
+    'dayNight',
+    'translate',
+    'text',
+    'cheatSheet',
+  ];
 
   /// Default day palette.
   static const Palette defaultDay = Palette(
@@ -286,6 +299,12 @@ final class DisplayPrefs {
   /// Off by default; an old profile without the field reads as `false`.
   final bool translateOnSelect;
 
+  /// Ids of the reader menu items pinned to the top bar, in no set order.
+  ///
+  /// The reader knows the ids and skips unknown ones; an old profile without
+  /// the field reads as [defaultPinnedActions].
+  final List<String> pinnedActions;
+
   /// The chosen font, or `null` for the system font.
   final FontChoice? font;
 
@@ -309,6 +328,7 @@ final class DisplayPrefs {
     double? dim,
     bool? edgeTaps,
     bool? translateOnSelect,
+    List<String>? pinnedActions,
     FontChoice? Function()? font,
     String? Function()? fontFolder,
   }) => DisplayPrefs(
@@ -322,6 +342,7 @@ final class DisplayPrefs {
     dim: dim ?? this.dim,
     edgeTaps: edgeTaps ?? this.edgeTaps,
     translateOnSelect: translateOnSelect ?? this.translateOnSelect,
+    pinnedActions: pinnedActions ?? this.pinnedActions,
     font: font == null ? this.font : font(),
     fontFolder: fontFolder == null ? this.fontFolder : fontFolder(),
   );
@@ -338,6 +359,7 @@ final class DisplayPrefs {
     'dim': dim,
     'edgeTaps': edgeTaps,
     'translateOnSelect': translateOnSelect,
+    'pinnedActions': pinnedActions,
     'font': font?.toJson(),
     'fontFolder': fontFolder,
   };
@@ -355,6 +377,7 @@ final class DisplayPrefs {
       other.dim == dim &&
       other.edgeTaps == edgeTaps &&
       other.translateOnSelect == translateOnSelect &&
+      _sameIds(other.pinnedActions, pinnedActions) &&
       other.font == font &&
       other.fontFolder == fontFolder;
 
@@ -370,7 +393,16 @@ final class DisplayPrefs {
     dim,
     edgeTaps,
     translateOnSelect,
+    Object.hashAll(pinnedActions),
     font,
     fontFolder,
   );
+}
+
+bool _sameIds(List<String> a, List<String> b) {
+  if (a.length != b.length) return false;
+  for (var i = 0; i < a.length; i++) {
+    if (a[i] != b[i]) return false;
+  }
+  return true;
 }

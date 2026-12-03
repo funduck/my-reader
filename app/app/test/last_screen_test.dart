@@ -178,6 +178,16 @@ void main() {
     await settle(tester);
   }
 
+  /// Opens the reader's gear dropdown and taps the item [label] (B-024); the
+  /// item acts after the frame that closes the dropdown.
+  Future<void> tapMenuItem(WidgetTester tester, String label) async {
+    await tester.tap(find.byTooltip('Menu'));
+    await settle(tester);
+    await tester.tap(find.text(label));
+    await settle(tester);
+    await settle(tester);
+  }
+
   // The reader has a drawer instead of a back button: use the system back.
   Future<void> back(WidgetTester tester) async {
     await tester.binding.handlePopRoute();
@@ -274,7 +284,7 @@ void main() {
       await launch(tester);
       await tester.tap(find.text('Dune'));
       await settle(tester);
-      await tapButton(tester, tooltip);
+      await tapMenuItem(tester, tooltip);
       expect(appBar(title), findsOneWidget);
       expect(await device.lastScreen(), reader1);
 

@@ -105,6 +105,42 @@ void main() {
       expect(on == const DisplayPrefs(), isFalse);
     });
 
+    test('pinnedActions: default, old JSON, round trip, junk', () {
+      expect(const DisplayPrefs().pinnedActions, [
+        'dayNight',
+        'translate',
+        'text',
+        'cheatSheet',
+      ]);
+      expect(
+        DisplayPrefs.fromJson(const {'fontSize': 20}).pinnedActions,
+        DisplayPrefs.defaultPinnedActions,
+      );
+      expect(
+        DisplayPrefs.fromJson(const {'pinnedActions': 'history'}).pinnedActions,
+        DisplayPrefs.defaultPinnedActions,
+      );
+      expect(
+        DisplayPrefs.fromJson(const {
+          'pinnedActions': ['history', 3, null, 'dayNight'],
+        }).pinnedActions,
+        ['history', 'dayNight'],
+      );
+      final none = const DisplayPrefs().copyWith(pinnedActions: const []);
+      expect(DisplayPrefs.fromJson(_roundTrip(none.toJson())), none);
+      expect(none.pinnedActions, isEmpty);
+      final some = const DisplayPrefs().copyWith(
+        pinnedActions: const ['history'],
+      );
+      expect(DisplayPrefs.fromJson(_roundTrip(some.toJson())), some);
+      expect(some == const DisplayPrefs(), isFalse);
+      expect(some, const DisplayPrefs().copyWith(pinnedActions: ['history']));
+      expect(
+        some.hashCode,
+        const DisplayPrefs().copyWith(pinnedActions: ['history']).hashCode,
+      );
+    });
+
     test('out-of-range values are clamped', () {
       final low = DisplayPrefs.fromJson(const {
         'fontSize': 1,

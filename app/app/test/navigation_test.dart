@@ -119,6 +119,16 @@ void main() {
     await settle(tester);
   }
 
+  /// Opens the reader's gear dropdown and taps the item [label] (B-024).
+  Future<void> tapMenuItem(WidgetTester tester, String label) async {
+    await tester.tap(find.byTooltip('Menu'));
+    await settle(tester);
+    await tester.tap(find.text(label));
+    // The item acts after the frame that closes the dropdown.
+    await settle(tester);
+    await settle(tester);
+  }
+
   Future<void> back(WidgetTester tester) async {
     await tester.tap(find.byType(BackButton));
     await settle(tester);
@@ -143,7 +153,7 @@ void main() {
   testWidgets('reader -> settings -> back -> the same book', (tester) async {
     await pumpApp(tester, at: Routes.readerAt('b1'));
     expect(find.widgetWithText(AppBar, 'Dune'), findsOneWidget);
-    await tapButton(tester, 'Settings');
+    await tapMenuItem(tester, 'Settings');
     expect(find.widgetWithText(AppBar, 'Settings'), findsOneWidget);
     await back(tester);
     expect(find.widgetWithText(AppBar, 'Dune'), findsOneWidget);
@@ -152,7 +162,7 @@ void main() {
 
   testWidgets('reader -> history -> back -> the same book', (tester) async {
     await pumpApp(tester, at: Routes.readerAt('b1'));
-    await tapButton(tester, 'History');
+    await tapMenuItem(tester, 'History');
     expect(find.widgetWithText(AppBar, 'History'), findsOneWidget);
     await back(tester);
     expect(find.widgetWithText(AppBar, 'Dune'), findsOneWidget);

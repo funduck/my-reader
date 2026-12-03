@@ -114,6 +114,27 @@ void main() {
     s.dispose();
   });
 
+  test('pinning and unpinning save at once', () async {
+    final s = sync();
+    await s.attach(engine);
+    s.togglePinned('history');
+    await pumpEventQueue();
+    expect((await profiles.get()).display.pinnedActions, [
+      ...DisplayPrefs.defaultPinnedActions,
+      'history',
+    ]);
+    s.togglePinned('dayNight');
+    await pumpEventQueue();
+    expect(profiles.updates, 2);
+    expect((await profiles.get()).display.pinnedActions, [
+      'translate',
+      'text',
+      'cheatSheet',
+      'history',
+    ]);
+    s.dispose();
+  });
+
   test('a new font in the profile is applied after it is loaded', () async {
     const font = FontChoice(path: '/g.ttf', family: 'G');
     final s = sync();

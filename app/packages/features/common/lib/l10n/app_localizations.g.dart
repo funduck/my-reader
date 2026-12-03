@@ -1324,6 +1324,36 @@ abstract class AppLocalizations {
   /// **'Settings'**
   String get readerSettings;
 
+  /// No description provided for @readerMenu.
+  ///
+  /// In en, this message translates to:
+  /// **'Menu'**
+  String get readerMenu;
+
+  /// No description provided for @readerTranslateOnSelect.
+  ///
+  /// In en, this message translates to:
+  /// **'Translate on selection'**
+  String get readerTranslateOnSelect;
+
+  /// No description provided for @readerPin.
+  ///
+  /// In en, this message translates to:
+  /// **'Pin to the top bar'**
+  String get readerPin;
+
+  /// No description provided for @readerUnpin.
+  ///
+  /// In en, this message translates to:
+  /// **'Unpin from the top bar'**
+  String get readerUnpin;
+
+  /// No description provided for @readerContents.
+  ///
+  /// In en, this message translates to:
+  /// **'Contents'**
+  String get readerContents;
+
   /// No description provided for @readerOpenCheatSheet.
   ///
   /// In en, this message translates to:

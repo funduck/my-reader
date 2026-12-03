@@ -350,8 +350,10 @@ void main() {
       await tester.pump();
       await tester.pump();
       await toggle(tester);
+      await tester.tap(find.byTooltip('Menu'));
+      await tester.pumpAndSettle();
       chrome.modes.clear();
-      await tester.tap(find.byTooltip('History'));
+      await tester.tap(find.text('History'));
       await tester.pumpAndSettle();
       expect(find.text('history'), findsOneWidget);
       expect(chrome.modes, [SystemUiMode.edgeToEdge]);
@@ -1162,6 +1164,52 @@ void main() {
     expect(engines.single.goTos.single.chapter.index, 2);
     expect(engines.single.goTos.single.book, id);
     expect(find.text('Chapter 3'), findsNothing);
+    await close(tester);
+  });
+
+  macTest('the drawer links close it and open history (B-024)', (tester) async {
+    var history = 0;
+    await tester.pumpWidget(app(onOpenHistory: () => history++));
+    await tester.pump();
+    await tester.pump();
+    tester.state<ScaffoldState>(find.byType(Scaffold)).openDrawer();
+    await tester.pumpAndSettle();
+    final drawer = find.byType(Drawer);
+    Finder inDrawer(Finder f) => find.descendant(of: drawer, matching: f);
+    expect(inDrawer(find.text('History')), findsOneWidget);
+    expect(inDrawer(find.text('Contents')), findsOneWidget);
+    expect(inDrawer(find.text('Chapter 3')), findsOneWidget);
+    // Without their callbacks the cheat sheet and settings links are hidden.
+    expect(inDrawer(find.text('Cheat sheet')), findsNothing);
+    expect(inDrawer(find.text('Settings')), findsNothing);
+
+    await tester.tap(inDrawer(find.text('History')));
+    await tester.pumpAndSettle();
+    expect(history, 1);
+    expect(drawer, findsNothing);
+    await close(tester);
+  });
+
+  macTest('the drawer cheat sheet link opens it at the position', (
+    tester,
+  ) async {
+    final opened = <Locator>[];
+    await tester.pumpWidget(app(onOpenCheatSheet: opened.add));
+    await tester.pump();
+    await tester.pump();
+    engines.single.emit(PositionChanged(at(2, 0.5)));
+    await tester.pump();
+    tester.state<ScaffoldState>(find.byType(Scaffold)).openDrawer();
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.descendant(
+        of: find.byType(Drawer),
+        matching: find.text('Cheat sheet'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(opened, [at(2, 0.5)]);
+    expect(find.byType(Drawer), findsNothing);
     await close(tester);
   });
 

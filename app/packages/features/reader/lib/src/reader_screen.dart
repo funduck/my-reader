@@ -347,16 +347,20 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
     onToggleMode: _display.toggleMode,
     onToggleTranslate: _display.toggleTranslate,
     onOpenQuickSettings: () => showQuickSettingsSheet(context, _display),
-    onOpenCheatSheet: widget.onOpenCheatSheet == null
-        ? null
-        : _openCheatSheetChecked,
-    onOpenHistory: widget.onOpenHistory == null
-        ? null
-        : () => _leave(widget.onOpenHistory!),
-    onOpenSettings: widget.onOpenSettings == null
-        ? null
-        : () => _leave(widget.onOpenSettings!),
+    onTogglePinned: _display.togglePinned,
+    onOpenCheatSheet: _cheatSheetAction,
+    onOpenHistory: _historyAction,
+    onOpenSettings: _settingsAction,
   );
+
+  /// The menu and drawer actions; `null` without the screen's callback.
+  VoidCallback? get _cheatSheetAction =>
+      widget.onOpenCheatSheet == null ? null : _openCheatSheetChecked;
+  VoidCallback? get _historyAction =>
+      widget.onOpenHistory == null ? null : () => _leave(widget.onOpenHistory!);
+  VoidCallback? get _settingsAction => widget.onOpenSettings == null
+      ? null
+      : () => _leave(widget.onOpenSettings!);
 
   /// Fullscreen: the app bar lies over the text and slides in, so the text
   /// never changes its height or its place.
@@ -394,6 +398,9 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
   Widget _drawer() => TocDrawer(
     toc: _session.opened?.toc ?? const [],
     chapter: _session.chapter,
+    onOpenCheatSheet: _cheatSheetAction,
+    onOpenHistory: _historyAction,
+    onOpenSettings: _settingsAction,
     onSelect: (entry) {
       Navigator.of(context).pop();
       unawaited(_session.goTo(entry.chapter));
