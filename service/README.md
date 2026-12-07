@@ -169,7 +169,9 @@ uv run python -m translate eval     # прогон fixtures/translate/cases.json
 
 ## Онлайн-API
 
-`python -m serve` кроме пакетов отвечает на `/api/v1/*` (JSON, UTF-8) на том же порту. Контракт — [../docs/Architecture-service.md](../docs/Architecture-service.md), раздел 5. Сейчас есть только `GET /api/v1/health` (провайдеры пока заглушка: `ollama` и `deepl` — `false`); `/phrase` и `/word` добавит T-156.
+`python -m serve` кроме пакетов отвечает на `/api/v1/*` (JSON, UTF-8) на том же порту. Контракт — [../docs/Architecture-service.md](../docs/Architecture-service.md), раздел 5. Маршруты: `GET /api/v1/health` (`ollama` — `available()`, `deepl` — задан ли ключ), `POST /api/v1/phrase`, `POST /api/v1/word` (код — `serve/translate_api.py`). Фраза: Ollama, при сбое DeepL; слово — только Ollama. Все упали по таймауту — `504 provider_timeout`, иначе `502 provider_error`; провайдер и код сбоя пишутся в лог процесса (`warning`) без текстов. Поля: `text` до 500, `sentence` до 1000, `word`/`lemma` до 100, `senses` до 30 по 300 — длиннее `413 too_long`, нет поля или неверный `mode` — `400 bad_request`. Провайдеры настраиваются при старте из `OLLAMA_URL`, `OLLAMA_MODEL`, `DEEPL_API_KEY`.
+
+Кэш — таблица `translate_cache` в `data/service.sqlite` (`serve/cache.py`): только удачные ответы, ключ включает `PROMPT_VERSION` и модель (DeepL — `deepl`); ответ из кэша — `cached: true`, провайдеры не вызываются, слот лимита возвращается. Очистка: `uv run python -m serve cache clear [--db ПУТЬ]`.
 
 Переменные окружения (читаются при старте):
 
