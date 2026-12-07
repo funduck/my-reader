@@ -284,7 +284,7 @@ SELECT pos, cefr, zipf, estimated FROM levels WHERE lemma = ?;
 
 ### 5.2. Провайдеры
 
-- **Ollama** (LLM, локально на Mac): `OLLAMA_URL` (по умолчанию `http://localhost:11434`), модель `OLLAMA_MODEL` (по умолчанию выбирается в U-11). `POST /api/chat`, `stream: false`, `format` — JSON-схема ответа, `temperature: 0`. Таймаут 30 с.
+- **Ollama** (LLM, локально на Mac): `OLLAMA_URL` (по умолчанию `http://localhost:11434`), модель `OLLAMA_MODEL` (по умолчанию `qwen2.5:3b`). `POST /api/chat`, `stream: false`, `format` — JSON-схема ответа, `temperature: 0`. Таймаут 30 с.
 - **DeepL** (запасной для фраз): ключ `DEEPL_API_KEY`; нет ключа — провайдер выключен. Таймаут 10 с.
 - Фраза: Ollama, при сбое — DeepL. Слово в контексте: только Ollama.
 

@@ -20,8 +20,8 @@ from translate.base import (
 )
 
 DEFAULT_URL = "http://localhost:11434"
-# Модель по умолчанию - временная: окончательно её выберут в U-11 по результатам `translate eval`.
-DEFAULT_MODEL = "qwen3:8b"
+# Модель по умолчанию — небольшая (≈1,9 ГБ), хорошо держит русский и JSON. Сменить: `OLLAMA_MODEL`.
+DEFAULT_MODEL = "qwen2.5:3b"
 DEFAULT_TIMEOUT = 30.0
 
 

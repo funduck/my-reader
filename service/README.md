@@ -151,10 +151,10 @@ Ollama (локальная LLM):
 ```sh
 brew install ollama                 # или приложение с ollama.com
 ollama serve                        # если не запущена как приложение
-ollama pull qwen3:8b                # модель по умолчанию; окончательную выберут в U-11
+ollama pull qwen2.5:3b              # модель по умолчанию (≈1,9 ГБ)
 ```
 
-Переменные окружения: `OLLAMA_URL` (по умолчанию `http://localhost:11434`), `OLLAMA_MODEL` (по умолчанию `qwen3:8b`), `DEEPL_API_KEY` (нет ключа - DeepL выключен; ключ `...:fx` - `api-free.deepl.com`).
+Переменные окружения: `OLLAMA_URL` (по умолчанию `http://localhost:11434`), `OLLAMA_MODEL` (по умолчанию `qwen2.5:3b`), `DEEPL_API_KEY` (нет ключа - DeepL выключен; ключ `...:fx` - `api-free.deepl.com`).
 
 Проверка по-настоящему (нужна запущенная Ollama; в тестах не вызывается):
 
