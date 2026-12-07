@@ -60,8 +60,10 @@ class _Selection implements LookupSelection {
   }
 
   @override
-  Future<Term> record(LookupOutcome outcome) async =>
-      throw UnimplementedError();
+  Future<Term> record(
+    LookupOutcome outcome, {
+    ContextGloss? contextGloss,
+  }) async => throw UnimplementedError();
 }
 
 /// Ends a sentence at `.` followed by a space.

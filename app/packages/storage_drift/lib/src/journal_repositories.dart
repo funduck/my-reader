@@ -35,8 +35,18 @@ final class DriftLookupJournal implements LookupJournal {
             provider: event.result.provider.value,
             transcription: Value(event.result.transcription),
             senses: event.result.senses,
+            contextGloss: Value(event.contextGloss),
           ),
         );
+  }
+
+  @override
+  Future<bool> setContextGloss(LookupEventId id, ContextGloss gloss) async {
+    final updated =
+        await (_db.update(_db.lookupEvents)
+              ..where((t) => t.id.equals(id.value)))
+            .write(LookupEventsCompanion(contextGloss: Value(gloss)));
+    return updated > 0;
   }
 
   @override
@@ -117,6 +127,7 @@ final class DriftLookupJournal implements LookupJournal {
       transcription: row.transcription,
     ),
     at: row.at,
+    contextGloss: row.contextGloss,
   );
 }
 
@@ -145,6 +156,7 @@ final class DriftPhraseJournal implements PhraseJournal {
             bookId: phrase.locator.book.value,
             sentence: Value(phrase.sentence),
             review: Value(phrase.review),
+            note: Value(phrase.note),
           ),
           mode: InsertMode.insertOrIgnore,
         );
@@ -194,6 +206,7 @@ final class DriftPhraseJournal implements PhraseJournal {
     locator: row.locator,
     sentence: row.sentence,
     review: row.review,
+    note: row.note,
   );
 }
 

@@ -373,4 +373,106 @@ void main() {
     await repository.save(spice!.copyWith(origin: TermOrigin.lookup));
     expect((await repository.find('spice', 'en'))?.origin, TermOrigin.lookup);
   });
+
+  test('v7 events and phrases survive v8, the new fields work', () async {
+    final schema = await verifier.schemaAt(7);
+    const book = BookId('b1');
+    const locator = Locator(
+      book: book,
+      chapter: ChapterRef(href: 'c1.xhtml', index: 1),
+      progression: 0.5,
+    );
+    final at = DateTime.utc(2024, 1, 2, 3, 4, 5);
+    schema.rawDatabase
+      ..execute(
+        'INSERT INTO books (id, title, author, language, format, file_path, '
+        'content_hash, added_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+        ['b1', 'Moby-Dick', null, 'en', 'epub', '/b1.epub', 'h1', 1],
+      )
+      ..execute(
+        'INSERT INTO lookup_events (id, at, query_text, mode, sentence, '
+        'locator, book_id, chapter_href, chapter_index, provider, '
+        'transcription, senses) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+        [
+          'e1',
+          at.microsecondsSinceEpoch,
+          'bank',
+          'enRu',
+          'The river bank.',
+          jsonEncode(locator.toJson()),
+          'b1',
+          'c1.xhtml',
+          1,
+          'stardict',
+          null,
+          jsonEncode([
+            {'text': 'берег', 'pos': 'n', 'examples': <String>[]},
+          ]),
+        ],
+      )
+      ..execute(
+        'INSERT INTO phrase_lookups (id, phrase, translation, provider, at, '
+        'locator, book_id, sentence, review) '
+        'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+        [
+          'p1',
+          'gave up',
+          'сдался',
+          'deepl',
+          at.microsecondsSinceEpoch,
+          jsonEncode(locator.toJson()),
+          'b1',
+          'He gave up.',
+          1,
+        ],
+      );
+
+    final db = AppDatabase(schema.newConnection());
+    addTearDown(db.close);
+    await verifier.migrateAndValidate(db, AppDatabase.currentSchemaVersion);
+
+    // Old rows are intact; the new fields are null.
+    final journal = db.lookupJournal;
+    final old = await journal.get(const LookupEventId('e1'));
+    expect(old?.query.text, 'bank');
+    expect(old?.query.sentence, 'The river bank.');
+    expect(old?.result.senses.single.text, 'берег');
+    expect(old?.at, at);
+    expect(old?.contextGloss, isNull);
+    final oldPhrase = (await db.phraseJournal.byBook(book)).single;
+    expect(oldPhrase.text, 'gave up');
+    expect(oldPhrase.translation, 'сдался');
+    expect(oldPhrase.review, isTrue);
+    expect(oldPhrase.note, isNull);
+
+    // A gloss is added to the old event; a new event and phrase keep theirs.
+    final gloss = ContextGloss(
+      translation: 'берег',
+      note: 'у реки',
+      senseIndex: 0,
+      provider: const ProviderId('service.ollama'),
+      mode: LookupMode.enRu,
+      at: at,
+    );
+    expect(
+      await journal.setContextGloss(const LookupEventId('e1'), gloss),
+      isTrue,
+    );
+    expect((await journal.get(const LookupEventId('e1')))?.contextGloss, gloss);
+    await db.phraseJournal.record(
+      PhraseLookup(
+        id: const PhraseLookupId('p2'),
+        text: 'give up',
+        translation: 'сдаваться',
+        provider: const ProviderId('deepl'),
+        at: at,
+        locator: locator,
+        note: 'фразовый глагол',
+      ),
+    );
+    final notes = {
+      for (final p in await db.phraseJournal.byBook(book)) p.id.value: p.note,
+    };
+    expect(notes, {'p1': null, 'p2': 'фразовый глагол'});
+  });
 }

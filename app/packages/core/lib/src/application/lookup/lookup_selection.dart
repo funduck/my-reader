@@ -3,6 +3,7 @@ import 'package:logging/logging.dart';
 import '../../domain/books/locator.dart';
 import '../../domain/lookup/cheat_sheet_snapshot.dart';
 import '../../domain/lookup/cheat_sheet_window.dart';
+import '../../domain/lookup/context_gloss.dart';
 import '../../domain/lookup/ids.dart';
 import '../../domain/lookup/lookup_event.dart';
 import '../../domain/lookup/lookup_mode.dart';
@@ -135,8 +136,17 @@ class LookupSelection {
   /// Returns the term after the upsert. Calling it again for the same event
   /// changes nothing and returns the stored term: the guard is the event id
   /// in `Term.eventIds`, so it also holds across instances and restarts.
-  Future<Term> record(LookupOutcome outcome) async {
-    final event = outcome.event;
+  ///
+  /// [contextGloss] is the meaning in context (B-025) that arrived before the
+  /// event was recorded; it is written with the event. A later answer goes
+  /// through `ExplainInContext.record`.
+  Future<Term> record(
+    LookupOutcome outcome, {
+    ContextGloss? contextGloss,
+  }) async {
+    final event = contextGloss == null
+        ? outcome.event
+        : outcome.event.copyWith(contextGloss: contextGloss);
     final normalized = _normalize(event.query.text);
     final existing = await _terms.find(normalized, lookupLanguage);
     if (existing != null && existing.eventIds.contains(event.id)) {

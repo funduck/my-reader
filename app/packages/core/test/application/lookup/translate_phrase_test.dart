@@ -168,6 +168,28 @@ void main() {
     expect(entry.at, DateTime.utc(2026, 1, 2));
   });
 
+  test('record writes the note; no note is null', () async {
+    provider.answer = const LookupResult(
+      provider: ProviderId('service'),
+      senses: [Sense(text: 'сдался', note: 'give up: stop trying')],
+    );
+    final s = scenario();
+    await s.record(
+      await s(text: 'he gave up', locator: _at) as PhraseTranslated,
+    );
+    expect(journal.items.single.note, 'give up: stop trying');
+
+    journal.items.clear();
+    provider.answer = const LookupResult(
+      provider: ProviderId('service'),
+      senses: [Sense(text: 'сдался')],
+    );
+    await s.record(
+      await s(text: 'he gave up', locator: _at) as PhraseTranslated,
+    );
+    expect(journal.items.single.note, isNull);
+  });
+
   test('without a locator nothing can be recorded', () async {
     final s = scenario();
     final outcome = await s(text: 'he gave up') as PhraseTranslated;

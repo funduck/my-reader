@@ -74,7 +74,10 @@ class _Selection implements LookupSelection {
   }
 
   @override
-  Future<Term> record(LookupOutcome outcome) async => Term(
+  Future<Term> record(
+    LookupOutcome outcome, {
+    ContextGloss? contextGloss,
+  }) async => Term(
     origin: TermOrigin.lookup,
     id: const TermId('t'),
     normalized: 'cat',

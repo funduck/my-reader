@@ -101,6 +101,14 @@ class MemoryJournal implements LookupJournal {
   }
 
   @override
+  Future<bool> setContextGloss(LookupEventId id, ContextGloss gloss) async {
+    final i = events.indexWhere((e) => e.id == id);
+    if (i < 0) return false;
+    events[i] = events[i].copyWith(contextGloss: gloss);
+    return true;
+  }
+
+  @override
   Stream<List<LookupEvent>> watch([
     LookupFilter filter = const LookupFilter(),
   ]) => Stream.value(List.of(events));

@@ -1,11 +1,13 @@
 import 'package:meta/meta.dart';
 
 import '../../domain/lookup/context_gloss.dart';
+import '../../domain/lookup/ids.dart';
 import '../../domain/lookup/lookup_mode.dart';
 import '../../ports/cancel_token.dart';
 import '../../ports/clock.dart';
 import '../../ports/context_translator.dart';
 import '../../ports/lookup_provider.dart';
+import '../../ports/repositories.dart';
 import 'phrase_failure_kind.dart';
 
 /// What `ExplainInContext.call` returns.
@@ -53,16 +55,34 @@ final class ContextFailed extends ContextOutcome {
 /// The scenario "what does this word mean here" (B-025).
 ///
 /// Asks the [ContextTranslator]; failures are values ([ContextFailed]), only
-/// `CancelledException` is thrown. It writes nothing: the journal entry is
-/// T-162's job. An empty word or sentence is `ContextFailed(other)` without a
-/// request. The gloss's `at` is replaced with the scenario's clock, so
-/// translators need no clock of their own.
+/// `CancelledException` is thrown. [call] writes nothing; [record] adds the
+/// answer to the journal event (T-162). An empty word or sentence is
+/// `ContextFailed(other)` without a request. The gloss's `at` is replaced with
+/// the scenario's clock, so translators need no clock of their own.
 class ExplainInContext {
   /// Creates the scenario over the context translator.
-  new({required this._translator, required this._clock});
+  ///
+  /// The journal is needed only for [record]; without it [record] returns
+  /// `false`.
+  new({required this._translator, required this._clock, this._journal});
 
   final ContextTranslator _translator;
   final Clock _clock;
+
+  /// Where [record] writes; `null` means nowhere.
+  final LookupJournal? _journal;
+
+  /// Adds [gloss] to the journal event [eventId].
+  ///
+  /// Returns `false` when the event is not recorded yet (the answer came
+  /// before the sheet's 2-second record): the caller then passes the gloss to
+  /// `LookupSelection.record(contextGloss:)`. Calling it again replaces the
+  /// stored gloss.
+  Future<bool> record(LookupEventId eventId, ContextGloss gloss) async {
+    final journal = _journal;
+    if (journal == null) return false;
+    return await journal.setContextGloss(eventId, gloss);
+  }
 
   /// Explains [word] (trimmed) in [sentence] (trimmed).
   ///
