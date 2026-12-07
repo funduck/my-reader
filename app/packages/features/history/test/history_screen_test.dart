@@ -43,6 +43,7 @@ void main() {
     String? bookId,
     String? sentence,
     String gloss = 'a gloss',
+    ContextGloss? contextGloss,
   }) async {
     await journal.record(
       LookupEvent(
@@ -58,6 +59,7 @@ void main() {
           senses: [Sense(text: '$gloss of $word')],
         ),
         at: at,
+        contextGloss: contextGloss,
       ),
     );
   }
@@ -181,6 +183,40 @@ void main() {
       find.textContaining(RegExp(r'^2024-0[12]-\d\d \d\d:\d\d$')),
       findsNWidgets(2),
     );
+  });
+
+  testWidgets('a context shows its gloss and note only when it has one', (
+    tester,
+  ) async {
+    await books.save(book('a', 'Dune'));
+    await lookup(
+      'e1',
+      'sand',
+      at: DateTime.utc(2024, 1, 1, 10, 5),
+      bookId: 'a',
+      sentence: 'The sand was hot.',
+      contextGloss: ContextGloss(
+        translation: 'песок',
+        note: 'о пустыне',
+        provider: const ProviderId('llm'),
+        mode: LookupMode.enRu,
+        at: DateTime.utc(2024, 1, 1, 10, 6),
+      ),
+    );
+    await lookup(
+      'e2',
+      'sand',
+      at: DateTime.utc(2024, 2, 1, 10, 5),
+      bookId: 'a',
+      sentence: 'Sand everywhere.',
+    );
+    await term('sand', ['e1', 'e2']);
+    await pumpHistory(tester);
+    await tester.tap(find.text('sand'));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('history-context-gloss')), findsOneWidget);
+    expect(find.text('песок. о пустыне'), findsOneWidget);
   });
 
   testWidgets('book filter keeps only terms and contexts of that book', (

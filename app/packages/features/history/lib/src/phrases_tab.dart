@@ -158,6 +158,7 @@ class _PhraseTile extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final open = onOpenLocation;
     final sentence = phrase.sentence;
+    final note = phrase.note;
     final meta = [?bookTitle, formatHistoryDate(phrase.at)].join(' · ');
     return ListTile(
       title: Text(phrase.text),
@@ -165,6 +166,12 @@ class _PhraseTile extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(phrase.translation),
+          if (note != null)
+            Text(
+              note,
+              key: const Key('history-phrase-note'),
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
           Text(meta),
           if (sentence != null)
             Text(

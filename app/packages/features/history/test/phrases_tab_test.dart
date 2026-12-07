@@ -35,6 +35,7 @@ void main() {
     required DateTime at,
     String bookId = 'a',
     String? sentence,
+    String? note,
   }) => PhraseLookup(
     id: PhraseLookupId(id),
     text: text,
@@ -43,6 +44,7 @@ void main() {
     at: at,
     locator: locator(bookId),
     sentence: sentence,
+    note: note,
   );
 
   Future<void> pumpPhrases(WidgetTester tester) async {
@@ -89,6 +91,20 @@ void main() {
     await tester.tap(find.text('Words'));
     await tester.pumpAndSettle();
     expect(find.text('No lookups yet.'), findsOneWidget);
+  });
+
+  testWidgets('shows the note under the translation only when present', (
+    tester,
+  ) async {
+    await phrases.record(
+      phrase('p1', 'gave up', at: DateTime.utc(2024), note: 'сдаться'),
+    );
+    await phrases.record(phrase('p2', 'took off', at: DateTime.utc(2023)));
+    await pumpPhrases(tester);
+    await openPhrasesTab(tester);
+
+    expect(find.byKey(const Key('history-phrase-note')), findsOneWidget);
+    expect(find.text('сдаться'), findsOneWidget);
   });
 
   testWidgets('shows phrase, translation, book, date and two-line sentence', (
