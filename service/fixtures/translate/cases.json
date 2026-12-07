@@ -1,0 +1,16 @@
+[
+  {"kind": "word", "word": "bank", "sentence": "They sat on the bank of the river and watched the boats.", "senses": ["банк", "берег (реки)", "отмель"], "expected_sense": 1},
+  {"kind": "word", "word": "bank", "sentence": "She went to the bank to open an account.", "senses": ["банк", "берег (реки)", "отмель"], "expected_sense": 0},
+  {"kind": "word", "word": "bark", "sentence": "The bark of the old oak was rough and cracked.", "senses": ["лай", "кора (дерева)", "барк (судно)"], "expected_sense": 1},
+  {"kind": "word", "word": "light", "sentence": "The suitcase was surprisingly light, so he carried it easily.", "senses": ["свет", "лёгкий (по весу)", "светлый", "зажигать"], "expected_sense": 1},
+  {"kind": "word", "word": "table", "sentence": "The report included a table of results for each year.", "senses": ["стол", "таблица", "плато"], "expected_sense": 1},
+  {"kind": "word", "word": "fall", "sentence": "The fall of Rome changed the course of European history.", "senses": ["падать", "осень", "падение, крах"], "expected_sense": 2},
+  {"kind": "word", "word": "bright", "sentence": "He was a bright boy who solved every puzzle in class.", "senses": ["яркий", "светлый", "смышлёный, способный"], "expected_sense": 2},
+  {"kind": "word", "word": "serendipity", "sentence": "Finding that old book was pure serendipity.", "senses": ["осмотрительность", "дисциплина"], "expected_sense": null},
+  {"kind": "phrase", "text": "gave it up", "sentence": "He gave it up after a week.", "expected_base": "give up", "idiom": true},
+  {"kind": "phrase", "text": "look forward to", "sentence": "I look forward to seeing you next week.", "expected_base": "look forward to", "idiom": true},
+  {"kind": "phrase", "text": "kicked the bucket", "sentence": "The old farmer finally kicked the bucket last winter.", "expected_base": "kick the bucket", "idiom": true},
+  {"kind": "phrase", "text": "break the ice", "sentence": "She told a joke to break the ice at the meeting.", "expected_base": "break the ice", "idiom": true},
+  {"kind": "phrase", "text": "ran into", "sentence": "I ran into an old friend at the station.", "expected_base": "run into", "idiom": true},
+  {"kind": "phrase", "text": "in the garden", "sentence": "The children were playing in the garden.", "expected_base": null, "idiom": false}
+]
