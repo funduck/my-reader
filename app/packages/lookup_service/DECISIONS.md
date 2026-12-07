@@ -1,0 +1,12 @@
+# Решения: lookup_service
+
+Контракты и соглашения пакета, принятые в задачах. Общие правила — в [docs/tasks/AGENT.md](../../../docs/tasks/AGENT.md#принятые-решения). Контракт сервиса — [Architecture-service.md, 5](../../../docs/Architecture-service.md#5-онлайн-перевод-b-021-b-025).
+
+- `lookup_service` (T-159): два адаптера над онлайн-API сервиса, общий транспорт `ServiceTransport` (внутренний, `lib/src/service_transport.dart`). Экспортируются `ServicePhraseProvider`, `ServiceContextTranslator`, `servicePhraseProviderId`, `defaultServiceUrl`, `serviceTimeout`.
+- Конструкторы: `ServicePhraseProvider({client, baseUrl, token, timeout = 45 с})` и `ServiceContextTranslator({client, baseUrl, token, clock, timeout = 45 с})`. `baseUrl` и `token` — `Future<String?> Function()`, читаются на каждый запрос. `baseUrl` `null` или пустой — `http://localhost:8080`, хвостовые `/` отрезаются. Токен `null` или пустой — `ProviderUnavailable('no_key')` без запроса. Клиент `http.Client` принадлежит вызывающему.
+- `ServicePhraseProvider`: `id` `service` (`servicePhraseProviderId`, в `providerOrder`), только `enRu`, `isOnline: true`. `POST /api/v1/phrase` с `{text, sentence?, mode: en-ru}`; один `Sense(text, note)`, пустой `note` — `null`; `LookupResult.provider` — `service/<provider ответа>` (`service/ollama`, `service/deepl`), не равен `id` провайдера.
+- `ServiceContextTranslator`: `POST /api/v1/word` с `{word, lemma?, sentence, senses, mode}`; `senses` — первые 30, каждая до 300 символов (по кодовым точкам). `ContextGloss.provider` — `service/<provider>`, `at` — `clock().toUtc()`.
+- Пределы сервиса: `text` фразы до 500, `sentence` до 1000, `word` до 100 символов (после `trim`); сверх — `ProviderUnavailable('other: ...')` без запроса.
+- Ошибки (`ProviderUnavailable`, код в начале `message`): `no_key`, `network` (сеть, неверный адрес), `timeout` (таймаут приложения и `504`), `bad_token` (401), `rate_limit` (429), `service_disabled` (503 с `{"error":"api_disabled"}`), `server_error` (502), `http_<код>` (остальные, в том числе 503 с другим телом), `bad_response` (не JSON-объект, нет `provider`, `translation` не строка), `unsupported_mode` (фраза не в `enRu`). Пустой `translation` — `LookupNotFound`. Токен не попадает ни в лог, ни в `message`.
+- Отмена и таймаут — как в `lookup_deepl`: `CancelToken` до запроса, после токена и адреса, после ответа; во время запроса — опрос раз в 20 мс, HTTP-запрос не обрывается. Таймаут покрывает запрос вместе с телом.
+- Тесты — только `MockClient`.
