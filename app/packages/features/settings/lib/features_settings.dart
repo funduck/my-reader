@@ -36,4 +36,9 @@ export 'src/palette_colors.dart';
 export 'src/reading_section.dart';
 export 'src/settings_screen.dart';
 export 'src/translation_section.dart'
-    show TranslationSection, deeplKeyHelpUrl, deeplKeyProvider, maskedKey;
+    show
+        TranslationSection,
+        deeplKeyHelpUrl,
+        deeplKeyProvider,
+        maskedKey,
+        serviceTokenProvider;

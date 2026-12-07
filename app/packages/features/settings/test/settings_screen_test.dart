@@ -44,7 +44,7 @@ void main() {
     required FakeProfileRepository profile,
     required PackStore packs,
   }) async {
-    tester.view.physicalSize = const Size(900, 2400);
+    tester.view.physicalSize = const Size(900, 3200);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(

@@ -724,6 +724,60 @@ abstract class AppLocalizations {
   /// **'Translation'**
   String get settingsTranslation;
 
+  /// No description provided for @settingsTranslationHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Phrases and \"in context\" go through the service at the address from the Packs section. The DeepL key is needed only if the service is unavailable.'**
+  String get settingsTranslationHint;
+
+  /// No description provided for @settingsServiceTokenHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Service token, used to access the translation service.'**
+  String get settingsServiceTokenHint;
+
+  /// No description provided for @settingsServiceTokenLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Service token'**
+  String get settingsServiceTokenLabel;
+
+  /// No description provided for @settingsTokenReadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Cannot read the saved token.'**
+  String get settingsTokenReadFailed;
+
+  /// No description provided for @settingsTokenSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved token: {token}'**
+  String settingsTokenSaved(String token);
+
+  /// No description provided for @settingsNoTokenSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'No token saved'**
+  String get settingsNoTokenSaved;
+
+  /// No description provided for @settingsEnterToken.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the token'**
+  String get settingsEnterToken;
+
+  /// No description provided for @settingsTokenSaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Cannot save the token: {error}'**
+  String settingsTokenSaveFailed(String error);
+
+  /// No description provided for @settingsTokenRemoveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Cannot remove the token: {error}'**
+  String settingsTokenRemoveFailed(String error);
+
   /// No description provided for @settingsDeeplHint.
   ///
   /// In en, this message translates to:

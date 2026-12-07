@@ -127,6 +127,78 @@ void main() {
     );
   });
 
+  group('service token', () {
+    Future<void> saveToken(WidgetTester tester, String text) async {
+      await tester.enterText(find.byKey(const Key('service-token')), text);
+      await tester.tap(find.byKey(const Key('service-token-save')));
+      await tester.pumpAndSettle();
+    }
+
+    const token = 'tok-0123456789-wxyz';
+
+    testWidgets('Save writes the token under serviceToken, tail shown', (
+      tester,
+    ) async {
+      final store = FakeSecretStore();
+      await pump(tester, store);
+      expect(find.byKey(const Key('service-token-none')), findsOneWidget);
+      expect(
+        tester
+            .widget<TextField>(find.byKey(const Key('service-token')))
+            .obscureText,
+        isTrue,
+      );
+
+      await saveToken(tester, ' $token ');
+
+      expect(store.values, {serviceToken: token});
+      expect(find.text('Saved token: ••••wxyz'), findsOneWidget);
+      expect(find.textContaining(token), findsNothing);
+      expect(find.byKey(const Key('deepl-key-none')), findsOneWidget);
+    });
+
+    testWidgets('Remove deletes the token and keeps the DeepL key', (
+      tester,
+    ) async {
+      final store = FakeSecretStore({serviceToken: token, deeplApiKey: _key});
+      await pump(tester, store);
+      expect(find.byKey(const Key('service-token-saved')), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('service-token-remove')));
+      await tester.pumpAndSettle();
+
+      expect(store.values, {deeplApiKey: _key});
+      expect(find.byKey(const Key('service-token-none')), findsOneWidget);
+    });
+
+    testWidgets('a store failure is shown and the token is not echoed', (
+      tester,
+    ) async {
+      await pump(tester, _FailingStore());
+      await saveToken(tester, token);
+      expect(find.textContaining('Cannot save the token'), findsOneWidget);
+      expect(
+        find.byWidgetPredicate(
+          (w) => w is Text && (w.data ?? '').contains(token),
+        ),
+        findsNothing,
+      );
+    });
+
+    testWidgets('an empty token is not saved', (tester) async {
+      final store = FakeSecretStore();
+      await pump(tester, store);
+      await saveToken(tester, '  ');
+      expect(store.values, isEmpty);
+      expect(find.text('Enter the token'), findsOneWidget);
+    });
+
+    testWidgets('the caption says the service goes first', (tester) async {
+      await pump(tester, FakeSecretStore());
+      expect(find.textContaining('through the service'), findsOneWidget);
+    });
+  });
+
   testWidgets('shows where to get a free key', (tester) async {
     await pump(tester, FakeSecretStore());
     expect(find.textContaining(deeplKeyHelpUrl), findsOneWidget);
