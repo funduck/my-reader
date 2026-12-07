@@ -83,6 +83,9 @@ class _Journal implements LookupJournal {
   @override
   Future<LookupEvent?> get(LookupEventId id) async => null;
   @override
+  Future<bool> setContextGloss(LookupEventId id, ContextGloss gloss) async =>
+      false;
+  @override
   Stream<List<LookupEvent>> watch([
     LookupFilter filter = const LookupFilter(),
   ]) => Stream.value(const []);

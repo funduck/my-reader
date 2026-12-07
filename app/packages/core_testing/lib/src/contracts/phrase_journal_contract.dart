@@ -13,6 +13,7 @@ PhraseLookup _phrase(
   String book = 'b1',
   String? sentence = 'He gave up.',
   bool review = false,
+  String? note,
 }) => PhraseLookup(
   id: PhraseLookupId(id),
   text: text,
@@ -26,6 +27,7 @@ PhraseLookup _phrase(
   ),
   sentence: sentence,
   review: review,
+  note: note,
 );
 
 /// Behaviour every [PhraseJournal] must have.
@@ -53,6 +55,17 @@ void phraseJournalContract(FutureOr<PhraseJournal> Function() create) {
       final p = _phrase('p1', at(0), sentence: null);
       await journal.record(p);
       expect((await journal.watchAll().first).single.sentence, isNull);
+    });
+
+    test('a note round-trips; an entry without it reads null', () async {
+      final withNote = _phrase('p1', at(0), note: 'устойчивое выражение');
+      final without = _phrase('p2', at(1));
+      await journal.record(withNote);
+      await journal.record(without);
+      final got = await journal.watchAll().first;
+      expect(got, [without, withNote]);
+      expect(got.first.note, isNull);
+      expect(got.last.note, 'устойчивое выражение');
     });
 
     test('watchAll is newest first', () async {

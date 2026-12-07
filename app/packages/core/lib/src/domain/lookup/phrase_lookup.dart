@@ -20,6 +20,7 @@ final class PhraseLookup {
     required this.locator,
     this.sentence,
     this.review = false,
+    this.note,
   });
 
   /// Restores an entry from [toJson] output.
@@ -32,6 +33,7 @@ final class PhraseLookup {
     locator: Locator.fromJson(json['locator']! as Map<String, Object?>),
     sentence: json['sentence'] as String?,
     review: json['review'] == true,
+    note: json['note'] as String?,
   );
 
   /// Stable id of the entry.
@@ -59,6 +61,9 @@ final class PhraseLookup {
   /// cheat sheet, T-139).
   final bool review;
 
+  /// Short explanation of the translation from the provider (B-025), if any.
+  final String? note;
+
   /// Copy with [review] replaced.
   PhraseLookup copyWith({bool? review}) => PhraseLookup(
     id: id,
@@ -69,11 +74,12 @@ final class PhraseLookup {
     locator: locator,
     sentence: sentence,
     review: review ?? this.review,
+    note: note,
   );
 
   /// Serializes the entry; [at] is microseconds since the epoch (UTC).
-  /// [review] is written only when set; an entry without the key is read as
-  /// not in the repetition.
+  /// [review] and [note] are written only when set; an entry without the key
+  /// is read as not in the repetition and without a note.
   Map<String, Object?> toJson() => {
     'id': id.value,
     'text': text,
@@ -83,6 +89,7 @@ final class PhraseLookup {
     'locator': locator.toJson(),
     if (sentence != null) 'sentence': sentence,
     if (review) 'review': true,
+    if (note != null) 'note': note,
   };
 
   @override
@@ -95,7 +102,8 @@ final class PhraseLookup {
       other.at == at &&
       other.locator == locator &&
       other.sentence == sentence &&
-      other.review == review;
+      other.review == review &&
+      other.note == note;
 
   @override
   int get hashCode => Object.hash(
@@ -107,6 +115,7 @@ final class PhraseLookup {
     locator,
     sentence,
     review,
+    note,
   );
 
   @override

@@ -70,7 +70,10 @@ class _Selection implements LookupSelection {
   }
 
   @override
-  Future<Term> record(LookupOutcome outcome) async {
+  Future<Term> record(
+    LookupOutcome outcome, {
+    ContextGloss? contextGloss,
+  }) async {
     recorded.add(outcome.event);
     return Term(
       origin: TermOrigin.lookup,
@@ -97,7 +100,8 @@ class _Never implements LookupSelection {
   }) => Completer<LookupOutcome>().future;
 
   @override
-  Future<Term> record(LookupOutcome outcome) => throw StateError('recorded');
+  Future<Term> record(LookupOutcome outcome, {ContextGloss? contextGloss}) =>
+      throw StateError('recorded');
 }
 
 /// Opens the sheet and lets the result appear: it is on screen when this

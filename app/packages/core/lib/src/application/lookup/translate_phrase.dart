@@ -56,7 +56,7 @@ final class PhraseTranslated extends PhraseOutcome {
   final Locator? locator;
 
   /// Short explanation of the phrase (an idiom, a phrasal verb) from the
-  /// provider, or `null`. The journal does not keep it yet (T-162).
+  /// provider, or `null`. `record` writes it into the journal entry.
   final String? note;
 
   /// The journal entry, `null` without a [locator].
@@ -71,6 +71,7 @@ final class PhraseTranslated extends PhraseOutcome {
       at: at,
       locator: place,
       sentence: sentence,
+      note: note,
     );
   }
 

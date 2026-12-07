@@ -51,7 +51,8 @@ class _Selection implements LookupSelection {
   }
 
   @override
-  Future<Term> record(LookupOutcome outcome) => throw UnimplementedError();
+  Future<Term> record(LookupOutcome outcome, {ContextGloss? contextGloss}) =>
+      throw UnimplementedError();
 }
 
 void main() {

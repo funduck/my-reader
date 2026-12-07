@@ -63,7 +63,10 @@ class _FakeSelection implements LookupSelection {
   }
 
   @override
-  Future<Term> record(LookupOutcome outcome) async {
+  Future<Term> record(
+    LookupOutcome outcome, {
+    ContextGloss? contextGloss,
+  }) async {
     recorded.add(outcome.event);
     return _term(outcome.level);
   }
@@ -469,5 +472,6 @@ class _CancelSpy implements LookupSelection {
   }
 
   @override
-  Future<Term> record(LookupOutcome outcome) => throw UnimplementedError();
+  Future<Term> record(LookupOutcome outcome, {ContextGloss? contextGloss}) =>
+      throw UnimplementedError();
 }

@@ -190,6 +190,55 @@ void main() {
     );
   });
 
+  group('record', () {
+    final event = LookupEvent(
+      id: const LookupEventId('e1'),
+      query: const LookupQuery(text: 'bank', mode: LookupMode.enRu),
+      result: const LookupResult(
+        provider: ProviderId('stardict'),
+        senses: [Sense(text: 'берег')],
+      ),
+      at: DateTime.utc(2026, 5, 6),
+    );
+
+    ExplainInContext withJournal(MemoryJournal journal) => ExplainInContext(
+      translator: translator,
+      clock: FixedClock(now),
+      journal: journal,
+    );
+
+    test('adds the gloss to a recorded event', () async {
+      final journal = MemoryJournal();
+      await journal.record(event);
+      final gloss = _gloss(at: now);
+
+      expect(await withJournal(journal).record(event.id, gloss), isTrue);
+      expect(journal.events.single, event.copyWith(contextGloss: gloss));
+    });
+
+    test('an event that is not recorded yet gives false', () async {
+      final journal = MemoryJournal();
+
+      expect(await withJournal(journal).record(event.id, _gloss()), isFalse);
+      expect(journal.events, isEmpty);
+    });
+
+    test('without a journal gives false', () async {
+      expect(await scenario().record(event.id, _gloss()), isFalse);
+    });
+
+    test('call still writes nothing', () async {
+      final journal = MemoryJournal();
+      await journal.record(event);
+      await withJournal(journal)(
+        word: 'bank',
+        sentence: 'The bank.',
+        mode: LookupMode.enRu,
+      );
+      expect(journal.events.single.contextGloss, isNull);
+    });
+  });
+
   test('ContextOutcome equality', () {
     expect(ContextExplained(_gloss()), ContextExplained(_gloss()));
     expect(

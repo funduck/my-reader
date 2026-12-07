@@ -5,6 +5,7 @@ import '../domain/books/chapter_ref.dart';
 import '../domain/books/ids.dart';
 import '../domain/books/reading_progress.dart';
 import '../domain/lookup/cefr_level.dart';
+import '../domain/lookup/context_gloss.dart';
 import '../domain/lookup/ids.dart';
 import '../domain/lookup/lookup_event.dart';
 import '../domain/lookup/term.dart';
@@ -85,6 +86,12 @@ abstract interface class LookupJournal {
 
   /// Returns the event with [id], or null.
   Future<LookupEvent?> get(LookupEventId id);
+
+  /// Adds the meaning in context (B-025) to the recorded event [id].
+  ///
+  /// Replaces the previous gloss, if any. Returns `false` when there is no
+  /// such event; nothing else of the event changes.
+  Future<bool> setContextGloss(LookupEventId id, ContextGloss gloss);
 
   /// Emits events matching [filter], newest first.
   Stream<List<LookupEvent>> watch([LookupFilter filter = const LookupFilter()]);

@@ -8,6 +8,7 @@ PhraseLookup _phrase({
   String? sentence = 'He gave up.',
   String id = 'p1',
   bool review = false,
+  String? note,
 }) => PhraseLookup(
   id: PhraseLookupId(id),
   text: 'gave up',
@@ -21,6 +22,7 @@ PhraseLookup _phrase({
   ),
   sentence: sentence,
   review: review,
+  note: note,
 );
 
 void main() {
@@ -57,6 +59,29 @@ void main() {
       expect(PhraseLookup.fromJson(json).review, isFalse);
     });
 
+    test('note round-trips and is written only when set', () {
+      final plain = _phrase();
+      expect(plain.note, isNull);
+      expect(plain.toJson().containsKey('note'), isFalse);
+
+      final noted = _phrase(note: 'give up: stop trying');
+      final json =
+          jsonDecode(jsonEncode(noted.toJson())) as Map<String, Object?>;
+      expect(json['note'], 'give up: stop trying');
+      expect(PhraseLookup.fromJson(json), noted);
+    });
+
+    test('an entry of the old format reads without a note', () {
+      expect(PhraseLookup.fromJson(_phrase().toJson()).note, isNull);
+    });
+
+    test('copyWith(review) keeps the note', () {
+      expect(
+        _phrase(note: 'n').copyWith(review: true),
+        _phrase(note: 'n', review: true),
+      );
+    });
+
     test('copyWith(review) changes only the flag', () {
       expect(_phrase().copyWith(review: true), _phrase(review: true));
       expect(_phrase(review: true).copyWith(), _phrase(review: true));
@@ -70,6 +95,8 @@ void main() {
       expect(_phrase(), isNot(_phrase(sentence: 'other')));
       expect(_phrase(), isNot(_phrase(sentence: null)));
       expect(_phrase(), isNot(_phrase(review: true)));
+      expect(_phrase(), isNot(_phrase(note: 'n')));
+      expect(_phrase(note: 'n').hashCode, _phrase(note: 'n').hashCode);
       expect(_phrase(review: true).hashCode, _phrase(review: true).hashCode);
     });
   });

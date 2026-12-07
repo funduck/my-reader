@@ -1174,6 +1174,15 @@ class $LookupEventsTable extends LookupEvents
         requiredDuringInsert: true,
       ).withConverter<List<Sense>>($LookupEventsTable.$convertersenses);
   @override
+  late final GeneratedColumnWithTypeConverter<ContextGloss?, String>
+  contextGloss = GeneratedColumn<String>(
+    'context_gloss',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  ).withConverter<ContextGloss?>($LookupEventsTable.$convertercontextGlossn);
+  @override
   List<GeneratedColumn> get $columns => [
     id,
     at,
@@ -1187,6 +1196,7 @@ class $LookupEventsTable extends LookupEvents
     provider,
     transcription,
     senses,
+    contextGloss,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -1325,6 +1335,12 @@ class $LookupEventsTable extends LookupEvents
           data['${effectivePrefix}senses'],
         )!,
       ),
+      contextGloss: $LookupEventsTable.$convertercontextGlossn.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}context_gloss'],
+        ),
+      ),
     );
   }
 
@@ -1343,6 +1359,10 @@ class $LookupEventsTable extends LookupEvents
       NullAwareTypeConverter.wrap($converterlocator);
   static TypeConverter<List<Sense>, String> $convertersenses =
       const SensesConverter();
+  static TypeConverter<ContextGloss, String> $convertercontextGloss =
+      const ContextGlossConverter();
+  static TypeConverter<ContextGloss?, String?> $convertercontextGlossn =
+      NullAwareTypeConverter.wrap($convertercontextGloss);
 }
 
 class LookupEventRow extends DataClass implements Insertable<LookupEventRow> {
@@ -1381,6 +1401,10 @@ class LookupEventRow extends DataClass implements Insertable<LookupEventRow> {
 
   /// List of `Sense` as JSON.
   final List<Sense> senses;
+
+  /// `ContextGloss` as JSON: the meaning in the sentence (B-025). Added in v8;
+  /// rows written before, and events with no answer, read as null.
+  final ContextGloss? contextGloss;
   const LookupEventRow({
     required this.id,
     required this.at,
@@ -1394,6 +1418,7 @@ class LookupEventRow extends DataClass implements Insertable<LookupEventRow> {
     required this.provider,
     this.transcription,
     required this.senses,
+    this.contextGloss,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -1434,6 +1459,11 @@ class LookupEventRow extends DataClass implements Insertable<LookupEventRow> {
         $LookupEventsTable.$convertersenses.toSql(senses),
       );
     }
+    if (!nullToAbsent || contextGloss != null) {
+      map['context_gloss'] = Variable<String>(
+        $LookupEventsTable.$convertercontextGlossn.toSql(contextGloss),
+      );
+    }
     return map;
   }
 
@@ -1463,6 +1493,9 @@ class LookupEventRow extends DataClass implements Insertable<LookupEventRow> {
           ? const Value.absent()
           : Value(transcription),
       senses: Value(senses),
+      contextGloss: contextGloss == null && nullToAbsent
+          ? const Value.absent()
+          : Value(contextGloss),
     );
   }
 
@@ -1486,6 +1519,7 @@ class LookupEventRow extends DataClass implements Insertable<LookupEventRow> {
       provider: serializer.fromJson<String>(json['provider']),
       transcription: serializer.fromJson<String?>(json['transcription']),
       senses: serializer.fromJson<List<Sense>>(json['senses']),
+      contextGloss: serializer.fromJson<ContextGloss?>(json['contextGloss']),
     );
   }
   @override
@@ -1506,6 +1540,7 @@ class LookupEventRow extends DataClass implements Insertable<LookupEventRow> {
       'provider': serializer.toJson<String>(provider),
       'transcription': serializer.toJson<String?>(transcription),
       'senses': serializer.toJson<List<Sense>>(senses),
+      'contextGloss': serializer.toJson<ContextGloss?>(contextGloss),
     };
   }
 
@@ -1522,6 +1557,7 @@ class LookupEventRow extends DataClass implements Insertable<LookupEventRow> {
     String? provider,
     Value<String?> transcription = const Value.absent(),
     List<Sense>? senses,
+    Value<ContextGloss?> contextGloss = const Value.absent(),
   }) => LookupEventRow(
     id: id ?? this.id,
     at: at ?? this.at,
@@ -1537,6 +1573,7 @@ class LookupEventRow extends DataClass implements Insertable<LookupEventRow> {
         ? transcription.value
         : this.transcription,
     senses: senses ?? this.senses,
+    contextGloss: contextGloss.present ? contextGloss.value : this.contextGloss,
   );
   LookupEventRow copyWithCompanion(LookupEventsCompanion data) {
     return LookupEventRow(
@@ -1558,6 +1595,9 @@ class LookupEventRow extends DataClass implements Insertable<LookupEventRow> {
           ? data.transcription.value
           : this.transcription,
       senses: data.senses.present ? data.senses.value : this.senses,
+      contextGloss: data.contextGloss.present
+          ? data.contextGloss.value
+          : this.contextGloss,
     );
   }
 
@@ -1575,7 +1615,8 @@ class LookupEventRow extends DataClass implements Insertable<LookupEventRow> {
           ..write('chapterIndex: $chapterIndex, ')
           ..write('provider: $provider, ')
           ..write('transcription: $transcription, ')
-          ..write('senses: $senses')
+          ..write('senses: $senses, ')
+          ..write('contextGloss: $contextGloss')
           ..write(')'))
         .toString();
   }
@@ -1594,6 +1635,7 @@ class LookupEventRow extends DataClass implements Insertable<LookupEventRow> {
     provider,
     transcription,
     senses,
+    contextGloss,
   );
   @override
   bool operator ==(Object other) =>
@@ -1610,7 +1652,8 @@ class LookupEventRow extends DataClass implements Insertable<LookupEventRow> {
           other.chapterIndex == this.chapterIndex &&
           other.provider == this.provider &&
           other.transcription == this.transcription &&
-          other.senses == this.senses);
+          other.senses == this.senses &&
+          other.contextGloss == this.contextGloss);
 }
 
 class LookupEventsCompanion extends UpdateCompanion<LookupEventRow> {
@@ -1626,6 +1669,7 @@ class LookupEventsCompanion extends UpdateCompanion<LookupEventRow> {
   final Value<String> provider;
   final Value<String?> transcription;
   final Value<List<Sense>> senses;
+  final Value<ContextGloss?> contextGloss;
   final Value<int> rowid;
   const LookupEventsCompanion({
     this.id = const Value.absent(),
@@ -1640,6 +1684,7 @@ class LookupEventsCompanion extends UpdateCompanion<LookupEventRow> {
     this.provider = const Value.absent(),
     this.transcription = const Value.absent(),
     this.senses = const Value.absent(),
+    this.contextGloss = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   LookupEventsCompanion.insert({
@@ -1655,6 +1700,7 @@ class LookupEventsCompanion extends UpdateCompanion<LookupEventRow> {
     required String provider,
     this.transcription = const Value.absent(),
     required List<Sense> senses,
+    this.contextGloss = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        at = Value(at),
@@ -1675,6 +1721,7 @@ class LookupEventsCompanion extends UpdateCompanion<LookupEventRow> {
     Expression<String>? provider,
     Expression<String>? transcription,
     Expression<String>? senses,
+    Expression<String>? contextGloss,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -1690,6 +1737,7 @@ class LookupEventsCompanion extends UpdateCompanion<LookupEventRow> {
       if (provider != null) 'provider': provider,
       if (transcription != null) 'transcription': transcription,
       if (senses != null) 'senses': senses,
+      if (contextGloss != null) 'context_gloss': contextGloss,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -1707,6 +1755,7 @@ class LookupEventsCompanion extends UpdateCompanion<LookupEventRow> {
     Value<String>? provider,
     Value<String?>? transcription,
     Value<List<Sense>>? senses,
+    Value<ContextGloss?>? contextGloss,
     Value<int>? rowid,
   }) {
     return LookupEventsCompanion(
@@ -1722,6 +1771,7 @@ class LookupEventsCompanion extends UpdateCompanion<LookupEventRow> {
       provider: provider ?? this.provider,
       transcription: transcription ?? this.transcription,
       senses: senses ?? this.senses,
+      contextGloss: contextGloss ?? this.contextGloss,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -1773,6 +1823,11 @@ class LookupEventsCompanion extends UpdateCompanion<LookupEventRow> {
         $LookupEventsTable.$convertersenses.toSql(senses.value),
       );
     }
+    if (contextGloss.present) {
+      map['context_gloss'] = Variable<String>(
+        $LookupEventsTable.$convertercontextGlossn.toSql(contextGloss.value),
+      );
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -1794,6 +1849,7 @@ class LookupEventsCompanion extends UpdateCompanion<LookupEventRow> {
           ..write('provider: $provider, ')
           ..write('transcription: $transcription, ')
           ..write('senses: $senses, ')
+          ..write('contextGloss: $contextGloss, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -2711,6 +2767,15 @@ class $PhraseLookupsTable extends PhraseLookups
     ),
     defaultValue: const Constant(false),
   );
+  static const VerificationMeta _noteMeta = const VerificationMeta('note');
+  @override
+  late final GeneratedColumn<String> note = GeneratedColumn<String>(
+    'note',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -2722,6 +2787,7 @@ class $PhraseLookupsTable extends PhraseLookups
     bookId,
     sentence,
     review,
+    note,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -2787,6 +2853,12 @@ class $PhraseLookupsTable extends PhraseLookups
         review.isAcceptableOrUnknown(data['review']!, _reviewMeta),
       );
     }
+    if (data.containsKey('note')) {
+      context.handle(
+        _noteMeta,
+        note.isAcceptableOrUnknown(data['note']!, _noteMeta),
+      );
+    }
     return context;
   }
 
@@ -2836,6 +2908,10 @@ class $PhraseLookupsTable extends PhraseLookups
         DriftSqlType.bool,
         data['${effectivePrefix}review'],
       )!,
+      note: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}note'],
+      ),
     );
   }
 
@@ -2878,6 +2954,10 @@ class PhraseLookupRow extends DataClass implements Insertable<PhraseLookupRow> {
   /// `PhraseLookup.review`: the phrase is in the repetition. Added in v6; rows
   /// written before read as false.
   final bool review;
+
+  /// `PhraseLookup.note`: short explanation from the provider. Added in v8;
+  /// rows written before read as null.
+  final String? note;
   const PhraseLookupRow({
     required this.id,
     required this.phrase,
@@ -2888,6 +2968,7 @@ class PhraseLookupRow extends DataClass implements Insertable<PhraseLookupRow> {
     required this.bookId,
     this.sentence,
     required this.review,
+    this.note,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -2909,6 +2990,9 @@ class PhraseLookupRow extends DataClass implements Insertable<PhraseLookupRow> {
       map['sentence'] = Variable<String>(sentence);
     }
     map['review'] = Variable<bool>(review);
+    if (!nullToAbsent || note != null) {
+      map['note'] = Variable<String>(note);
+    }
     return map;
   }
 
@@ -2925,6 +3009,7 @@ class PhraseLookupRow extends DataClass implements Insertable<PhraseLookupRow> {
           ? const Value.absent()
           : Value(sentence),
       review: Value(review),
+      note: note == null && nullToAbsent ? const Value.absent() : Value(note),
     );
   }
 
@@ -2943,6 +3028,7 @@ class PhraseLookupRow extends DataClass implements Insertable<PhraseLookupRow> {
       bookId: serializer.fromJson<String>(json['bookId']),
       sentence: serializer.fromJson<String?>(json['sentence']),
       review: serializer.fromJson<bool>(json['review']),
+      note: serializer.fromJson<String?>(json['note']),
     );
   }
   @override
@@ -2958,6 +3044,7 @@ class PhraseLookupRow extends DataClass implements Insertable<PhraseLookupRow> {
       'bookId': serializer.toJson<String>(bookId),
       'sentence': serializer.toJson<String?>(sentence),
       'review': serializer.toJson<bool>(review),
+      'note': serializer.toJson<String?>(note),
     };
   }
 
@@ -2971,6 +3058,7 @@ class PhraseLookupRow extends DataClass implements Insertable<PhraseLookupRow> {
     String? bookId,
     Value<String?> sentence = const Value.absent(),
     bool? review,
+    Value<String?> note = const Value.absent(),
   }) => PhraseLookupRow(
     id: id ?? this.id,
     phrase: phrase ?? this.phrase,
@@ -2981,6 +3069,7 @@ class PhraseLookupRow extends DataClass implements Insertable<PhraseLookupRow> {
     bookId: bookId ?? this.bookId,
     sentence: sentence.present ? sentence.value : this.sentence,
     review: review ?? this.review,
+    note: note.present ? note.value : this.note,
   );
   PhraseLookupRow copyWithCompanion(PhraseLookupsCompanion data) {
     return PhraseLookupRow(
@@ -2995,6 +3084,7 @@ class PhraseLookupRow extends DataClass implements Insertable<PhraseLookupRow> {
       bookId: data.bookId.present ? data.bookId.value : this.bookId,
       sentence: data.sentence.present ? data.sentence.value : this.sentence,
       review: data.review.present ? data.review.value : this.review,
+      note: data.note.present ? data.note.value : this.note,
     );
   }
 
@@ -3009,7 +3099,8 @@ class PhraseLookupRow extends DataClass implements Insertable<PhraseLookupRow> {
           ..write('locator: $locator, ')
           ..write('bookId: $bookId, ')
           ..write('sentence: $sentence, ')
-          ..write('review: $review')
+          ..write('review: $review, ')
+          ..write('note: $note')
           ..write(')'))
         .toString();
   }
@@ -3025,6 +3116,7 @@ class PhraseLookupRow extends DataClass implements Insertable<PhraseLookupRow> {
     bookId,
     sentence,
     review,
+    note,
   );
   @override
   bool operator ==(Object other) =>
@@ -3038,7 +3130,8 @@ class PhraseLookupRow extends DataClass implements Insertable<PhraseLookupRow> {
           other.locator == this.locator &&
           other.bookId == this.bookId &&
           other.sentence == this.sentence &&
-          other.review == this.review);
+          other.review == this.review &&
+          other.note == this.note);
 }
 
 class PhraseLookupsCompanion extends UpdateCompanion<PhraseLookupRow> {
@@ -3051,6 +3144,7 @@ class PhraseLookupsCompanion extends UpdateCompanion<PhraseLookupRow> {
   final Value<String> bookId;
   final Value<String?> sentence;
   final Value<bool> review;
+  final Value<String?> note;
   final Value<int> rowid;
   const PhraseLookupsCompanion({
     this.id = const Value.absent(),
@@ -3062,6 +3156,7 @@ class PhraseLookupsCompanion extends UpdateCompanion<PhraseLookupRow> {
     this.bookId = const Value.absent(),
     this.sentence = const Value.absent(),
     this.review = const Value.absent(),
+    this.note = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   PhraseLookupsCompanion.insert({
@@ -3074,6 +3169,7 @@ class PhraseLookupsCompanion extends UpdateCompanion<PhraseLookupRow> {
     required String bookId,
     this.sentence = const Value.absent(),
     this.review = const Value.absent(),
+    this.note = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        phrase = Value(phrase),
@@ -3092,6 +3188,7 @@ class PhraseLookupsCompanion extends UpdateCompanion<PhraseLookupRow> {
     Expression<String>? bookId,
     Expression<String>? sentence,
     Expression<bool>? review,
+    Expression<String>? note,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -3104,6 +3201,7 @@ class PhraseLookupsCompanion extends UpdateCompanion<PhraseLookupRow> {
       if (bookId != null) 'book_id': bookId,
       if (sentence != null) 'sentence': sentence,
       if (review != null) 'review': review,
+      if (note != null) 'note': note,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -3118,6 +3216,7 @@ class PhraseLookupsCompanion extends UpdateCompanion<PhraseLookupRow> {
     Value<String>? bookId,
     Value<String?>? sentence,
     Value<bool>? review,
+    Value<String?>? note,
     Value<int>? rowid,
   }) {
     return PhraseLookupsCompanion(
@@ -3130,6 +3229,7 @@ class PhraseLookupsCompanion extends UpdateCompanion<PhraseLookupRow> {
       bookId: bookId ?? this.bookId,
       sentence: sentence ?? this.sentence,
       review: review ?? this.review,
+      note: note ?? this.note,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -3168,6 +3268,9 @@ class PhraseLookupsCompanion extends UpdateCompanion<PhraseLookupRow> {
     if (review.present) {
       map['review'] = Variable<bool>(review.value);
     }
+    if (note.present) {
+      map['note'] = Variable<String>(note.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -3186,6 +3289,7 @@ class PhraseLookupsCompanion extends UpdateCompanion<PhraseLookupRow> {
           ..write('bookId: $bookId, ')
           ..write('sentence: $sentence, ')
           ..write('review: $review, ')
+          ..write('note: $note, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -4376,6 +4480,7 @@ typedef $$LookupEventsTableCreateCompanionBuilder =
       required String provider,
       Value<String?> transcription,
       required List<Sense> senses,
+      Value<ContextGloss?> contextGloss,
       Value<int> rowid,
     });
 typedef $$LookupEventsTableUpdateCompanionBuilder =
@@ -4392,6 +4497,7 @@ typedef $$LookupEventsTableUpdateCompanionBuilder =
       Value<String> provider,
       Value<String?> transcription,
       Value<List<Sense>> senses,
+      Value<ContextGloss?> contextGloss,
       Value<int> rowid,
     });
 
@@ -4467,6 +4573,12 @@ class $$LookupEventsTableFilterComposer
         column: $table.senses,
         builder: (column) => ColumnWithTypeConverterFilters(column),
       );
+
+  ColumnWithTypeConverterFilters<ContextGloss?, ContextGloss, String>
+  get contextGloss => $composableBuilder(
+    column: $table.contextGloss,
+    builder: (column) => ColumnWithTypeConverterFilters(column),
+  );
 }
 
 class $$LookupEventsTableOrderingComposer
@@ -4537,6 +4649,11 @@ class $$LookupEventsTableOrderingComposer
     column: $table.senses,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get contextGloss => $composableBuilder(
+    column: $table.contextGloss,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$LookupEventsTableAnnotationComposer
@@ -4589,6 +4706,12 @@ class $$LookupEventsTableAnnotationComposer
 
   GeneratedColumnWithTypeConverter<List<Sense>, String> get senses =>
       $composableBuilder(column: $table.senses, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<ContextGloss?, String> get contextGloss =>
+      $composableBuilder(
+        column: $table.contextGloss,
+        builder: (column) => column,
+      );
 }
 
 class $$LookupEventsTableTableManager
@@ -4634,6 +4757,7 @@ class $$LookupEventsTableTableManager
                 Value<String> provider = const Value.absent(),
                 Value<String?> transcription = const Value.absent(),
                 Value<List<Sense>> senses = const Value.absent(),
+                Value<ContextGloss?> contextGloss = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => LookupEventsCompanion(
                 id: id,
@@ -4648,6 +4772,7 @@ class $$LookupEventsTableTableManager
                 provider: provider,
                 transcription: transcription,
                 senses: senses,
+                contextGloss: contextGloss,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -4664,6 +4789,7 @@ class $$LookupEventsTableTableManager
                 required String provider,
                 Value<String?> transcription = const Value.absent(),
                 required List<Sense> senses,
+                Value<ContextGloss?> contextGloss = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => LookupEventsCompanion.insert(
                 id: id,
@@ -4678,6 +4804,7 @@ class $$LookupEventsTableTableManager
                 provider: provider,
                 transcription: transcription,
                 senses: senses,
+                contextGloss: contextGloss,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -5158,6 +5285,7 @@ typedef $$PhraseLookupsTableCreateCompanionBuilder =
       required String bookId,
       Value<String?> sentence,
       Value<bool> review,
+      Value<String?> note,
       Value<int> rowid,
     });
 typedef $$PhraseLookupsTableUpdateCompanionBuilder =
@@ -5171,6 +5299,7 @@ typedef $$PhraseLookupsTableUpdateCompanionBuilder =
       Value<String> bookId,
       Value<String?> sentence,
       Value<bool> review,
+      Value<String?> note,
       Value<int> rowid,
     });
 
@@ -5229,6 +5358,11 @@ class $$PhraseLookupsTableFilterComposer
     column: $table.review,
     builder: (column) => ColumnFilters(column),
   );
+
+  ColumnFilters<String> get note => $composableBuilder(
+    column: $table.note,
+    builder: (column) => ColumnFilters(column),
+  );
 }
 
 class $$PhraseLookupsTableOrderingComposer
@@ -5284,6 +5418,11 @@ class $$PhraseLookupsTableOrderingComposer
     column: $table.review,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get note => $composableBuilder(
+    column: $table.note,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$PhraseLookupsTableAnnotationComposer
@@ -5323,6 +5462,9 @@ class $$PhraseLookupsTableAnnotationComposer
 
   GeneratedColumn<bool> get review =>
       $composableBuilder(column: $table.review, builder: (column) => column);
+
+  GeneratedColumn<String> get note =>
+      $composableBuilder(column: $table.note, builder: (column) => column);
 }
 
 class $$PhraseLookupsTableTableManager
@@ -5365,6 +5507,7 @@ class $$PhraseLookupsTableTableManager
                 Value<String> bookId = const Value.absent(),
                 Value<String?> sentence = const Value.absent(),
                 Value<bool> review = const Value.absent(),
+                Value<String?> note = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => PhraseLookupsCompanion(
                 id: id,
@@ -5376,6 +5519,7 @@ class $$PhraseLookupsTableTableManager
                 bookId: bookId,
                 sentence: sentence,
                 review: review,
+                note: note,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -5389,6 +5533,7 @@ class $$PhraseLookupsTableTableManager
                 required String bookId,
                 Value<String?> sentence = const Value.absent(),
                 Value<bool> review = const Value.absent(),
+                Value<String?> note = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => PhraseLookupsCompanion.insert(
                 id: id,
@@ -5400,6 +5545,7 @@ class $$PhraseLookupsTableTableManager
                 bookId: bookId,
                 sentence: sentence,
                 review: review,
+                note: note,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

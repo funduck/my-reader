@@ -36,7 +36,7 @@ class AppDatabase extends _$AppDatabase {
   new(super.e);
 
   /// Current schema version; bump it and add a step to [migration] together.
-  static const int currentSchemaVersion = 7;
+  static const int currentSchemaVersion = 8;
 
   @override
   int get schemaVersion => currentSchemaVersion;
@@ -96,6 +96,15 @@ class AppDatabase extends _$AppDatabase {
         await customStatement(
           "UPDATE terms SET origin = 'cheatSheet' WHERE lookup_count = 0",
         );
+      }
+      // v8: the meaning in context on the lookup event and the note of a
+      // phrase. Nullable, so old rows stay valid and read as null. Only where
+      // the table already exists at `from`.
+      if (from >= 2 && from < 8) {
+        await m.addColumn(lookupEvents, lookupEvents.contextGloss);
+      }
+      if (from >= 3 && from < 8) {
+        await m.addColumn(phraseLookups, phraseLookups.note);
       }
     },
   );

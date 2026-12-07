@@ -13,6 +13,7 @@ LookupEvent _event(
   String book = 'b1',
   int chapter = 0,
   bool withLocator = true,
+  ContextGloss? contextGloss,
 }) => LookupEvent(
   id: LookupEventId(id),
   query: LookupQuery(
@@ -30,6 +31,20 @@ LookupEvent _event(
     provider: _provider,
     senses: [Sense(text: 'a word')],
   ),
+  at: at,
+  contextGloss: contextGloss,
+);
+
+ContextGloss _gloss(
+  DateTime at, {
+  String translation = 'берег',
+  String? note,
+}) => ContextGloss(
+  translation: translation,
+  note: note,
+  senseIndex: 1,
+  provider: const ProviderId('service.fake'),
+  mode: LookupMode.enRu,
   at: at,
 );
 
@@ -120,6 +135,68 @@ void lookupJournalContract(FutureOr<LookupJournal> Function() create) {
       await journal.record(_event('e1', at(0)));
       await journal.record(_event('e2', at(1), withLocator: false));
       expect(await journal.watch().first, hasLength(2));
+    });
+
+    group('context gloss', () {
+      test('an event without a gloss reads back without it', () async {
+        final e = _event('e1', at(0));
+        await journal.record(e);
+        expect((await journal.get(e.id))!.contextGloss, isNull);
+      });
+
+      test('an event recorded with a gloss reads back with it', () async {
+        final e = _event(
+          'e1',
+          at(0),
+          contextGloss: _gloss(at(1), note: 'у реки'),
+        );
+        await journal.record(e);
+        expect(await journal.get(e.id), e);
+      });
+
+      test('setContextGloss on an unknown event returns false', () async {
+        final ok = await journal.setContextGloss(
+          const LookupEventId('nope'),
+          _gloss(at(1)),
+        );
+        expect(ok, isFalse);
+        expect(await journal.watch().first, isEmpty);
+      });
+
+      test('setContextGloss adds the gloss and changes nothing else', () async {
+        final e = _event('e1', at(0));
+        final other = _event('e2', at(1));
+        await journal.record(e);
+        await journal.record(other);
+        final gloss = _gloss(at(2), note: 'у реки');
+        expect(await journal.setContextGloss(e.id, gloss), isTrue);
+        expect(await journal.get(e.id), e.copyWith(contextGloss: gloss));
+        expect(await journal.get(other.id), other);
+      });
+
+      test('setContextGloss replaces the previous gloss', () async {
+        final e = _event('e1', at(0));
+        await journal.record(e);
+        await journal.setContextGloss(e.id, _gloss(at(1)));
+        final second = _gloss(at(2), translation: 'банк');
+        await journal.setContextGloss(e.id, second);
+        expect((await journal.get(e.id))!.contextGloss, second);
+      });
+
+      test('watch emits the event again after setContextGloss', () async {
+        final e = _event('e1', at(0));
+        await journal.record(e);
+        final emitted = <List<LookupEvent>>[];
+        final sub = journal.watch().listen(emitted.add);
+        addTearDown(sub.cancel);
+        await pumpEventQueue();
+        expect(emitted.last.single.contextGloss, isNull);
+
+        final gloss = _gloss(at(1));
+        await journal.setContextGloss(e.id, gloss);
+        await pumpEventQueue();
+        expect(emitted.last.single.contextGloss, gloss);
+      });
     });
   });
 }

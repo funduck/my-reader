@@ -60,6 +60,15 @@ class FakeLookupJournal implements LookupJournal {
   }
 
   @override
+  Future<bool> setContextGloss(LookupEventId id, ContextGloss gloss) async {
+    final i = _events.indexWhere((e) => e.id == id);
+    if (i < 0) return false;
+    _events[i] = _events[i].copyWith(contextGloss: gloss);
+    _feed.notify();
+    return true;
+  }
+
+  @override
   Stream<List<LookupEvent>> watch([
     LookupFilter filter = const LookupFilter(),
   ]) => _feed.watch(() => _snapshot(filter));

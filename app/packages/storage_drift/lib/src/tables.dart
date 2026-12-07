@@ -125,6 +125,11 @@ class LookupEvents extends Table {
   /// List of `Sense` as JSON.
   TextColumn get senses => text().map(const SensesConverter())();
 
+  /// `ContextGloss` as JSON: the meaning in the sentence (B-025). Added in v8;
+  /// rows written before, and events with no answer, read as null.
+  TextColumn get contextGloss =>
+      text().map(const ContextGlossConverter()).nullable()();
+
   @override
   Set<Column<Object>> get primaryKey => {id};
 }
@@ -221,6 +226,10 @@ class PhraseLookups extends Table {
   /// `PhraseLookup.review`: the phrase is in the repetition. Added in v6; rows
   /// written before read as false.
   BoolColumn get review => boolean().withDefault(const Constant(false))();
+
+  /// `PhraseLookup.note`: short explanation from the provider. Added in v8;
+  /// rows written before read as null.
+  TextColumn get note => text().nullable()();
 
   @override
   Set<Column<Object>> get primaryKey => {id};

@@ -104,3 +104,16 @@ final class CheatSheetItemsConverter
   String toSql(List<CheatSheetItem> value) =>
       jsonEncode([for (final item in value) item.toJson()]);
 }
+
+/// Stores a [ContextGloss] as a JSON string.
+final class ContextGlossConverter extends TypeConverter<ContextGloss, String> {
+  /// Creates the converter.
+  const new();
+
+  @override
+  ContextGloss fromSql(String fromDb) =>
+      ContextGloss.fromJson(jsonDecode(fromDb) as Map<String, Object?>);
+
+  @override
+  String toSql(ContextGloss value) => jsonEncode(value.toJson());
+}

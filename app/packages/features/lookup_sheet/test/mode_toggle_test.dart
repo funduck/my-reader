@@ -88,7 +88,10 @@ class _Selection implements LookupSelection {
   }
 
   @override
-  Future<Term> record(LookupOutcome outcome) async {
+  Future<Term> record(
+    LookupOutcome outcome, {
+    ContextGloss? contextGloss,
+  }) async {
     recorded.add(outcome.event);
     return Term(
       origin: TermOrigin.lookup,

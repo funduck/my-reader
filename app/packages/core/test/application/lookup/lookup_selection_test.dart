@@ -85,6 +85,30 @@ void main() {
       expect(terms.terms.values.single, term);
     });
 
+    test('record with a contextGloss writes it into the event', () async {
+      final a = ScriptedProvider('a', answer: result('a'));
+      final s = selection([a]);
+      final out = await s(text: 'run');
+      final gloss = ContextGloss(
+        translation: 'бежать',
+        provider: const ProviderId('service.ollama'),
+        mode: LookupMode.enRu,
+        at: DateTime.utc(2024, 5, 1, 12, 0, 1),
+      );
+      await s.record(out, contextGloss: gloss);
+      expect(journal.events, [out.event.copyWith(contextGloss: gloss)]);
+      expect(journal.events.single.contextGloss, gloss);
+      // The outcome itself is not changed.
+      expect(out.event.contextGloss, isNull);
+    });
+
+    test('record without a contextGloss writes none', () async {
+      final a = ScriptedProvider('a', answer: result('a'));
+      final s = selection([a]);
+      await s.record(await s(text: 'run'));
+      expect(journal.events.single.contextGloss, isNull);
+    });
+
     test('a second record of the same event does nothing', () async {
       final a = ScriptedProvider('a', answer: result('a'));
       final s = selection([a]);
