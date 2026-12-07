@@ -258,6 +258,17 @@ def test_cached_deepl_answer_served_while_ollama_down(port: int, ollama: Fake, d
     status, body = post(port, "/api/v1/phrase", PHRASE)
     assert (status, body["cached"], body["provider"]) == (200, True, "deepl")
     assert len(deepl.phrases) == 1
+    assert len(ollama.phrases) == 2  # второй запрос снова пробовал Ollama
+
+
+def test_deepl_cache_does_not_shadow_ollama(port: int, ollama: Fake, deepl: Fake) -> None:
+    ollama.fail = "network"
+    assert post(port, "/api/v1/phrase", PHRASE)[1]["provider"] == "deepl"
+    ollama.fail = None
+    status, body = post(port, "/api/v1/phrase", PHRASE)
+    assert (status, body["provider"], body["cached"]) == (200, "ollama", False)
+    assert len(ollama.phrases) == 2
+    assert post(port, "/api/v1/phrase", PHRASE)[1] == {**body, "cached": True}
 
 
 def test_cached_answer_does_not_use_rate_limit(ollama: Fake, db: Path) -> None:

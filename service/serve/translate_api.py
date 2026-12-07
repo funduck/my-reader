@@ -166,13 +166,14 @@ class TranslateService:
         extra: tuple[str, ...],
     ) -> Reply:
         keys = {p.name: make_key(kind, fields, PROMPT_VERSION, _model_of(p)) for p in chain}
-        if self.cache is not None:
-            for key in keys.values():  # порядок цепочки: Ollama раньше DeepL
-                hit = self.cache.get(key)
-                if hit is not None:
-                    return Reply(200, {**hit, "cached": True}, hit.get("provider"), True)
         codes: list[str] = []
         for provider in chain:
+            # Кэш следующего провайдера смотрим, только если предыдущий упал:
+            # ответ DeepL из кэша не закрывает Ollama.
+            if self.cache is not None:
+                hit = self.cache.get(keys[provider.name])
+                if hit is not None:
+                    return Reply(200, {**hit, "cached": True}, hit.get("provider"), True)
             try:
                 answer = call(provider)
             except ProviderError as e:
