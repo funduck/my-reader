@@ -110,6 +110,44 @@ void main() {
     expect(journal.items, isEmpty);
   });
 
+  test('the note is the note of the first sense, trimmed', () async {
+    provider.answer = const LookupResult(
+      provider: ProviderId('service'),
+      senses: [
+        Sense(text: 'сдался', note: ' give up: stop trying '),
+        Sense(text: 'бросил', note: 'other'),
+      ],
+    );
+    final outcome = await scenario()(text: 'he gave up') as PhraseTranslated;
+
+    expect(outcome.translation, 'сдался');
+    expect(outcome.note, 'give up: stop trying');
+  });
+
+  test('no note, or a blank one, is null', () async {
+    expect((await scenario()(text: 'a b') as PhraseTranslated).note, isNull);
+    provider.answer = const LookupResult(
+      provider: ProviderId('service'),
+      senses: [Sense(text: 'x', note: '  ')],
+    );
+    expect((await scenario()(text: 'a b') as PhraseTranslated).note, isNull);
+  });
+
+  test('the note is part of the outcome equality', () {
+    PhraseTranslated make(String? note) => PhraseTranslated(
+      id: const PhraseLookupId('1'),
+      text: 'a b',
+      translation: 'x',
+      provider: const ProviderId('p'),
+      at: DateTime.utc(2026),
+      note: note,
+    );
+
+    expect(make('n'), make('n'));
+    expect(make('n').hashCode, make('n').hashCode);
+    expect(make('n'), isNot(make(null)));
+  });
+
   test('record writes the entry; a second record does not duplicate', () async {
     final s = scenario();
     final outcome = await s(
@@ -198,6 +236,8 @@ void main() {
       'quota': PhraseFailureKind.quota,
       'rate_limit': PhraseFailureKind.rateLimit,
       'server_error': PhraseFailureKind.serverError,
+      'bad_token: HTTP 401': PhraseFailureKind.badToken,
+      'service_disabled': PhraseFailureKind.serviceDisabled,
       'http_418': PhraseFailureKind.other,
       'bad_response': PhraseFailureKind.other,
     };

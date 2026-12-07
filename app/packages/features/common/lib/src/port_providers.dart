@@ -81,6 +81,10 @@ final Provider<List<BookFormatAdapter>> bookFormatsProvider =
 final Provider<List<LookupProvider>> lookupProvidersProvider =
     _port<List<LookupProvider>>('lookupProvidersProvider');
 
+/// Tells what a word means in its sentence (the service, `POST /word`).
+final Provider<ContextTranslator> contextTranslatorProvider =
+    _port<ContextTranslator>('contextTranslatorProvider');
+
 /// Creates the reader engine that draws books.
 final Provider<ReaderEngineFactory> readerEngineFactoryProvider =
     _port<ReaderEngineFactory>('readerEngineFactoryProvider');

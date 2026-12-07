@@ -37,6 +37,15 @@ void main() {
     );
   });
 
+  test('the context translator port is unwired until bootstrap', () {
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+    expect(
+      () => container.read(contextTranslatorProvider),
+      throwsA(anyOf(isA<PortNotWiredError>(), isA<ProviderException>())),
+    );
+  });
+
   test('the cheat sheet log port is unwired until bootstrap', () {
     final container = ProviderContainer();
     addTearDown(container.dispose);

@@ -7,6 +7,7 @@ export 'src/domain/lookup/cefr_level.dart';
 export 'src/domain/lookup/cheat_sheet.dart';
 export 'src/domain/lookup/cheat_sheet_snapshot.dart';
 export 'src/domain/lookup/cheat_sheet_window.dart';
+export 'src/domain/lookup/context_gloss.dart';
 export 'src/domain/lookup/ids.dart';
 export 'src/domain/lookup/lookup_event.dart';
 export 'src/domain/lookup/lookup_mode.dart';

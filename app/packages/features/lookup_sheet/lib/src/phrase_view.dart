@@ -120,6 +120,10 @@ class _PhraseFailure extends StatelessWidget {
       PhraseFailureKind.other => l10n.lookupPhraseOther,
       PhraseFailureKind.notFound => l10n.lookupPhraseNotFound,
       PhraseFailureKind.tooLong => l10n.lookupPhraseTooLong,
+      // The service's own codes; their texts come with the service phrases
+      // (T-159).
+      PhraseFailureKind.badToken => l10n.lookupPhraseBadKey,
+      PhraseFailureKind.serviceDisabled => l10n.lookupPhraseOther,
     };
     final settings = FilledButton(
       onPressed: onOpenSettings,
@@ -130,7 +134,7 @@ class _PhraseFailure extends StatelessWidget {
       text: text,
       action: switch (kind) {
         PhraseFailureKind.noKey => settings,
-        PhraseFailureKind.badKey => Wrap(
+        PhraseFailureKind.badKey || PhraseFailureKind.badToken => Wrap(
           spacing: 8,
           children: [settings, retry],
         ),

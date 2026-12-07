@@ -28,6 +28,7 @@ FakeLookupProvider _provider({
 );
 
 void main() {
+  _contextTranslatorTests();
   // Fakes pass the same suites as real adapters (T-006 done criterion).
   group('FakeBookRepository', () {
     bookRepositoryContract(FakeBookRepository.new);
@@ -295,6 +296,56 @@ void main() {
       );
       await books.remove(const BookId('a'));
       expect(await progress.get(const BookId('a')), isNotNull);
+    });
+  });
+}
+
+void _contextTranslatorTests() {
+  group('FakeContextTranslator', () {
+    test('answers the scripted gloss and records the call', () async {
+      final fake = FakeContextTranslator();
+      final gloss = await fake.translate(
+        word: 'bank',
+        sentence: 'On the bank.',
+        mode: LookupMode.enRu,
+        lemma: 'bank',
+        senses: const ['банк', 'берег'],
+      );
+
+      expect(gloss, fake.gloss);
+      final call = fake.calls.single;
+      expect(call.word, 'bank');
+      expect(call.sentence, 'On the bank.');
+      expect(call.lemma, 'bank');
+      expect(call.senses, ['банк', 'берег']);
+      expect(call.mode, LookupMode.enRu);
+    });
+
+    test('throws the scripted failure', () async {
+      final fake = FakeContextTranslator(
+        failure: const ProviderUnavailable('network'),
+      );
+
+      await expectLater(
+        fake.translate(word: 'a', sentence: 'b', mode: LookupMode.enRu),
+        throwsA(isA<ProviderUnavailable>()),
+      );
+      expect(fake.calls, hasLength(1));
+    });
+
+    test('a cancelled token throws', () async {
+      final fake = FakeContextTranslator();
+      final cancel = CancelToken()..cancel();
+
+      await expectLater(
+        fake.translate(
+          word: 'a',
+          sentence: 'b',
+          mode: LookupMode.enRu,
+          cancel: cancel,
+        ),
+        throwsA(isA<CancelledException>()),
+      );
     });
   });
 }
