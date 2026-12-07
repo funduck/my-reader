@@ -15,6 +15,8 @@ import 'term_support.dart';
 
 const _deepl = ProviderId('deepl');
 const _dict = ProviderId('dict');
+const _serviceLlm = ProviderId('service/ollama');
+const _serviceDeepl = ProviderId('service/deepl');
 const _place = Locator(
   book: BookId('b1'),
   chapter: ChapterRef(href: 'c.xhtml', index: 0),
@@ -171,7 +173,8 @@ void main() {
     expect(find.text(_phrase), findsOneWidget);
     expect(find.text('Он сдался'), findsOneWidget);
     expect(find.byKey(const Key('lookup-known-toggle')), findsNothing);
-    expect(find.text('DeepL'), findsOneWidget);
+    expect(find.text('DeepL (your key)'), findsOneWidget);
+    expect(find.byKey(const Key('phrase-note')), findsNothing);
     expect(find.byKey(const Key('lookup-mode-toggle')), findsNothing);
     expect(find.text('A1'), findsNothing);
     expect(find.byKey(const Key('lookup-provider')), findsNothing);
@@ -196,7 +199,7 @@ void main() {
     await f.open(tester, _phraseQuery);
 
     expect(
-      find.text('Phrase translation needs a DeepL API key'),
+      find.text('Phrase translation needs the service token or a DeepL key'),
       findsOneWidget,
     );
     expect(find.text('Retry'), findsNothing);
@@ -213,10 +216,7 @@ void main() {
     f.deepl.failure = const ProviderUnavailable('network');
     await f.open(tester, _phraseQuery);
 
-    expect(
-      find.text('No connection. Check the network and try again.'),
-      findsOneWidget,
-    );
+    expect(find.text('The translation service is unreachable'), findsOneWidget);
     expect(find.text('Open settings'), findsNothing);
 
     f.deepl.failure = null;
@@ -228,6 +228,101 @@ void main() {
     expect(f.deepl.calls, hasLength(2));
     await tester.pump(minLookupViewDuration);
     expect(await f.count(), 1);
+  });
+
+  testWidgets('a note is shown under the translation, above the provider', (
+    tester,
+  ) async {
+    final f = _Fixture();
+    f.deepl.answers['he gave up'] = const LookupResult(
+      provider: _serviceLlm,
+      senses: [Sense(text: 'Он сдался', note: 'phrasal verb: to stop trying')],
+    );
+    await f.open(tester, _phraseQuery);
+
+    final note = find.byKey(const Key('phrase-note'));
+    expect(find.text('phrasal verb: to stop trying'), findsOneWidget);
+    expect(note, findsOneWidget);
+    final translationY = tester.getTopLeft(find.text('Он сдался')).dy;
+    final noteY = tester.getTopLeft(note).dy;
+    final nameY = tester.getTopLeft(find.text('LLM (service)')).dy;
+    expect(translationY, lessThan(noteY));
+    expect(noteY, lessThan(nameY));
+    final noteStyle = tester.widget<Text>(note).style!;
+    final translationStyle = tester.widget<Text>(find.text('Он сдался')).style!;
+    expect(noteStyle.fontSize, lessThan(translationStyle.fontSize!));
+  });
+
+  testWidgets('no note: nothing under the translation', (tester) async {
+    final f = _Fixture();
+    f.deepl.answers['he gave up'] = const LookupResult(
+      provider: _serviceDeepl,
+      senses: [Sense(text: 'Он сдался')],
+    );
+    await f.open(tester, _phraseQuery);
+
+    expect(find.byKey(const Key('phrase-note')), findsNothing);
+    expect(find.text('DeepL (service)'), findsOneWidget);
+  });
+
+  testWidgets('the provider name comes from the result', (tester) async {
+    final f = _Fixture();
+    f.deepl.answers['he gave up'] = const LookupResult(
+      provider: _serviceLlm,
+      senses: [Sense(text: 'Он сдался')],
+    );
+    await f.open(tester, _phraseQuery);
+
+    expect(find.text('LLM (service)'), findsOneWidget);
+    expect(find.text('DeepL (your key)'), findsNothing);
+  });
+
+  testWidgets('bad token: the message and Open settings, no Retry', (
+    tester,
+  ) async {
+    final f = _Fixture();
+    f.deepl.failure = const ProviderUnavailable('bad_token');
+    await f.open(tester, _phraseQuery);
+
+    expect(find.text('The service rejected the token'), findsOneWidget);
+    expect(find.text('Retry'), findsNothing);
+
+    await tester.tap(find.text('Open settings'));
+    await tester.pumpAndSettle();
+    expect(f.settingsOpened, 1);
+  });
+
+  testWidgets('service disabled: the message and Retry, no settings', (
+    tester,
+  ) async {
+    final f = _Fixture();
+    f.deepl.failure = const ProviderUnavailable('service_disabled');
+    await f.open(tester, _phraseQuery);
+
+    expect(find.text('The service has no token set'), findsOneWidget);
+    expect(find.text('Open settings'), findsNothing);
+
+    f.deepl.failure = null;
+    await tester.tap(find.text('Retry'));
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('Он сдался'), findsOneWidget);
+  });
+
+  testWidgets('network and timeout: unreachable and Retry', (tester) async {
+    for (final code in ['network', 'timeout']) {
+      final f = _Fixture();
+      f.deepl.failure = ProviderUnavailable(code);
+      await f.open(tester, _phraseQuery);
+
+      expect(
+        find.text('The translation service is unreachable'),
+        findsOneWidget,
+      );
+      expect(find.text('Retry'), findsOneWidget);
+      expect(find.text('Open settings'), findsNothing);
+      await tester.pumpWidget(const SizedBox());
+    }
   });
 
   testWidgets('two sentences: a message, no Retry, no request', (tester) async {

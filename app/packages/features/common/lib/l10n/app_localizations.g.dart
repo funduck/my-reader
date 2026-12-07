@@ -409,19 +409,19 @@ abstract class AppLocalizations {
   /// No description provided for @lookupPhraseNoKey.
   ///
   /// In en, this message translates to:
-  /// **'Phrase translation needs a DeepL API key'**
+  /// **'Phrase translation needs the service token or a DeepL key'**
   String get lookupPhraseNoKey;
 
   /// No description provided for @lookupPhraseNetwork.
   ///
   /// In en, this message translates to:
-  /// **'No connection. Check the network and try again.'**
+  /// **'The translation service is unreachable'**
   String get lookupPhraseNetwork;
 
   /// No description provided for @lookupPhraseTimeout.
   ///
   /// In en, this message translates to:
-  /// **'DeepL did not answer in time.'**
+  /// **'The translation service is unreachable'**
   String get lookupPhraseTimeout;
 
   /// No description provided for @lookupPhraseBadKey.
@@ -465,6 +465,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Select one sentence at most'**
   String get lookupPhraseTooLong;
+
+  /// No description provided for @lookupPhraseBadToken.
+  ///
+  /// In en, this message translates to:
+  /// **'The service rejected the token'**
+  String get lookupPhraseBadToken;
+
+  /// No description provided for @lookupPhraseServiceDisabled.
+  ///
+  /// In en, this message translates to:
+  /// **'The service has no token set'**
+  String get lookupPhraseServiceDisabled;
+
+  /// No description provided for @lookupPhraseProviderServiceLlm.
+  ///
+  /// In en, this message translates to:
+  /// **'LLM (service)'**
+  String get lookupPhraseProviderServiceLlm;
+
+  /// No description provided for @lookupPhraseProviderServiceDeepl.
+  ///
+  /// In en, this message translates to:
+  /// **'DeepL (service)'**
+  String get lookupPhraseProviderServiceDeepl;
+
+  /// No description provided for @lookupPhraseProviderDeepl.
+  ///
+  /// In en, this message translates to:
+  /// **'DeepL (your key)'**
+  String get lookupPhraseProviderDeepl;
 
   /// No description provided for @settingsTitle.
   ///

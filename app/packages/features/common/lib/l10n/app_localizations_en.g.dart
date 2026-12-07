@@ -192,14 +192,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get lookupLoading => 'Loading';
 
   @override
-  String get lookupPhraseNoKey => 'Phrase translation needs a DeepL API key';
+  String get lookupPhraseNoKey =>
+      'Phrase translation needs the service token or a DeepL key';
 
   @override
-  String get lookupPhraseNetwork =>
-      'No connection. Check the network and try again.';
+  String get lookupPhraseNetwork => 'The translation service is unreachable';
 
   @override
-  String get lookupPhraseTimeout => 'DeepL did not answer in time.';
+  String get lookupPhraseTimeout => 'The translation service is unreachable';
 
   @override
   String get lookupPhraseBadKey =>
@@ -223,6 +223,21 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get lookupPhraseTooLong => 'Select one sentence at most';
+
+  @override
+  String get lookupPhraseBadToken => 'The service rejected the token';
+
+  @override
+  String get lookupPhraseServiceDisabled => 'The service has no token set';
+
+  @override
+  String get lookupPhraseProviderServiceLlm => 'LLM (service)';
+
+  @override
+  String get lookupPhraseProviderServiceDeepl => 'DeepL (service)';
+
+  @override
+  String get lookupPhraseProviderDeepl => 'DeepL (your key)';
 
   @override
   String get settingsTitle => 'Settings';
