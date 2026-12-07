@@ -118,6 +118,7 @@ class LookupFixture {
   List<Override> overrides({
     required ReaderEngineFactory engine,
     String? initialLocation,
+    UserProfile? profile,
   }) => [
     // Not `buildOverrides()`: it already overrides `packStoreProvider`.
     clockProvider.overrideWithValue(const SystemClock()),
@@ -135,7 +136,7 @@ class LookupFixture {
     }),
     bookRepositoryProvider.overrideWithValue(database.bookRepository),
     progressRepositoryProvider.overrideWithValue(database.progressRepository),
-    profileRepositoryProvider.overrideWithValue(FakeProfileRepository()),
+    profileRepositoryProvider.overrideWithValue(FakeProfileRepository(profile)),
     lookupJournalProvider.overrideWithValue(database.lookupJournal),
     termRepositoryProvider.overrideWithValue(database.termRepository),
     cheatSheetLogProvider.overrideWithValue(database.cheatSheetLog),

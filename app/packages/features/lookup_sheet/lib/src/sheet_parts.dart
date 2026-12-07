@@ -112,8 +112,19 @@ class _RecordAfterViewState extends State<RecordAfterView> {
 
 /// Grey bars in place of the result while it loads.
 class Skeleton extends StatelessWidget {
-  /// Creates the skeleton.
-  const new({super.key});
+  /// Creates the skeleton; [widths] are the bars, [barsKey] the key of the
+  /// column of bars.
+  const new({
+    this.widths = const [120, 260, 220, 180],
+    this.barsKey = const Key('lookup-skeleton'),
+    super.key,
+  });
+
+  /// Width of each bar.
+  final List<double> widths;
+
+  /// Key of the column of bars.
+  final Key barsKey;
 
   @override
   Widget build(BuildContext context) {
@@ -130,9 +141,9 @@ class Skeleton extends StatelessWidget {
     return Semantics(
       label: AppLocalizations.of(context).lookupLoading,
       child: Column(
-        key: const Key('lookup-skeleton'),
+        key: barsKey,
         crossAxisAlignment: CrossAxisAlignment.start,
-        children: [bar(120), bar(260), bar(220), bar(180)],
+        children: [for (final width in widths) bar(width)],
       ),
     );
   }
