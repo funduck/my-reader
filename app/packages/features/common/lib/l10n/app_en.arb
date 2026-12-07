@@ -307,6 +307,36 @@
   "settingsProviderOnline": "online",
   "settingsProviderOffline": "offline",
   "settingsTranslation": "Translation",
+  "settingsTranslationHint": "Phrases and \"in context\" go through the service at the address from the Packs section. The DeepL key is needed only if the service is unavailable.",
+  "settingsServiceTokenHint": "Service token, used to access the translation service.",
+  "settingsServiceTokenLabel": "Service token",
+  "settingsTokenReadFailed": "Cannot read the saved token.",
+  "settingsTokenSaved": "Saved token: {token}",
+  "@settingsTokenSaved": {
+    "placeholders": {
+      "token": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsNoTokenSaved": "No token saved",
+  "settingsEnterToken": "Enter the token",
+  "settingsTokenSaveFailed": "Cannot save the token: {error}",
+  "@settingsTokenSaveFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsTokenRemoveFailed": "Cannot remove the token: {error}",
+  "@settingsTokenRemoveFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
   "settingsDeeplHint": "DeepL API key, used to translate phrases.",
   "settingsKeyReadFailed": "Cannot read the saved key.",
   "settingsKeySaved": "Saved key: {key}",

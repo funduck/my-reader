@@ -396,6 +396,41 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsTranslation => 'Translation';
 
   @override
+  String get settingsTranslationHint =>
+      'Phrases and \"in context\" go through the service at the address from the Packs section. The DeepL key is needed only if the service is unavailable.';
+
+  @override
+  String get settingsServiceTokenHint =>
+      'Service token, used to access the translation service.';
+
+  @override
+  String get settingsServiceTokenLabel => 'Service token';
+
+  @override
+  String get settingsTokenReadFailed => 'Cannot read the saved token.';
+
+  @override
+  String settingsTokenSaved(String token) {
+    return 'Saved token: $token';
+  }
+
+  @override
+  String get settingsNoTokenSaved => 'No token saved';
+
+  @override
+  String get settingsEnterToken => 'Enter the token';
+
+  @override
+  String settingsTokenSaveFailed(String error) {
+    return 'Cannot save the token: $error';
+  }
+
+  @override
+  String settingsTokenRemoveFailed(String error) {
+    return 'Cannot remove the token: $error';
+  }
+
+  @override
   String get settingsDeeplHint => 'DeepL API key, used to translate phrases.';
 
   @override
