@@ -75,19 +75,38 @@ class PhraseView extends ConsumerWidget {
   }
 }
 
-class _PhraseAnswer extends ConsumerWidget {
+class _PhraseAnswer extends StatelessWidget {
   const new({required this.outcome});
 
   final PhraseTranslated outcome;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final name = ref.watch(phraseProviderProvider).info.name;
+    final l10n = AppLocalizations.of(context);
+    final note = outcome.note;
+    // The name comes from the result: the service answers as `service/<x>`,
+    // DeepL as `deepl`; an unknown id is shown as it is.
+    final name = switch (outcome.provider.value) {
+      'service/ollama' => l10n.lookupPhraseProviderServiceLlm,
+      'service/deepl' => l10n.lookupPhraseProviderServiceDeepl,
+      'deepl' => l10n.lookupPhraseProviderDeepl,
+      final other => other,
+    };
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(outcome.translation, style: theme.textTheme.titleMedium),
+        if (note != null) ...[
+          const SizedBox(height: 4),
+          Text(
+            note,
+            key: const Key('phrase-note'),
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ],
         const SizedBox(height: 12),
         Text(name, style: theme.textTheme.labelSmall),
       ],
@@ -120,10 +139,8 @@ class _PhraseFailure extends StatelessWidget {
       PhraseFailureKind.other => l10n.lookupPhraseOther,
       PhraseFailureKind.notFound => l10n.lookupPhraseNotFound,
       PhraseFailureKind.tooLong => l10n.lookupPhraseTooLong,
-      // The service's own codes; their texts come with the service phrases
-      // (T-159).
-      PhraseFailureKind.badToken => l10n.lookupPhraseBadKey,
-      PhraseFailureKind.serviceDisabled => l10n.lookupPhraseOther,
+      PhraseFailureKind.badToken => l10n.lookupPhraseBadToken,
+      PhraseFailureKind.serviceDisabled => l10n.lookupPhraseServiceDisabled,
     };
     final settings = FilledButton(
       onPressed: onOpenSettings,
@@ -134,10 +151,11 @@ class _PhraseFailure extends StatelessWidget {
       text: text,
       action: switch (kind) {
         PhraseFailureKind.noKey => settings,
-        PhraseFailureKind.badKey || PhraseFailureKind.badToken => Wrap(
+        PhraseFailureKind.badKey => Wrap(
           spacing: 8,
           children: [settings, retry],
         ),
+        PhraseFailureKind.badToken => settings,
         PhraseFailureKind.notFound || PhraseFailureKind.tooLong => null,
         _ => retry,
       },

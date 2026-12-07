@@ -1,7 +1,8 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'package:core/application.dart' show LevelCheatSheetGenerator;
+import 'package:core/application.dart'
+    show FallbackLookupProvider, LevelCheatSheetGenerator;
 import 'package:core/domain_books.dart' show Locator;
 import 'package:core/domain_lookup.dart';
 import 'package:core/ports.dart';
@@ -18,6 +19,7 @@ import 'package:http/http.dart' as http;
 import 'package:levels_cefr/levels_cefr.dart';
 import 'package:logging/logging.dart';
 import 'package:lookup_deepl/lookup_deepl.dart';
+import 'package:lookup_service/lookup_service.dart' show ServicePhraseProvider;
 import 'package:lookup_sheet/lookup_sheet.dart';
 import 'package:lookup_stardict/lookup_stardict.dart';
 import 'package:lookup_wiktionary/lookup_wiktionary.dart'
@@ -124,13 +126,37 @@ final Provider<http.Client> httpClientProvider = Provider<http.Client>((ref) {
   return client;
 });
 
-/// DeepL for phrases (B-009). Not in the dictionary chain: the sheet asks it
-/// directly. The key is read from the secret store on every request, so a key
-/// saved in settings works at once.
-LookupProvider _buildPhraseProvider(Ref ref) => DeepLProvider(
-  client: ref.watch(httpClientProvider),
-  apiKey: () => ref.read(secretStoreProvider).read(deeplApiKey),
-);
+/// Phrases (B-009, B-021): the service first, DeepL with the user's own key
+/// when the service cannot answer. Not in the dictionary chain: the sheet asks
+/// it directly. The address (profile) and both secrets are read on every
+/// request, so a change in settings works at once.
+LookupProvider _buildPhraseProvider(Ref ref) {
+  final client = ref.watch(httpClientProvider);
+  return FallbackLookupProvider([
+    ServicePhraseProvider(
+      client: client,
+      baseUrl: () => _readServiceUrl(ref),
+      token: () => ref.read(secretStoreProvider).read(serviceToken),
+    ),
+    DeepLProvider(
+      client: client,
+      apiKey: () => ref.read(secretStoreProvider).read(deeplApiKey),
+    ),
+  ]);
+}
+
+final Logger _phraseLog = Logger('PhraseWiring');
+
+/// Address of the service from the profile; `null` (the adapter then uses
+/// [defaultServiceUrl]) when the profile has none or cannot be read.
+Future<String?> _readServiceUrl(Ref ref) async {
+  try {
+    return (await ref.read(profileRepositoryProvider).get()).serviceUrl;
+  } on Object catch (error, stack) {
+    _phraseLog.warning('cannot read the service address', error, stack);
+    return null;
+  }
+}
 
 /// Cheat sheet generator over the analyzer and the level dictionary of the
 /// app (the same instances the lookup sheet uses, so one `en-levels` file is

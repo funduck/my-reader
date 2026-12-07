@@ -168,7 +168,7 @@ void main() {
 
     // No DeepL key in the store: the phrase sheet asks for one.
     expect(
-      find.text('Phrase translation needs a DeepL API key'),
+      find.text('Phrase translation needs the service token or a DeepL key'),
       findsOneWidget,
     );
     expect(dictionary.calls, isEmpty);
