@@ -4,15 +4,20 @@
 диапазон ``Range: bytes=a-b | a- | -n`` (ответ 206): по нему приложение докачивает большие
 пакеты. Несколько диапазонов в одном заголовке не поддерживаются: отдаётся весь файл (200).
 Каталоги не листаются (404), выход за корень (``..``) — 404.
+
+``/api/v1/*`` обрабатывает ``serve.api`` (токен, лимит, JSON); пакеты токена не требуют.
 """
 
 from __future__ import annotations
 
+import json
 import re
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
+
+from serve.api import API_PREFIX, MAX_BODY, Api, ApiConfig
 
 CONTENT_TYPES = {
     ".json": "application/json",
@@ -96,16 +101,62 @@ class PackHandler(BaseHTTPRequestHandler):
                 self.wfile.write(chunk)
                 remaining -= len(chunk)
 
+    def _read_body(self) -> bytes | None:
+        """Тело запроса или ``None``, если оно длиннее ``MAX_BODY`` (лишнее вычитывается)."""
+        try:
+            length = int(self.headers.get("Content-Length") or 0)
+        except ValueError:
+            length = 0
+        if length > MAX_BODY:
+            left = min(length, 1 << 20)  # чтобы клиент успел получить ответ, а не RST
+            while left > 0:
+                chunk = self.rfile.read(min(65536, left))
+                if not chunk:
+                    break
+                left -= len(chunk)
+            self.close_connection = True
+            return None
+        return self.rfile.read(length) if length > 0 else b""
+
+    def _api(self, method: str) -> None:
+        api: Api = getattr(self.server, "api")  # noqa: B009
+        path = urlsplit(self.path).path
+        result = api.handle(method, path, self.headers.get("Authorization", ""), self._read_body)
+        payload = json.dumps(result.body, ensure_ascii=False).encode("utf-8")
+        self.send_response(result.status)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Length", str(len(payload)))
+        self.end_headers()
+        self.wfile.write(payload)
+
+    def _is_api(self) -> bool:
+        return urlsplit(self.path).path.startswith(API_PREFIX)
+
     def do_GET(self) -> None:  # noqa: N802
+        if self._is_api():
+            self._api("GET")
+            return
         self._serve(head=False)
+
+    def do_POST(self) -> None:  # noqa: N802
+        if self._is_api():
+            self._api("POST")
+            return
+        self.send_error(HTTPStatus.NOT_FOUND, "not found")
 
     def do_HEAD(self) -> None:  # noqa: N802
         self._serve(head=True)
 
 
-def make_server(root: Path, host: str = "127.0.0.1", port: int = 8080) -> ThreadingHTTPServer:
-    """Создаёт сервер (порт 0 — свободный, см. ``server_address``); запуск — ``serve_forever``."""
+def make_server(
+    root: Path, host: str = "127.0.0.1", port: int = 8080, api: ApiConfig | None = None
+) -> ThreadingHTTPServer:
+    """Создаёт сервер (порт 0 — свободный, см. ``server_address``); запуск — ``serve_forever``.
+
+    ``api`` - настройки онлайн-API; без них токен и лимит берутся из окружения, журнала нет.
+    """
     handler = type("Handler", (PackHandler,), {"root": root})
     server = ThreadingHTTPServer((host, port), handler)
+    server.api = Api(api or ApiConfig.from_env())  # type: ignore[attr-defined]
     server.daemon_threads = True
     return server

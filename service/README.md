@@ -141,3 +141,22 @@ curl http://localhost:8080/manifest.json        # в другом термина
 `uv run python -m build.manifest manifest [--out ПАПКА]` только переписывает `manifest.json` по пакетам, которые уже лежат в `ПАПКА/packs/`. Id, версия и лицензия берутся из `meta` пакета, размер и sha256 считаются по файлу; имя файла должно быть `<id>-<версия>.sqlite`. Если версий одного id несколько, в манифест идёт новейшая, старые файлы не удаляются.
 
 `serve` (только stdlib): `uv run python -m serve [--dir ПУТЬ] [--port 8080] [--lan]`. По умолчанию слушает `127.0.0.1` и раздаёт `data/out/`; `--lan` — `0.0.0.0` (телефон в той же сети). Отдаёт `GET`/`HEAD`, `Content-Type: application/json` для `.json`, `Content-Length`, `Accept-Ranges: bytes` и один диапазон `Range` (206, `Content-Range`; 416 для невыполнимого) для докачки; несколько диапазонов сразу не поддерживаются (отдаётся весь файл). Каталоги не листаются, выход за корень — 404. Быстрая проверка без сборки: `uv run python -m serve --dir fixtures`.
+
+## Онлайн-API
+
+`python -m serve` кроме пакетов отвечает на `/api/v1/*` (JSON, UTF-8) на том же порту. Контракт — [../docs/Architecture-service.md](../docs/Architecture-service.md), раздел 5. Сейчас есть только `GET /api/v1/health` (провайдеры пока заглушка: `ollama` и `deepl` — `false`); `/phrase` и `/word` добавит T-156.
+
+Переменные окружения (читаются при старте):
+
+- `MY_READER_TOKEN` - токен. Не задан: все `/api/v1/*` отвечают `503 api_disabled` (при старте об этом пишется в консоль). Пакеты токена не требуют.
+- `MY_READER_RATE_LIMIT` - запросов в минуту, по умолчанию 60; сверх - `429 rate_limit`. Ответ из кэша (`Reply(cached=True)`) в лимит не считается.
+
+```sh
+MY_READER_TOKEN=secret uv run python -m serve --lan
+curl -H "Authorization: Bearer secret" http://localhost:8080/api/v1/health
+# {"ok": true, "providers": {"ollama": false, "deepl": false}}
+```
+
+Ошибки: `401 bad_token`, `404 not_found`, `400 bad_request` (не JSON), `413 too_long` (тело больше 64 КБ), `500 internal` (стек в логе процесса). Маршруты - таблица `ROUTES` в `serve/api.py`: `(метод, путь) -> f(body: dict) -> (status, dict)` или `Reply(status, body, provider, cached)`.
+
+Журнал запросов - `data/service.sqlite` (`--db ПУТЬ`), таблица `request_log`: время, путь, код, провайдер, из кэша, длительность в мс. Тел запросов и токена в нём нет. Сводка по дням и путям: `uv run python -m serve stats [--db ПУТЬ]`.
