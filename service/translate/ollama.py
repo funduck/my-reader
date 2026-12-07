@@ -23,6 +23,8 @@ DEFAULT_URL = "http://localhost:11434"
 # Модель по умолчанию — небольшая (≈1,9 ГБ), хорошо держит русский и JSON. Сменить: `OLLAMA_MODEL`.
 DEFAULT_MODEL = "qwen2.5:3b"
 DEFAULT_TIMEOUT = 30.0
+# Окно по умолчанию у Ollama меньше: словарные разделы (до 4000 символов) в него не влезли бы.
+NUM_CTX = 8192
 
 
 class OllamaProvider:
@@ -82,7 +84,7 @@ class OllamaProvider:
             "messages": messages,
             "stream": False,
             "format": schema,
-            "options": {"temperature": 0},
+            "options": {"temperature": 0, "num_ctx": NUM_CTX},
         }
         resp = send(self._client, "POST", f"{self.url}/api/chat", json=body, timeout=self.timeout)
         if resp.status_code != 200:

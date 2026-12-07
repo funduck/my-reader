@@ -15,6 +15,7 @@ from serve.api import ApiConfig
 from serve.cache import clear_cache
 from serve.requestlog import format_stats
 from serve.server import make_server
+from serve.translate_api import load_dicts
 
 DEFAULT_DIR = Path(__file__).resolve().parent.parent / "data" / "out"
 DEFAULT_DB = Path(__file__).resolve().parent.parent / "data" / "service.sqlite"
@@ -45,7 +46,9 @@ def main(argv: list[str] | None = None) -> int:
         print(f"нет {manifest}: сначала python -m build.manifest all", file=sys.stderr)
         return 1
     host = "0.0.0.0" if args.lan else "127.0.0.1"
-    server = make_server(args.dir, host, args.port, ApiConfig.from_env(args.db))
+    dicts, summary = load_dicts(args.dir)
+    print(summary)
+    server = make_server(args.dir, host, args.port, ApiConfig.from_env(args.db, dicts))
     setattr(server, "verbose", True)  # noqa: B010
     if not server.api.config.token:  # type: ignore[attr-defined]
         print("MY_READER_TOKEN не задан: /api/v1/* отвечает 503 api_disabled")

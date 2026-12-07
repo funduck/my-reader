@@ -5,6 +5,7 @@ from __future__ import annotations
 import http.client
 import json
 import logging
+import shutil
 import sqlite3
 import threading
 from collections.abc import Iterator
@@ -13,12 +14,16 @@ from pathlib import Path
 
 import pytest
 
+from build.fixtures import FIXTURES_DIR, pack_meta, pack_path
+from build.packdb import FormRow, write_en_forms
+from dicts import Dictionaries, PackDictionary, StarDictLibrary
+from dicts.fixtures import STARDICT_FIXTURES_DIR, build_stardict
 from serve.__main__ import main as serve_main
 from serve.api import ApiConfig
 from serve.cache import TranslateCache
 from serve.requestlog import RequestLog
 from serve.server import make_server
-from serve.translate_api import TranslateService
+from serve.translate_api import TranslateService, load_dicts
 from translate import (
     PhraseAnswer,
     PhraseRequest,
@@ -343,7 +348,11 @@ def test_validation(port: int, path: str, body: dict, expected: tuple[int, str |
 def test_health_checks_providers(port: int, ollama: Fake) -> None:
     assert call(port, "GET", "/api/v1/health") == (
         200,
-        {"ok": True, "providers": {"ollama": True, "deepl": True}},
+        {
+            "ok": True,
+            "providers": {"ollama": True, "deepl": True},
+            "dicts": {"en_en": False, "stardict": []},
+        },
     )
     ollama.up = False
     assert call(port, "GET", "/api/v1/health")[1]["providers"] == {"ollama": False, "deepl": True}
@@ -370,3 +379,94 @@ def test_from_env(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, db: Path) -> 
     monkeypatch.setenv("DEEPL_API_KEY", "k:fx")
     config = ApiConfig.from_env(db)
     assert config.routes[("GET", "/api/v1/health")].__self__.deepl is not None  # type: ignore[attr-defined]
+
+
+# --- словари (T-165) -----------------------------------------------------------
+
+
+def _dicts(tmp_path: Path) -> Dictionaries:
+    root = tmp_path / "root"
+    (root / "packs").mkdir(parents=True)
+    shutil.copy(pack_path(FIXTURES_DIR, "en-en"), pack_path(root, "en-en"))
+    write_en_forms(
+        pack_path(root, "en-forms"),
+        pack_meta("en-forms"),
+        [FormRow("gave", "give", "verb", 0), FormRow("banks", "bank", "noun", 0)],
+    )
+    return Dictionaries(PackDictionary(root), StarDictLibrary(STARDICT_FIXTURES_DIR).dicts)
+
+
+def test_word_articles_reach_provider(tmp_path: Path, ollama: Fake, db: Path) -> None:
+    with running(TranslateService(ollama, None, None, _dicts(tmp_path)), db) as port:
+        assert post(port, "/api/v1/word", {**WORD, "mode": "en-ru"})[0] == 200
+    got = [(a.source, a.headword) for a in ollama.words[0].articles]
+    assert got == [
+        ("Wiktionary (English)", "bank"),
+        ("Mini EN-RU", "bank"),
+        ("Mini HTML", "bank"),
+    ]
+
+
+def test_phrase_articles_reach_ollama_not_deepl(tmp_path: Path, db: Path) -> None:
+    ollama = Fake("ollama", model="m1", fail="timeout")
+    deepl = Fake("deepl")
+    with running(TranslateService(ollama, deepl, None, _dicts(tmp_path)), db) as port:
+        status, body = post(port, "/api/v1/phrase", PHRASE)
+    assert status == 200 and body["provider"] == "deepl"
+    got = ollama.phrases[0].articles
+    assert [(a.headword, a.source) for a in got] == [("give up", "Mini EN-RU")]
+    assert deepl.phrases[0].articles == ()
+
+
+def test_no_dicts_no_articles(ollama: Fake, db: Path) -> None:
+    with running(TranslateService(ollama, None, None), db) as port:
+        post(port, "/api/v1/phrase", PHRASE)
+    assert ollama.phrases[0].articles == ()
+
+
+def test_health_shows_dicts(tmp_path: Path, ollama: Fake, db: Path) -> None:
+    with running(TranslateService(ollama, None, None, _dicts(tmp_path)), db) as port:
+        dicts = call(port, "GET", "/api/v1/health")[1]["dicts"]
+    assert dicts == {"en_en": True, "stardict": ["Mini EN-RU", "Mini HTML"]}
+
+
+def test_cache_misses_when_dictionary_changes(tmp_path: Path, ollama: Fake, db: Path) -> None:
+    cache = TranslateCache(db)
+    stardicts = tmp_path / "sd"
+    build_stardict(stardicts / "a", "a", "A", [("bank", "банк")])
+    one = Dictionaries(None, StarDictLibrary(stardicts).dicts)
+    with running(TranslateService(ollama, None, cache, one), db) as port:
+        post(port, "/api/v1/word", WORD)
+        assert post(port, "/api/v1/word", WORD)[1]["cached"] is True
+    build_stardict(stardicts / "a", "a", "A", [("bank", "банк"), ("river", "река")])
+    two = Dictionaries(None, StarDictLibrary(stardicts).dicts)
+    with running(TranslateService(ollama, None, cache, two), db) as port:
+        assert post(port, "/api/v1/word", WORD)[1]["cached"] is False
+    assert len(ollama.words) == 2
+
+
+def test_deepl_cache_survives_dictionary_change(tmp_path: Path, db: Path) -> None:
+    ollama = Fake("ollama", model="m1", fail="timeout")
+    deepl = Fake("deepl")
+    cache = TranslateCache(db)
+    stardicts = tmp_path / "sd"
+    build_stardict(stardicts / "a", "a", "A", [("bank", "банк")])
+    one = Dictionaries(None, StarDictLibrary(stardicts).dicts)
+    with running(TranslateService(ollama, deepl, cache, one), db) as port:
+        post(port, "/api/v1/phrase", PHRASE)
+    build_stardict(stardicts / "a", "a", "A", [("bank", "банк"), ("river", "река")])
+    two = Dictionaries(None, StarDictLibrary(stardicts).dicts)
+    with running(TranslateService(ollama, deepl, cache, two), db) as port:
+        assert post(port, "/api/v1/phrase", PHRASE)[1]["cached"] is True
+    assert len(deepl.phrases) == 1
+
+
+def test_load_dicts_summary(tmp_path: Path) -> None:
+    root = tmp_path / "root"
+    (root / "packs").mkdir(parents=True)
+    shutil.copy(pack_path(FIXTURES_DIR, "en-en"), pack_path(root, "en-en"))
+    dicts, summary = load_dicts(root, {"MY_READER_STARDICT_DIR": str(STARDICT_FIXTURES_DIR)})
+    assert dicts.info()["en_en"] is True
+    assert "2 StarDict" in summary and "Mini EN-RU: 15 статей" in summary
+    _, empty = load_dicts(tmp_path / "none", {"MY_READER_STARDICT_DIR": str(tmp_path / "x")})
+    assert "en-en: нет" in empty and "StarDict: нет" in empty
