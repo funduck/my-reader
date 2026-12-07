@@ -6,10 +6,19 @@ import 'ids.dart';
 @immutable
 final class Sense {
   /// Creates a sense.
-  const new({required this.text, this.partOfSpeech, this.examples = const []});
+  const new({
+    required this.text,
+    this.partOfSpeech,
+    this.examples = const [],
+    this.note,
+  });
 
   /// Translation or definition text.
   final String text;
+
+  /// Short explanation from the provider (an idiom, a phrasal verb), if any.
+  /// Not stored in the journal.
+  final String? note;
 
   /// Part of speech, if the provider gives it.
   final String? partOfSpeech;
@@ -22,10 +31,12 @@ final class Sense {
       other is Sense &&
       other.text == text &&
       other.partOfSpeech == partOfSpeech &&
+      other.note == note &&
       _listEquals(other.examples, examples);
 
   @override
-  int get hashCode => Object.hash(text, partOfSpeech, Object.hashAll(examples));
+  int get hashCode =>
+      Object.hash(text, partOfSpeech, note, Object.hashAll(examples));
 }
 
 /// A provider's answer.

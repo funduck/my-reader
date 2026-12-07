@@ -11,40 +11,7 @@ import '../../ports/id_generator.dart';
 import '../../ports/lookup_provider.dart';
 import '../../ports/phrase_journal.dart';
 import '../../ports/text_analyzer.dart';
-
-/// Why a phrase could not be translated.
-enum PhraseFailureKind {
-  /// No API key is stored (`no_key`).
-  noKey,
-
-  /// The request did not reach the service (`network`).
-  network,
-
-  /// The service did not answer in time (`timeout`).
-  timeout,
-
-  /// The service rejected the key (`bad_key`).
-  badKey,
-
-  /// The plan's character quota is used up (`quota`).
-  quota,
-
-  /// Too many requests (`rate_limit`).
-  rateLimit,
-
-  /// The service failed (`server_error`).
-  serverError,
-
-  /// Any other failure, including an unreadable answer.
-  other,
-
-  /// The provider answered with nothing to show.
-  notFound,
-
-  /// The selection is longer than one sentence, or longer than
-  /// `TranslatePhrase.maxLength` characters. The provider was not asked.
-  tooLong,
-}
+import 'phrase_failure_kind.dart';
 
 /// What `TranslatePhrase.call` returns.
 sealed class PhraseOutcome {
@@ -64,6 +31,7 @@ final class PhraseTranslated extends PhraseOutcome {
     required this.at,
     this.sentence,
     this.locator,
+    this.note,
   });
 
   /// Id the journal entry gets; the same on every `record` of this outcome.
@@ -86,6 +54,10 @@ final class PhraseTranslated extends PhraseOutcome {
 
   /// Place in the book; without it nothing is recorded.
   final Locator? locator;
+
+  /// Short explanation of the phrase (an idiom, a phrasal verb) from the
+  /// provider, or `null`. The journal does not keep it yet (T-162).
+  final String? note;
 
   /// The journal entry, `null` without a [locator].
   PhraseLookup? get entry {
@@ -111,11 +83,12 @@ final class PhraseTranslated extends PhraseOutcome {
       other.provider == provider &&
       other.at == at &&
       other.sentence == sentence &&
-      other.locator == locator;
+      other.locator == locator &&
+      other.note == note;
 
   @override
   int get hashCode =>
-      Object.hash(id, text, translation, provider, at, sentence, locator);
+      Object.hash(id, text, translation, provider, at, sentence, locator, note);
 }
 
 /// The phrase could not be translated. Nothing is recorded.
@@ -193,9 +166,9 @@ class TranslatePhrase {
     try {
       final result = await _provider.lookup(query, cancel: cancel);
       cancel?.throwIfCancelled();
-      final translation = result.senses.isEmpty
-          ? ''
-          : result.senses.first.text.trim();
+      final first = result.senses.isEmpty ? null : result.senses.first;
+      final translation = first?.text.trim() ?? '';
+      final note = first?.note?.trim();
       if (translation.isEmpty) {
         return const PhraseFailed(kind: PhraseFailureKind.notFound);
       }
@@ -207,11 +180,15 @@ class TranslatePhrase {
         at: _clock.now(),
         sentence: sentence,
         locator: locator,
+        note: note == null || note.isEmpty ? null : note,
       );
     } on LookupNotFound catch (e) {
       return PhraseFailed(kind: PhraseFailureKind.notFound, message: e.message);
     } on ProviderUnavailable catch (e) {
-      return PhraseFailed(kind: _kindOf(e.message), message: e.message);
+      return PhraseFailed(
+        kind: phraseFailureKindOf(e.message),
+        message: e.message,
+      );
     }
   }
 
@@ -226,19 +203,4 @@ class TranslatePhrase {
     await _journal.record(entry);
     return true;
   }
-}
-
-/// Reads the code a provider puts at the start of `ProviderUnavailable`.
-PhraseFailureKind _kindOf(String? message) {
-  final code = RegExp('^[a-z0-9_]+').stringMatch(message ?? '');
-  return switch (code) {
-    'no_key' => PhraseFailureKind.noKey,
-    'network' => PhraseFailureKind.network,
-    'timeout' => PhraseFailureKind.timeout,
-    'bad_key' => PhraseFailureKind.badKey,
-    'quota' => PhraseFailureKind.quota,
-    'rate_limit' => PhraseFailureKind.rateLimit,
-    'server_error' => PhraseFailureKind.serverError,
-    _ => PhraseFailureKind.other,
-  };
 }
