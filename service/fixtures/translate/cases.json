@@ -12,5 +12,9 @@
   {"kind": "phrase", "text": "kicked the bucket", "sentence": "The old farmer finally kicked the bucket last winter.", "expected_base": "kick the bucket", "idiom": true},
   {"kind": "phrase", "text": "break the ice", "sentence": "She told a joke to break the ice at the meeting.", "expected_base": "break the ice", "idiom": true},
   {"kind": "phrase", "text": "ran into", "sentence": "I ran into an old friend at the station.", "expected_base": "run into", "idiom": true},
-  {"kind": "phrase", "text": "in the garden", "sentence": "The children were playing in the garden.", "expected_base": null, "idiom": false}
+  {"kind": "phrase", "text": "in the garden", "sentence": "The children were playing in the garden.", "expected_base": null, "idiom": false},
+  {"kind": "word", "word": "mole", "sentence": "The agency finally discovered a mole inside its ranks.", "senses": ["родинка", "крот", "шпион, внедрённый агент"], "expected_sense": 2, "dicts": true},
+  {"kind": "phrase", "text": "spilled the beans", "sentence": "Someone spilled the beans about the surprise party.", "expected_base": "spill the beans", "idiom": true, "dicts": true},
+  {"kind": "phrase", "text": "pulled it off", "sentence": "Nobody believed it, but she pulled it off.", "expected_base": "pull off", "idiom": true, "dicts": true},
+  {"kind": "phrase", "text": "hit the sack", "sentence": "I was exhausted, so I hit the sack at nine.", "expected_base": "hit the sack", "idiom": true, "dicts": true}
 ]

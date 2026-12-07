@@ -20,9 +20,12 @@ from collections import deque
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
-from typing import NamedTuple
+from typing import TYPE_CHECKING, NamedTuple
 
 from serve.requestlog import RequestLog
+
+if TYPE_CHECKING:
+    from dicts import Dictionaries
 
 _log = logging.getLogger("serve.api")
 
@@ -63,7 +66,7 @@ class ApiConfig:
     routes: dict[tuple[str, str], Handler] | None = None  # None - ROUTES
 
     @classmethod
-    def from_env(cls, db_path: Path | None = None) -> ApiConfig:
+    def from_env(cls, db_path: Path | None = None, dicts: Dictionaries | None = None) -> ApiConfig:
         """Токен и лимит читаются один раз, при старте."""
         try:
             limit = int(os.environ.get("MY_READER_RATE_LIMIT", ""))
@@ -73,7 +76,7 @@ class ApiConfig:
         if db_path:
             from serve.translate_api import service_from_env  # цикл: translate_api берёт Reply
 
-            routes = service_from_env(db_path).routes()
+            routes = service_from_env(db_path, dicts).routes()
         return cls(
             token=os.environ.get("MY_READER_TOKEN") or None,
             rate_limit=limit,

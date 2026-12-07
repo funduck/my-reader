@@ -7,6 +7,8 @@ from typing import Any, Protocol
 
 import httpx
 
+from dicts import Article
+
 TIMEOUT = "timeout"
 NETWORK = "network"
 BAD_RESPONSE = "bad_response"
@@ -28,6 +30,7 @@ class PhraseRequest:
     text: str
     sentence: str = ""
     mode: str = "en-ru"
+    articles: tuple[Article, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -45,6 +48,7 @@ class WordRequest:
     lemma: str | None = None
     senses: tuple[str, ...] = field(default_factory=tuple)
     mode: str = "en-ru"
+    articles: tuple[Article, ...] = ()
 
 
 @dataclass(frozen=True)

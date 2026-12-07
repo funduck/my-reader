@@ -2,11 +2,21 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
+
+from dicts import Article
 from translate.base import PhraseRequest, WordRequest
 
-PROMPT_VERSION = "1"
+PROMPT_VERSION = "2"
 
 MAX_NOTE = 200
+
+#: Пределы словарных разделов (Architecture-service.md, 5.6).
+MAX_ARTICLE_SENSES = 20
+MAX_ARTICLE_SENSE_CHARS = 300
+MAX_ARTICLES_CHARS = 4000
+WIKTIONARY = "Wiktionary (English)"
+STARDICT_PREFIX = "StarDict EN-RU: "
 
 PHRASE_SCHEMA = {
     "type": "object",
@@ -39,25 +49,92 @@ PHRASE_SYSTEM = (
     "null if unknown."
 )
 
+_ARTICLES_HINT = (
+    "\nThe message may also list dictionary entries found on the server, one section per "
+    "dictionary. Use them as hints."
+)
+_STARDICT_HINT = (
+    " If a value from a StarDict EN-RU section fits the sentence, take the Russian translation "
+    "from that value."
+)
+_BASE_HINT = ' The "base" may be taken from the heading of a found entry.'
+
+
+def _has_stardict(articles: Sequence[Article]) -> bool:
+    return any(a.source != WIKTIONARY for a in articles)
+
+
+def _section_title(article: Article) -> str:
+    return article.source if article.source == WIKTIONARY else f"{STARDICT_PREFIX}{article.source}"
+
+
+def _clip(text: str) -> str:
+    text = " ".join(text.split())
+    if len(text) > MAX_ARTICLE_SENSE_CHARS:
+        return text[: MAX_ARTICLE_SENSE_CHARS - 1].rstrip() + "…"
+    return text
+
+
+def articles_text(articles: Sequence[Article], skip: Sequence[str] = ()) -> str:
+    """Разделы словарей без номеров (5.6) или пустая строка.
+
+    Раздел, значения которого совпадают с ``skip`` (``senses`` запроса), пропускается.
+    В разделе не больше 20 значений по 300 символов; все разделы вместе — до 4000
+    символов: лишнее отрезается с конца целыми значениями, так что первым режется
+    StarDict (он идёт после Wiktionary).
+    """
+    skipped = [_clip(s) for s in skip]
+    chunks: list[list[str]] = []  # раздел: заголовок, строка статьи, значения
+    for article in articles:
+        senses = [_clip(s) for s in article.senses[:MAX_ARTICLE_SENSES]]
+        senses = [s for s in senses if s]
+        if not senses or senses == skipped:
+            continue
+        chunks.append(
+            [f"{_section_title(article)}:", f"Entry: {article.headword}"]
+            + [f"- {s}" for s in senses]
+        )
+    lines: list[str] = []
+    used = 0
+    for chunk in chunks:
+        taken: list[str] = []
+        for line in chunk:
+            cost = len(line) + 1
+            if used + cost > MAX_ARTICLES_CHARS:
+                break
+            taken.append(line)
+            used += cost
+        if len(taken) > 2:  # заголовок и «Entry» без значений ни к чему
+            lines.extend(taken)
+        if len(taken) < len(chunk):
+            break
+    return "\n".join(lines)
+
 
 def phrase_messages(req: PhraseRequest) -> list[dict[str, str]]:
     user = f"Phrase: {req.text}"
     if req.sentence:
         user += f"\nSentence: {req.sentence}"
+    found = articles_text(req.articles)
+    system = PHRASE_SYSTEM
+    if found:
+        user += "\n\n" + found
+        system += _ARTICLES_HINT + (_STARDICT_HINT if _has_stardict(req.articles) else "")
+        system += _BASE_HINT
     return [
-        {"role": "system", "content": PHRASE_SYSTEM},
+        {"role": "system", "content": system},
         {"role": "user", "content": user},
     ]
 
 
-def word_system(mode: str) -> str:
+def word_system(mode: str, articles: Sequence[Article] = ()) -> str:
     if mode == "en-en":
         lang = "English"
         what = "a short English definition (1-5 words)"
     else:
         lang = "Russian"
         what = "the Russian translation (1-5 words)"
-    return (
+    system = (
         "You help a learner of English understand a word in a book sentence. "
         "You get a word, a sentence, and a numbered list of senses from a dictionary. "
         "Answer with JSON only. Fields:\n"
@@ -70,6 +147,11 @@ def word_system(mode: str) -> str:
         f'- "note": a short explanation in {lang} (at most {MAX_NOTE} characters) of the '
         "meaning in this sentence, or null."
     )
+    if articles:
+        system += _ARTICLES_HINT
+        if mode != "en-en" and _has_stardict(articles):
+            system += _STARDICT_HINT
+    return system
 
 
 def word_messages(req: WordRequest) -> list[dict[str, str]]:
@@ -82,7 +164,11 @@ def word_messages(req: WordRequest) -> list[dict[str, str]]:
         lines.extend(f"{i}: {s}" for i, s in enumerate(req.senses))
     else:
         lines.append("Senses: (none)")
+    found = articles_text(req.articles, req.senses)
+    if found:
+        lines.append("")
+        lines.append(found)
     return [
-        {"role": "system", "content": word_system(req.mode)},
+        {"role": "system", "content": word_system(req.mode, req.articles if found else ())},
         {"role": "user", "content": "\n".join(lines)},
     ]

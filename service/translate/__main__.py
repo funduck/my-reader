@@ -6,11 +6,24 @@ import argparse
 import os
 import sys
 import time
+from pathlib import Path
 
+from dicts import Dictionaries, service_dicts_from_env
 from translate import prompts
 from translate.base import PhraseRequest, ProviderError, WordRequest
 from translate.cases import load_cases, phrase_matches, word_matches
 from translate.ollama import DEFAULT_MODEL, DEFAULT_URL, OllamaProvider
+
+DEFAULT_DIR = Path(__file__).resolve().parent.parent / "data" / "out"
+
+
+def _dicts(args: argparse.Namespace) -> Dictionaries | None:
+    """Словари сервиса (как у ``serve``) или ``None`` при ``--no-dicts``."""
+    if args.no_dicts:
+        return None
+    dicts = service_dicts_from_env(args.dir)
+    print(f"словари: {dicts.info()}", file=sys.stderr)
+    return dicts
 
 
 def _provider(args: argparse.Namespace) -> OllamaProvider:
@@ -21,13 +34,21 @@ def _provider(args: argparse.Namespace) -> OllamaProvider:
 
 def _try(args: argparse.Namespace) -> int:
     provider = _provider(args)
+    dicts = _dicts(args)
     started = time.monotonic()
     try:
         if args.what == "phrase":
-            answer = provider.phrase(PhraseRequest(args.text, args.sentence or ""))
+            found = tuple(dicts.for_phrase(args.text)) if dicts else ()
+            answer = provider.phrase(PhraseRequest(args.text, args.sentence or "", articles=found))
         else:
+            found = tuple(dicts.for_word(args.text)) if dicts else ()
             answer = provider.word(
-                WordRequest(args.text, args.sentence or "", senses=tuple(args.senses or ()))
+                WordRequest(
+                    args.text,
+                    args.sentence or "",
+                    senses=tuple(args.senses or ()),
+                    articles=found,
+                )
             )
     except ProviderError as e:
         print(f"ошибка: {e}", file=sys.stderr)
@@ -42,19 +63,26 @@ def _eval(args: argparse.Namespace) -> int:
     if not provider.available():
         print(f"Ollama {provider.url} не отвечает или нет модели {provider.model}", file=sys.stderr)
         return 1
+    dicts = _dicts(args)
     cases = load_cases()
     passed = 0
     for case in cases:
         started = time.monotonic()
         try:
             if case["kind"] == "word":
+                found = tuple(dicts.for_word(case["word"])) if dicts else ()
                 answer = provider.word(
-                    WordRequest(case["word"], case["sentence"], senses=tuple(case["senses"]))
+                    WordRequest(
+                        case["word"], case["sentence"], senses=tuple(case["senses"]), articles=found
+                    )
                 )
                 ok = word_matches(case, answer)
                 label = case["word"]
             else:
-                answer = provider.phrase(PhraseRequest(case["text"], case["sentence"]))
+                found = tuple(dicts.for_phrase(case["text"])) if dicts else ()
+                answer = provider.phrase(
+                    PhraseRequest(case["text"], case["sentence"], articles=found)
+                )
                 ok = phrase_matches(case, answer)
                 label = case["text"]
             detail = str(answer)
@@ -64,7 +92,8 @@ def _eval(args: argparse.Namespace) -> int:
         print(f"{'ok  ' if ok else 'FAIL'} {label} ({time.monotonic() - started:.1f} с) {detail}")
     print(
         f"совпало {passed} из {len(cases)} ({passed / len(cases):.0%}), "
-        f"модель {provider.model}, промпт {prompts.PROMPT_VERSION}"
+        f"модель {provider.model}, промпт {prompts.PROMPT_VERSION}, "
+        f"словари {'выключены' if dicts is None else 'включены'}"
     )
     return 0
 
@@ -73,6 +102,10 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="translate", description="Проверка перевода через Ollama")
     parser.add_argument("--url", help="адрес Ollama (OLLAMA_URL)")
     parser.add_argument("--model", help="модель (OLLAMA_MODEL)")
+    parser.add_argument("--no-dicts", action="store_true", help="не искать статьи в словарях")
+    parser.add_argument(
+        "--dir", type=Path, default=DEFAULT_DIR, help="корень раздачи с packs/ (как у serve)"
+    )
     sub = parser.add_subparsers(dest="command", required=True)
 
     try_p = sub.add_parser("try", help="один запрос к Ollama")

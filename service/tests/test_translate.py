@@ -47,6 +47,7 @@ def test_ollama_request_body() -> None:
     assert body["stream"] is False
     assert body["format"] == WORD_SCHEMA
     assert body["options"]["temperature"] == 0
+    assert body["options"]["num_ctx"] == 8192
     prompt = "\n".join(m["content"] for m in body["messages"])
     assert "They sat on the bank of the river." in prompt
     assert "0: банк" in prompt and "1: берег" in prompt
@@ -179,7 +180,7 @@ def test_ollama_available_latest_tag() -> None:
 
 
 def test_prompt_version_is_set() -> None:
-    assert PROMPT_VERSION
+    assert PROMPT_VERSION == "2"
 
 
 def _deepl(handler, key="abc:fx") -> DeepLProvider:
@@ -274,7 +275,7 @@ def test_deepl_requires_key() -> None:
 
 def test_cases_json() -> None:
     cases = load_cases()
-    assert 10 <= len(cases) <= 15
+    assert 10 <= len(cases) <= 20
     kinds = {c["kind"] for c in cases}
     assert kinds == {"word", "phrase"}
     for c in cases:

@@ -8,12 +8,14 @@ from __future__ import annotations
 
 import logging
 import os
-from collections.abc import Callable
-from dataclasses import asdict
+from collections.abc import Callable, Mapping
+from dataclasses import asdict, replace
 from pathlib import Path
 from typing import Any
 
 from build.schema import normalize_key
+from dicts import Article, Dictionaries, PackDictionary, StarDictLibrary
+from dicts.lookup import DEFAULT_STARDICT_DIR, STARDICT_ENV
 from serve.api import Handler, Reply
 from serve.cache import TranslateCache, make_key
 from translate import (
@@ -100,10 +102,12 @@ class TranslateService:
         ollama: TranslateProvider | None = None,
         deepl: TranslateProvider | None = None,
         cache: TranslateCache | None = None,
+        dicts: Dictionaries | None = None,
     ) -> None:
         self.ollama = ollama
         self.deepl = deepl
         self.cache = cache
+        self.dicts = dicts
         self.phrase_chain = [p for p in (ollama, deepl) if p is not None]
         self.word_chain = [p for p in (ollama,) if p is not None]
 
@@ -121,7 +125,14 @@ class TranslateService:
                 ollama = bool(self.ollama.available())
             except Exception:
                 _log.warning("ollama: available() упал", exc_info=True)
-        return 200, {"ok": True, "providers": {"ollama": ollama, "deepl": self.deepl is not None}}
+        info: dict[str, Any] = {
+            "ok": True,
+            "providers": {"ollama": ollama, "deepl": self.deepl is not None},
+        }
+        info["dicts"] = (
+            self.dicts.info() if self.dicts is not None else {"en_en": False, "stardict": []}
+        )
+        return 200, info
 
     def phrase(self, body: dict) -> Reply:
         try:
@@ -131,10 +142,15 @@ class TranslateService:
         except _Invalid as e:
             return e.reply
         assert text is not None
-        request = PhraseRequest(text=text, sentence=sentence, mode=mode)
+        plain = PhraseRequest(text=text, sentence=sentence, mode=mode)
+        request = replace(plain, articles=self._find(lambda d: d.for_phrase(text)))
         fields = [normalize_key(text), _collapse(sentence), mode]
         return self._answer(
-            "phrase", fields, self.phrase_chain, lambda p: p.phrase(request), ("base",)
+            "phrase",
+            fields,
+            self.phrase_chain,
+            lambda p: p.phrase(plain if p is self.deepl else request),
+            ("base",),
         )
 
     def word(self, body: dict) -> Reply:
@@ -147,7 +163,14 @@ class TranslateService:
         except _Invalid as e:
             return e.reply
         assert word is not None and sentence is not None
-        request = WordRequest(word=word, sentence=sentence, lemma=lemma, senses=senses, mode=mode)
+        request = WordRequest(
+            word=word,
+            sentence=sentence,
+            lemma=lemma,
+            senses=senses,
+            mode=mode,
+            articles=self._find(lambda d: d.for_word(word, lemma)),
+        )
         fields = [
             normalize_key(word),
             normalize_key(lemma) if lemma else "",
@@ -157,6 +180,16 @@ class TranslateService:
         ]
         return self._answer("word", fields, self.word_chain, lambda p: p.word(request), ("sense",))
 
+    def _find(self, search: Callable[[Dictionaries], list[Article]]) -> tuple[Article, ...]:
+        """Статьи словарей сервиса; сбой поиска не должен ронять перевод."""
+        if self.dicts is None:
+            return ()
+        try:
+            return tuple(search(self.dicts))
+        except Exception:
+            _log.warning("словари: поиск упал", exc_info=True)
+            return ()
+
     def _answer(
         self,
         kind: str,
@@ -165,7 +198,14 @@ class TranslateService:
         call: Callable[[TranslateProvider], Any],
         extra: tuple[str, ...],
     ) -> Reply:
-        keys = {p.name: make_key(kind, fields, PROMPT_VERSION, _model_of(p)) for p in chain}
+        # DeepL словари не получает, поэтому его ответы от словарей не зависят.
+        fingerprint = self.dicts.fingerprint() if self.dicts is not None else ""
+        keys = {
+            p.name: make_key(
+                kind, fields, PROMPT_VERSION, _model_of(p), "" if p is self.deepl else fingerprint
+            )
+            for p in chain
+        }
         codes: list[str] = []
         for provider in chain:
             # Кэш следующего провайдера смотрим, только если предыдущий упал:
@@ -196,7 +236,20 @@ class TranslateService:
         return Reply(502, {"error": "provider_error"})
 
 
-def service_from_env(db_path: Path | None) -> TranslateService:
+def load_dicts(root: Path, environ: Mapping[str, str] | None = None) -> tuple[Dictionaries, str]:
+    """Словари сервиса и строка для консоли: сколько загружено (как ``service_dicts_from_env``)."""
+    env = os.environ if environ is None else environ
+    library = StarDictLibrary(Path(env.get(STARDICT_ENV) or DEFAULT_STARDICT_DIR))
+    pack = PackDictionary(Path(root))
+    dicts = Dictionaries(pack, library.dicts)
+    parts = [f"en-en: {pack.version}" if dicts.info()["en_en"] else "en-en: нет"]
+    parts += [f"StarDict {d.name}: {len(d)} статей" for d in library.dicts]
+    if not library.dicts:
+        parts.append("StarDict: нет")
+    return dicts, f"словари: {len(library.dicts)} StarDict; " + "; ".join(parts)
+
+
+def service_from_env(db_path: Path | None, dicts: Dictionaries | None = None) -> TranslateService:
     """Провайдеры из ``OLLAMA_URL``, ``OLLAMA_MODEL``, ``DEEPL_API_KEY`` (читаются при старте)."""
     ollama = OllamaProvider(
         url=os.environ.get("OLLAMA_URL") or DEFAULT_URL,
@@ -204,4 +257,4 @@ def service_from_env(db_path: Path | None) -> TranslateService:
     )
     key = os.environ.get("DEEPL_API_KEY", "").strip()
     deepl = DeepLProvider(key) if key else None
-    return TranslateService(ollama, deepl, TranslateCache(db_path) if db_path else None)
+    return TranslateService(ollama, deepl, TranslateCache(db_path) if db_path else None, dicts)
