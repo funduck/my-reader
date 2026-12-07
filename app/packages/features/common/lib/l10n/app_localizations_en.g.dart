@@ -240,6 +240,44 @@ class AppLocalizationsEn extends AppLocalizations {
   String get lookupPhraseProviderDeepl => 'DeepL (your key)';
 
   @override
+  String get lookupContextButton => 'In context';
+
+  @override
+  String get lookupContextByLlm => 'LLM (service)';
+
+  @override
+  String get lookupContextNoKey =>
+      'Set the service token in settings to translate in context.';
+
+  @override
+  String get lookupContextNetwork =>
+      'No connection. Check the network and try again.';
+
+  @override
+  String get lookupContextTimeout => 'The service did not answer in time.';
+
+  @override
+  String get lookupContextBadToken =>
+      'The service rejected the token. Check it in settings.';
+
+  @override
+  String get lookupContextRateLimit =>
+      'Too many requests to the service. Wait a moment and try again.';
+
+  @override
+  String get lookupContextDisabled => 'The service has no token set.';
+
+  @override
+  String get lookupContextServerError =>
+      'The service has a problem. Try again later.';
+
+  @override
+  String get lookupContextNotFound => 'No meaning found for this word here.';
+
+  @override
+  String get lookupContextOther => 'The translation in context failed.';
+
+  @override
   String get settingsTitle => 'Settings';
 
   @override

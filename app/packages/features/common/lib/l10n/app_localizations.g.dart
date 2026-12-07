@@ -496,6 +496,72 @@ abstract class AppLocalizations {
   /// **'DeepL (your key)'**
   String get lookupPhraseProviderDeepl;
 
+  /// No description provided for @lookupContextButton.
+  ///
+  /// In en, this message translates to:
+  /// **'In context'**
+  String get lookupContextButton;
+
+  /// No description provided for @lookupContextByLlm.
+  ///
+  /// In en, this message translates to:
+  /// **'LLM (service)'**
+  String get lookupContextByLlm;
+
+  /// No description provided for @lookupContextNoKey.
+  ///
+  /// In en, this message translates to:
+  /// **'Set the service token in settings to translate in context.'**
+  String get lookupContextNoKey;
+
+  /// No description provided for @lookupContextNetwork.
+  ///
+  /// In en, this message translates to:
+  /// **'No connection. Check the network and try again.'**
+  String get lookupContextNetwork;
+
+  /// No description provided for @lookupContextTimeout.
+  ///
+  /// In en, this message translates to:
+  /// **'The service did not answer in time.'**
+  String get lookupContextTimeout;
+
+  /// No description provided for @lookupContextBadToken.
+  ///
+  /// In en, this message translates to:
+  /// **'The service rejected the token. Check it in settings.'**
+  String get lookupContextBadToken;
+
+  /// No description provided for @lookupContextRateLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many requests to the service. Wait a moment and try again.'**
+  String get lookupContextRateLimit;
+
+  /// No description provided for @lookupContextDisabled.
+  ///
+  /// In en, this message translates to:
+  /// **'The service has no token set.'**
+  String get lookupContextDisabled;
+
+  /// No description provided for @lookupContextServerError.
+  ///
+  /// In en, this message translates to:
+  /// **'The service has a problem. Try again later.'**
+  String get lookupContextServerError;
+
+  /// No description provided for @lookupContextNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'No meaning found for this word here.'**
+  String get lookupContextNotFound;
+
+  /// No description provided for @lookupContextOther.
+  ///
+  /// In en, this message translates to:
+  /// **'The translation in context failed.'**
+  String get lookupContextOther;
+
   /// No description provided for @settingsTitle.
   ///
   /// In en, this message translates to:

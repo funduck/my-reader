@@ -7,13 +7,14 @@ import 'package:features_common/features_common.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'answer_view.dart';
+import 'context_providers.dart';
 import 'header_controls.dart';
 import 'known_toggle.dart';
 import 'lookup_providers.dart';
 import 'lookup_view.dart';
 import 'phrase_view.dart';
 import 'sheet_parts.dart';
-import 'simple_html.dart';
 
 /// How long a result must stay on screen before the lookup is written to the
 /// history and counted in the term (T-086).
@@ -112,6 +113,8 @@ class _LookupSheetState extends ConsumerState<LookupSheet> {
       picked: _provider,
     );
     final (:base, :probe, :outcome) = _watchOutcomes(view);
+    // Keeps the answers of "In context" while the mode is switched.
+    ref.watch(contextSessionProvider);
     return SheetFrame(
       controller: widget.scrollController,
       child: Column(
@@ -129,7 +132,7 @@ class _LookupSheetState extends ConsumerState<LookupSheet> {
           ),
           const SizedBox(height: 4),
           _OutcomeBody(
-            text: view.query.text,
+            query: view.query,
             outcome: outcome,
             onOpenSettings: widget.onOpenSettings,
           ),
@@ -212,12 +215,13 @@ class _WordHeader extends StatelessWidget {
 /// The result under the header: skeleton, error, answer or message.
 class _OutcomeBody extends ConsumerWidget {
   const new({
-    required this.text,
+    required this.query,
     required this.outcome,
     required this.onOpenSettings,
   });
 
-  final String text;
+  /// The query of the mode shown.
+  final LookupQuery query;
   final AsyncValue<LookupOutcome> outcome;
   final VoidCallback? onOpenSettings;
 
@@ -235,11 +239,19 @@ class _OutcomeBody extends ConsumerWidget {
       ),
       AsyncData(:final value) => RecordAfterView(
         key: ValueKey(value.event.id),
-        record: () => ref.read(lookupSelectionProvider).record(value),
+        record: () => recordShownOutcome(
+          ProviderScope.containerOf(context),
+          query,
+          value,
+        ),
         child: switch (value) {
-          LookupAnswered() => _Answer(outcome: value),
+          LookupAnswered() => AnswerView(
+            outcome: value,
+            query: query,
+            onOpenSettings: onOpenSettings,
+          ),
           LookupUnanswered(isNotFound: true) => Message(
-            text: l10n.lookupNothingFound(text),
+            text: l10n.lookupNothingFound(query.text),
           ),
           LookupUnanswered() => Message(
             text: l10n.lookupNoDictionary,
@@ -251,86 +263,5 @@ class _OutcomeBody extends ConsumerWidget {
         },
       ),
     };
-  }
-}
-
-class _Answer extends ConsumerWidget {
-  const new({required this.outcome});
-
-  final LookupAnswered outcome;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final theme = Theme.of(context);
-    final result = outcome.result;
-    final providers = ref.watch(lookupProvidersProvider);
-    var providerName = result.provider.value;
-    for (final p in providers) {
-      if (p.id == result.provider) providerName = p.info.name;
-    }
-    final transcription = result.transcription;
-    final headword = result.headword;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        // The entry is for a base form of the tapped word (B-036): `→ go`
-        // under `went`.
-        if (headword != null) ...[
-          Text(
-            '→ $headword',
-            key: const Key('lookup-headword'),
-            style: theme.textTheme.titleMedium,
-          ),
-          const SizedBox(height: 4),
-        ],
-        if (transcription != null) ...[
-          Text(transcription, style: theme.textTheme.titleMedium),
-          const SizedBox(height: 8),
-        ],
-        for (final (i, sense) in result.senses.indexed)
-          _SenseView(number: i + 1, sense: sense),
-        Text(providerName, style: theme.textTheme.labelSmall),
-      ],
-    );
-  }
-}
-
-/// One numbered sense of an answer: part of speech, text, examples.
-class _SenseView extends StatelessWidget {
-  const new({required this.number, required this.sense});
-
-  final int number;
-  final Sense sense;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final partOfSpeech = sense.partOfSpeech;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          if (partOfSpeech != null)
-            Text(
-              partOfSpeech,
-              style: theme.textTheme.labelMedium?.copyWith(
-                fontStyle: FontStyle.italic,
-              ),
-            ),
-          if (looksLikeHtml(sense.text))
-            SimpleHtml(sense.text, prefix: '$number. ')
-          else
-            Text('$number. ${sense.text}'),
-          for (final example in sense.examples)
-            Text(
-              example,
-              style: theme.textTheme.bodySmall?.copyWith(
-                fontStyle: FontStyle.italic,
-              ),
-            ),
-        ],
-      ),
-    );
   }
 }

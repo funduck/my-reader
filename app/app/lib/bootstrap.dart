@@ -19,7 +19,8 @@ import 'package:http/http.dart' as http;
 import 'package:levels_cefr/levels_cefr.dart';
 import 'package:logging/logging.dart';
 import 'package:lookup_deepl/lookup_deepl.dart';
-import 'package:lookup_service/lookup_service.dart' show ServicePhraseProvider;
+import 'package:lookup_service/lookup_service.dart'
+    show ServiceContextTranslator, ServicePhraseProvider;
 import 'package:lookup_sheet/lookup_sheet.dart';
 import 'package:lookup_stardict/lookup_stardict.dart';
 import 'package:lookup_wiktionary/lookup_wiktionary.dart'
@@ -116,6 +117,7 @@ List<Override> buildLookupOverrides(
   phraseProviderProvider.overrideWith(_buildPhraseProvider),
   lookupPresenterProvider.overrideWith(buildLookupPresenter),
   cheatSheetGeneratorProvider.overrideWith(_buildCheatSheetGenerator),
+  contextTranslatorProvider.overrideWith(_buildContextTranslator),
 ];
 
 /// The HTTP client shared by the network adapters that do not own one (the
@@ -157,6 +159,20 @@ Future<String?> _readServiceUrl(Ref ref) async {
     return null;
   }
 }
+
+/// The meaning of a word in its sentence, asked from the service (B-025).
+///
+/// Address and token are read on every request: the address from the profile
+/// (`serviceUrl`, `null` means the default one), the token from the secret
+/// store, so a change in settings works at once. The HTTP client is the one
+/// of the phrases.
+ContextTranslator _buildContextTranslator(Ref ref) => ServiceContextTranslator(
+  client: ref.watch(httpClientProvider),
+  baseUrl: () async =>
+      (await ref.read(profileRepositoryProvider).get()).serviceUrl,
+  token: () => ref.read(secretStoreProvider).read(serviceToken),
+  clock: ref.watch(clockProvider).now,
+);
 
 /// Cheat sheet generator over the analyzer and the level dictionary of the
 /// app (the same instances the lookup sheet uses, so one `en-levels` file is
