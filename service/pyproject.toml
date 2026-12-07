@@ -4,6 +4,7 @@ version = "0.1.0"
 description = "Сборка и раздача пакетов данных для My reader"
 requires-python = ">=3.12,<3.13"
 dependencies = [
+    "httpx>=0.29.0",
     "wordfreq>=3.1.1",
 ]
 

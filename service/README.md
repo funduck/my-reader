@@ -141,3 +141,28 @@ curl http://localhost:8080/manifest.json        # в другом термина
 `uv run python -m build.manifest manifest [--out ПАПКА]` только переписывает `manifest.json` по пакетам, которые уже лежат в `ПАПКА/packs/`. Id, версия и лицензия берутся из `meta` пакета, размер и sha256 считаются по файлу; имя файла должно быть `<id>-<версия>.sqlite`. Если версий одного id несколько, в манифест идёт новейшая, старые файлы не удаляются.
 
 `serve` (только stdlib): `uv run python -m serve [--dir ПУТЬ] [--port 8080] [--lan]`. По умолчанию слушает `127.0.0.1` и раздаёт `data/out/`; `--lan` — `0.0.0.0` (телефон в той же сети). Отдаёт `GET`/`HEAD`, `Content-Type: application/json` для `.json`, `Content-Length`, `Accept-Ranges: bytes` и один диапазон `Range` (206, `Content-Range`; 416 для невыполнимого) для докачки; несколько диапазонов сразу не поддерживаются (отдаётся весь файл). Каталоги не листаются, выход за корень — 404. Быстрая проверка без сборки: `uv run python -m serve --dir fixtures`.
+
+## Перевод: провайдеры Ollama и DeepL
+
+Пакет `translate/` (пока без HTTP-эндпоинтов: их подключает T-156). Контракт — [../docs/Architecture-service.md](../docs/Architecture-service.md), раздел 5.
+
+Ollama (локальная LLM):
+
+```sh
+brew install ollama                 # или приложение с ollama.com
+ollama serve                        # если не запущена как приложение
+ollama pull qwen3:8b                # модель по умолчанию; окончательную выберут в U-11
+```
+
+Переменные окружения: `OLLAMA_URL` (по умолчанию `http://localhost:11434`), `OLLAMA_MODEL` (по умолчанию `qwen3:8b`), `DEEPL_API_KEY` (нет ключа - DeepL выключен; ключ `...:fx` - `api-free.deepl.com`).
+
+Проверка по-настоящему (нужна запущенная Ollama; в тестах не вызывается):
+
+```sh
+cd service
+uv run python -m translate try phrase "gave it up" --sentence "He gave it up after a week."
+uv run python -m translate try word bank --sentence "They sat on the bank of the river." --senses "банк" "берег"
+uv run python -m translate eval     # прогон fixtures/translate/cases.json, печатает долю совпадений
+```
+
+`--url` и `--model` (до подкоманды) переопределяют переменные. При смене промпта увеличить `PROMPT_VERSION` в `translate/prompts.py`: он входит в ключ кэша.
