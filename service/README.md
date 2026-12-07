@@ -166,3 +166,22 @@ uv run python -m translate eval     # прогон fixtures/translate/cases.json
 ```
 
 `--url` и `--model` (до подкоманды) переопределяют переменные. При смене промпта увеличить `PROMPT_VERSION` в `translate/prompts.py`: он входит в ключ кэша.
+
+## Онлайн-API
+
+`python -m serve` кроме пакетов отвечает на `/api/v1/*` (JSON, UTF-8) на том же порту. Контракт — [../docs/Architecture-service.md](../docs/Architecture-service.md), раздел 5. Сейчас есть только `GET /api/v1/health` (провайдеры пока заглушка: `ollama` и `deepl` — `false`); `/phrase` и `/word` добавит T-156.
+
+Переменные окружения (читаются при старте):
+
+- `MY_READER_TOKEN` - токен. Не задан: все `/api/v1/*` отвечают `503 api_disabled` (при старте об этом пишется в консоль). Пакеты токена не требуют.
+- `MY_READER_RATE_LIMIT` - запросов в минуту, по умолчанию 60; сверх - `429 rate_limit`. Ответ из кэша (`Reply(cached=True)`) в лимит не считается.
+
+```sh
+MY_READER_TOKEN=secret uv run python -m serve --lan
+curl -H "Authorization: Bearer secret" http://localhost:8080/api/v1/health
+# {"ok": true, "providers": {"ollama": false, "deepl": false}}
+```
+
+Ошибки: `401 bad_token`, `404 not_found`, `400 bad_request` (не JSON), `413 too_long` (тело больше 64 КБ), `500 internal` (стек в логе процесса). Маршруты - таблица `ROUTES` в `serve/api.py`: `(метод, путь) -> f(body: dict) -> (status, dict)` или `Reply(status, body, provider, cached)`.
+
+Журнал запросов - `data/service.sqlite` (`--db ПУТЬ`), таблица `request_log`: время, путь, код, провайдер, из кэша, длительность в мс. Тел запросов и токена в нём нет. Сводка по дням и путям: `uv run python -m serve stats [--db ПУТЬ]`.
