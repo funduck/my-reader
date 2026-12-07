@@ -4,7 +4,7 @@
 
 Маршрут — функция ``(body: dict) -> (status, dict)`` либо ``-> Reply`` (если нужно указать
 провайдера или «ответ из кэша, в лимит не считать»). Маршруты добавляют в ``ROUTES``
-(``(метод, путь) -> обработчик``); T-156 так подключает ``/phrase`` и ``/word``.
+(``(метод, путь) -> обработчик``); ``serve.translate_api`` так подключает ``/phrase`` и ``/word``.
 """
 
 from __future__ import annotations
@@ -45,7 +45,7 @@ Handler = Callable[[dict], "tuple[int, dict] | Reply"]
 
 
 def health(_body: dict) -> tuple[int, dict]:
-    # Заглушка: T-156 подставит настоящую проверку провайдеров.
+    # Без провайдеров (тесты, сборка без базы); настоящий health - serve.translate_api.
     return 200, {"ok": True, "providers": {"ollama": False, "deepl": False}}
 
 
@@ -69,10 +69,16 @@ class ApiConfig:
             limit = int(os.environ.get("MY_READER_RATE_LIMIT", ""))
         except ValueError:
             limit = DEFAULT_RATE_LIMIT
+        routes = None
+        if db_path:
+            from serve.translate_api import service_from_env  # цикл: translate_api берёт Reply
+
+            routes = service_from_env(db_path).routes()
         return cls(
             token=os.environ.get("MY_READER_TOKEN") or None,
             rate_limit=limit,
             log=RequestLog(db_path) if db_path else None,
+            routes=routes,
         )
 
 

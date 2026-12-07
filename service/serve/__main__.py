@@ -1,5 +1,7 @@
 """``python -m serve [--dir PATH] [--port 8080] [--lan]``: раздача корня сервиса.
 
+``python -m serve cache clear [--db PATH]`` - очистить кэш переводов.
+
 ``python -m serve stats [--db PATH]`` - сводка журнала онлайн-запросов.
 """
 
@@ -10,6 +12,7 @@ import sys
 from pathlib import Path
 
 from serve.api import ApiConfig
+from serve.cache import clear_cache
 from serve.requestlog import format_stats
 from serve.server import make_server
 
@@ -23,6 +26,11 @@ def main(argv: list[str] | None = None) -> int:
         stats = argparse.ArgumentParser(prog="serve stats", description="Сводка журнала запросов")
         stats.add_argument("--db", type=Path, default=DEFAULT_DB)
         print(format_stats(stats.parse_args(args_list[1:]).db))
+        return 0
+    if args_list[:2] == ["cache", "clear"]:
+        clear = argparse.ArgumentParser(prog="serve cache clear", description="Очистить кэш")
+        clear.add_argument("--db", type=Path, default=DEFAULT_DB)
+        print(f"удалено записей: {clear_cache(clear.parse_args(args_list[2:]).db)}")
         return 0
     parser = argparse.ArgumentParser(prog="serve", description="Раздача пакетов по HTTP")
     parser.add_argument(
