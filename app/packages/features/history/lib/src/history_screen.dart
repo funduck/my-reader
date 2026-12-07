@@ -256,7 +256,7 @@ class _TermTile extends ConsumerWidget {
           ListTile(
             dense: true,
             title: Text(c.sentence),
-            subtitle: Text(formatHistoryDate(c.event.at)),
+            subtitle: _contextSubtitle(context, c),
             onTap: switch ((onOpenLocation, c.event.query.locator)) {
               (final open?, final locator?) => () => open(locator),
               _ => null,
@@ -265,4 +265,25 @@ class _TermTile extends ConsumerWidget {
       ],
     );
   }
+}
+
+/// Under a context sentence: the gloss (translation and note) in the small
+/// style, then the date. The gloss is absent when the event has none.
+Widget _contextSubtitle(BuildContext context, HistoryContext c) {
+  final gloss = c.event.contextGloss;
+  final date = Text(formatHistoryDate(c.event.at));
+  if (gloss == null) return date;
+  final style = Theme.of(context).textTheme.bodySmall;
+  final note = gloss.note;
+  return Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text(
+        note == null ? gloss.translation : '${gloss.translation}. $note',
+        key: const Key('history-context-gloss'),
+        style: style,
+      ),
+      date,
+    ],
+  );
 }
