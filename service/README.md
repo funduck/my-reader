@@ -21,6 +21,7 @@ uv run ruff format --check   # формат (без --check — переформ
 ```
 build/      сборка пакетов: schema.py (DDL и нормализация), packdb.py (запись SQLite и manifest), fixtures.py, kaikki.py (дамп kaikki.org), pack_en_levels.py, zipf_thresholds.py, pack_en_forms.py, pack_en_en.py, manifest.py (build all, manifest.json)
 serve/      HTTP-раздача: python -m serve
+dicts/      словари на сервисе: en-en, en-forms, StarDict, поиск слова и фразы
 data/       дампы и собранные пакеты, не в git
 fixtures/   мини-пакеты для тестов приложения: manifest.json + packs/*.sqlite; cefr/ — выборки CSV для тестов en-levels
 tests/
@@ -187,3 +188,14 @@ curl -H "Authorization: Bearer secret" http://localhost:8080/api/v1/health
 Ошибки: `401 bad_token`, `404 not_found`, `400 bad_request` (не JSON), `413 too_long` (тело больше 64 КБ), `500 internal` (стек в логе процесса). Маршруты - таблица `ROUTES` в `serve/api.py`: `(метод, путь) -> f(body: dict) -> (status, dict)` или `Reply(status, body, provider, cached)`.
 
 Журнал запросов - `data/service.sqlite` (`--db ПУТЬ`), таблица `request_log`: время, путь, код, провайдер, из кэша, длительность в мс. Тел запросов и токена в нём нет. Сводка по дням и путям: `uv run python -m serve stats [--db ПУТЬ]`.
+
+## Словари на сервисе
+
+Пакет `dicts/` (T-164): сервис сам ищет слово или фразу в словарях, чтобы T-165 положил найденное в промпт Ollama (Architecture-service.md, 5.6).
+
+- **en-en и en-forms** — новейшие `packs/en-en-*.sqlite` и `packs/en-forms-*.sqlite` из корня раздачи (`data/out/`), открываются только на чтение. Нет пакета — словарь выключен без ошибок.
+- **StarDict EN-RU** — каталог `MY_READER_STARDICT_DIR` (по умолчанию `data/stardict/`). Один словарь — один подкаталог с `.ifo`, `.idx` (или `.idx.gz`) и `.dict` (или `.dict.dz`), например `data/stardict/mueller7/mueller7.ifo`. Это те же словари, что импортированы в приложение. `.syn` не читается. Файлы читаются в память при старте сервиса: после замены словаря сервис нужно перезапустить. Битый словарь пропускается с `warning` в логе, остальные работают.
+- HTML и разметка StarDict (`h`, `x`, `g`, `m`) снимаются, статья делится на значения по строкам.
+- Что загружено — в `health`: `"dicts": {"en_en": bool, "stardict": ["<bookname из .ifo>", …]}` (после T-165). Отпечаток словарей для ключа кэша — версия en-en и имена и размеры файлов StarDict.
+
+Мини-словари для тестов (`fixtures/stardict/`) пересоздаются командой `uv run python -m dicts.fixtures`; тест проверяет, что результат совпадает байт в байт.
