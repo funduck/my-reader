@@ -152,10 +152,10 @@ Ollama (локальная LLM):
 ```sh
 brew install ollama                 # или приложение с ollama.com
 ollama serve                        # если не запущена как приложение
-ollama pull qwen2.5:3b              # модель по умолчанию (≈1,9 ГБ)
+ollama pull hf.co/mradermacher/translategemma-4b-it-GGUF:Q4_K_M   # модель по умолчанию (TranslateGemma 4B)
 ```
 
-Переменные окружения: `OLLAMA_URL` (по умолчанию `http://localhost:11434`), `OLLAMA_MODEL` (по умолчанию `qwen2.5:3b`), `OLLAMA_PROMPT` (стиль промпта, см. ниже), `DEEPL_API_KEY` (нет ключа - DeepL выключен; ключ `...:fx` - `api-free.deepl.com`).
+Переменные окружения: `OLLAMA_URL` (по умолчанию `http://localhost:11434`), `OLLAMA_MODEL` (по умолчанию `hf.co/mradermacher/translategemma-4b-it-GGUF:Q4_K_M`), `OLLAMA_PROMPT` (стиль промпта, см. ниже), `DEEPL_API_KEY` (нет ключа - DeepL выключен; ключ `...:fx` - `api-free.deepl.com`).
 
 Проверка по-настоящему (нужна запущенная Ollama; в тестах не вызывается):
 

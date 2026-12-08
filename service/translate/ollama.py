@@ -24,7 +24,7 @@ from translate.base import (
 )
 
 DEFAULT_URL = "http://localhost:11434"
-# Модель по умолчанию — небольшая (≈1,9 ГБ), хорошо держит русский и JSON. Сменить: `OLLAMA_MODEL`.
+# Модель по умолчанию — TranslateGemma 4B с Hugging Face. Сменить: `OLLAMA_MODEL`.
 # DEFAULT_MODEL = "qwen2.5:3b"
 DEFAULT_MODEL = "hf.co/mradermacher/translategemma-4b-it-GGUF:Q4_K_M"
 DEFAULT_TIMEOUT = 30.0
