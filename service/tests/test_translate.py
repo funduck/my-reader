@@ -180,7 +180,7 @@ def test_ollama_available_latest_tag() -> None:
 
 
 def test_prompt_version_is_set() -> None:
-    assert PROMPT_VERSION == "2"
+    assert PROMPT_VERSION == "3"
 
 
 def _deepl(handler, key="abc:fx") -> DeepLProvider:
@@ -224,6 +224,19 @@ def test_deepl_pro_key_and_no_context() -> None:
     _deepl(handler, key="abc").phrase(PhraseRequest("x"))
     assert seen["url"] == "https://api.deepl.com/v2/translate"
     assert "context" not in seen["body"]
+
+
+def test_deepl_context_replaces_sentence() -> None:
+    seen: dict = {}
+
+    def handler(req: httpx.Request) -> httpx.Response:
+        seen["body"] = json.loads(req.content)
+        return httpx.Response(200, json={"translations": [{"text": "x"}]})
+
+    _deepl(handler).phrase(
+        PhraseRequest("it", "He gave it up.", context="A passage. He gave it up.")
+    )
+    assert seen["body"]["context"] == "A passage. He gave it up."
 
 
 @pytest.mark.parametrize("status", [403, 429, 456, 500, 503])
@@ -275,7 +288,8 @@ def test_deepl_requires_key() -> None:
 
 def test_cases_json() -> None:
     cases = load_cases()
-    assert 10 <= len(cases) <= 20
+    assert 10 <= len(cases) <= 25
+    assert sum(1 for c in cases if c.get("context")) >= 2
     kinds = {c["kind"] for c in cases}
     assert kinds == {"word", "phrase"}
     for c in cases:

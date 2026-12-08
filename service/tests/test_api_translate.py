@@ -231,6 +231,54 @@ def test_cache_misses(port: int, ollama: Fake) -> None:
     assert len(ollama.phrases) == 2
 
 
+def test_context_reaches_provider(port: int, ollama: Fake, deepl: Fake) -> None:
+    ctx = "  The boat drifted.   They sat on the bank. "
+    assert post(port, "/api/v1/word", {**WORD, "context": ctx})[0] == 200
+    assert ollama.words[0].context == ctx.strip()
+    assert post(port, "/api/v1/phrase", {**PHRASE, "context": ctx})[0] == 200
+    assert ollama.phrases[0].context == ctx.strip()
+    ollama.fail = "network"
+    other = {**PHRASE, "text": "gave up", "context": "Before. He gave it up."}
+    assert post(port, "/api/v1/phrase", other)[1]["provider"] == "deepl"
+    assert deepl.phrases[0].context == "Before. He gave it up."
+
+
+def test_no_or_empty_context_is_none(port: int, ollama: Fake) -> None:
+    post(port, "/api/v1/word", WORD)
+    post(port, "/api/v1/phrase", {**PHRASE, "context": "   "})
+    assert ollama.words[0].context is None
+    assert ollama.phrases[0].context is None
+    # Пустой context - как его нет: тот же ключ кэша.
+    assert post(port, "/api/v1/word", {**WORD, "context": ""})[1]["cached"] is True
+
+
+def test_context_too_long(port: int, ollama: Fake) -> None:
+    ok = " " + "x" * 2000 + " "
+    assert post(port, "/api/v1/word", {**WORD, "context": ok})[0] == 200
+    long = "x" * 2001
+    assert post(port, "/api/v1/word", {**WORD, "context": long}) == (413, {"error": "too_long"})
+    assert post(port, "/api/v1/phrase", {**PHRASE, "context": long}) == (
+        413,
+        {"error": "too_long"},
+    )
+    assert post(port, "/api/v1/phrase", {**PHRASE, "context": 5}) == (
+        400,
+        {"error": "bad_request"},
+    )
+
+
+def test_cache_by_context(port: int, ollama: Fake) -> None:
+    post(port, "/api/v1/word", {**WORD, "context": "One. They sat on the bank."})
+    post(port, "/api/v1/word", {**WORD, "context": "Two. They sat on the bank."})
+    post(port, "/api/v1/word", WORD)
+    assert len(ollama.words) == 3
+    again = {**WORD, "context": " One.  They sat\non the bank. "}
+    assert post(port, "/api/v1/word", again)[1]["cached"] is True
+    post(port, "/api/v1/phrase", {**PHRASE, "context": "One. He gave it up."})
+    post(port, "/api/v1/phrase", {**PHRASE, "context": "Two. He gave it up."})
+    assert len(ollama.phrases) == 2
+
+
 def test_cache_misses_on_prompt_version(
     ollama: Fake, db: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

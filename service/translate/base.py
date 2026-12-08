@@ -31,6 +31,8 @@ class PhraseRequest:
     sentence: str = ""
     mode: str = "en-ru"
     articles: tuple[Article, ...] = ()
+    #: Отрывок вокруг ``sentence`` (Architecture-service.md 5.3, «Контекст») или ``None``.
+    context: str | None = None
 
 
 @dataclass(frozen=True)
@@ -49,6 +51,7 @@ class WordRequest:
     senses: tuple[str, ...] = field(default_factory=tuple)
     mode: str = "en-ru"
     articles: tuple[Article, ...] = ()
+    context: str | None = None
 
 
 @dataclass(frozen=True)

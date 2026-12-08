@@ -34,6 +34,7 @@ _log = logging.getLogger("serve.translate")
 
 MAX_TEXT = 500
 MAX_SENTENCE = 1000
+MAX_CONTEXT = 2000
 MAX_WORD = 100
 MAX_LEMMA = 100
 MAX_SENSES = 30
@@ -138,13 +139,14 @@ class TranslateService:
         try:
             text = _string(body, "text", MAX_TEXT, True)
             sentence = _string(body, "sentence", MAX_SENTENCE, False) or ""
+            context = _string(body, "context", MAX_CONTEXT, False) or None
             mode = _mode(body, PHRASE_MODES)
         except _Invalid as e:
             return e.reply
         assert text is not None
-        plain = PhraseRequest(text=text, sentence=sentence, mode=mode)
+        plain = PhraseRequest(text=text, sentence=sentence, mode=mode, context=context)
         request = replace(plain, articles=self._find(lambda d: d.for_phrase(text)))
-        fields = [normalize_key(text), _collapse(sentence), mode]
+        fields = [normalize_key(text), _collapse(sentence), mode, _collapse(context or "")]
         return self._answer(
             "phrase",
             fields,
@@ -158,6 +160,7 @@ class TranslateService:
             word = _string(body, "word", MAX_WORD, True)
             lemma = _string(body, "lemma", MAX_LEMMA, False) or None
             sentence = _string(body, "sentence", MAX_SENTENCE, True)
+            context = _string(body, "context", MAX_CONTEXT, False) or None
             senses = _senses(body)
             mode = _mode(body, WORD_MODES)
         except _Invalid as e:
@@ -170,6 +173,7 @@ class TranslateService:
             senses=senses,
             mode=mode,
             articles=self._find(lambda d: d.for_word(word, lemma)),
+            context=context,
         )
         fields = [
             normalize_key(word),
@@ -177,6 +181,7 @@ class TranslateService:
             _collapse(sentence),
             [_collapse(s) for s in senses],
             mode,
+            _collapse(context or ""),
         ]
         return self._answer("word", fields, self.word_chain, lambda p: p.word(request), ("sense",))
 

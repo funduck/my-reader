@@ -7,7 +7,7 @@ from collections.abc import Sequence
 from dicts import Article
 from translate.base import PhraseRequest, WordRequest
 
-PROMPT_VERSION = "2"
+PROMPT_VERSION = "3"
 
 MAX_NOTE = 200
 
@@ -47,6 +47,11 @@ PHRASE_SYSTEM = (
     "otherwise null.\n"
     '- "base": the base (dictionary) form of the phrase, e.g. "give up" for "gave it up"; '
     "null if unknown."
+)
+
+_CONTEXT_HINT = (
+    "\nThe message may also have a Context: the passage around the sentence. Translate the "
+    "word or phrase from the Sentence; use the Context only to understand the meaning."
 )
 
 _ARTICLES_HINT = (
@@ -113,10 +118,12 @@ def articles_text(articles: Sequence[Article], skip: Sequence[str] = ()) -> str:
 
 def phrase_messages(req: PhraseRequest) -> list[dict[str, str]]:
     user = f"Phrase: {req.text}"
+    if req.context:
+        user += f"\nContext: {req.context}"
     if req.sentence:
         user += f"\nSentence: {req.sentence}"
     found = articles_text(req.articles)
-    system = PHRASE_SYSTEM
+    system = PHRASE_SYSTEM + (_CONTEXT_HINT if req.context else "")
     if found:
         user += "\n\n" + found
         system += _ARTICLES_HINT + (_STARDICT_HINT if _has_stardict(req.articles) else "")
@@ -127,7 +134,7 @@ def phrase_messages(req: PhraseRequest) -> list[dict[str, str]]:
     ]
 
 
-def word_system(mode: str, articles: Sequence[Article] = ()) -> str:
+def word_system(mode: str, articles: Sequence[Article] = (), context: bool = False) -> str:
     if mode == "en-en":
         lang = "English"
         what = "a short English definition (1-5 words)"
@@ -147,6 +154,8 @@ def word_system(mode: str, articles: Sequence[Article] = ()) -> str:
         f'- "note": a short explanation in {lang} (at most {MAX_NOTE} characters) of the '
         "meaning in this sentence, or null."
     )
+    if context:
+        system += _CONTEXT_HINT
     if articles:
         system += _ARTICLES_HINT
         if mode != "en-en" and _has_stardict(articles):
@@ -158,6 +167,8 @@ def word_messages(req: WordRequest) -> list[dict[str, str]]:
     lines = [f"Word: {req.word}"]
     if req.lemma and req.lemma != req.word:
         lines.append(f"Lemma: {req.lemma}")
+    if req.context:
+        lines.append(f"Context: {req.context}")
     lines.append(f"Sentence: {req.sentence}")
     if req.senses:
         lines.append("Senses:")
@@ -169,6 +180,9 @@ def word_messages(req: WordRequest) -> list[dict[str, str]]:
         lines.append("")
         lines.append(found)
     return [
-        {"role": "system", "content": word_system(req.mode, req.articles if found else ())},
+        {
+            "role": "system",
+            "content": word_system(req.mode, req.articles if found else (), bool(req.context)),
+        },
         {"role": "user", "content": "\n".join(lines)},
     ]
