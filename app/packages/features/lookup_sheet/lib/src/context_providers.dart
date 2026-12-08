@@ -50,6 +50,7 @@ contextOutcomeProvider = FutureProvider.autoDispose
         word: request.word,
         lemma: request.lemma,
         sentence: request.sentence,
+        context: request.context,
         senses: request.senses,
         mode: request.mode,
         cancel: cancel,

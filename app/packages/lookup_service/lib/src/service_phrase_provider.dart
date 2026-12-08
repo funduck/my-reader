@@ -74,9 +74,11 @@ class ServicePhraseProvider implements LookupProvider {
         'other: text is too long for the service',
       );
     }
+    final context = contextField(query.context);
     final doc = await _transport.post('/api/v1/phrase', {
       'text': text,
       if (sentence != null && sentence.isNotEmpty) 'sentence': sentence,
+      'context': ?context,
       'mode': 'en-ru',
     }, cancel);
     return _parse(doc);

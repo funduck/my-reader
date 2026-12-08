@@ -22,8 +22,9 @@ const _cancelPoll = Duration(milliseconds: 20);
 
 /// Translates a phrase en to ru through `POST /v2/translate` of DeepL.
 ///
-/// The sentence of the query, if any, goes as `context`: DeepL uses it but
-/// does not translate it. The answer is one [Sense] with the translation.
+/// The passage of the query (`LookupQuery.context`, T-167), else its
+/// sentence, if any, goes as `context`: DeepL uses it but does not translate
+/// it. The answer is one [Sense] with the translation.
 /// Failures are [ProviderUnavailable] with a code in `message` (`no_key`,
 /// `network`, `timeout`, `bad_key` for 403, `quota` for 456,
 /// `rate_limit` for 429, `server_error` for 5xx, `http_<code>` otherwise,
@@ -88,12 +89,14 @@ class DeepLProvider implements LookupProvider {
     String key,
     CancelToken? cancel,
   ) async {
+    final passage = query.context?.trim();
     final sentence = query.sentence?.trim();
+    final context = passage != null && passage.isNotEmpty ? passage : sentence;
     final body = jsonEncode({
       'text': [query.text],
       'source_lang': 'EN',
       'target_lang': 'RU',
-      if (sentence != null && sentence.isNotEmpty) 'context': sentence,
+      if (context != null && context.isNotEmpty) 'context': context,
     });
     final uri = endpointFor(key);
     _log.fine('POST ${uri.host}${uri.path}');

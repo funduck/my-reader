@@ -75,8 +75,9 @@ final class ReadingSession {
   /// How long the position must stay unchanged before it is saved.
   final Duration saveDelay;
 
-  /// The reader selected `text` at `at` in `sentence`.
-  final void Function(String text, Locator at, String sentence)? onTextSelected;
+  /// The reader selected text (`TextSelected`: text, place, sentence and
+  /// the passage around it).
+  final void Function(TextSelected selection)? onTextSelected;
 
   /// The reader tapped the text outside a selection.
   final VoidCallback? onViewTapped;
@@ -177,8 +178,8 @@ final class ReadingSession {
 
   void _onEvent(ReaderEvent event) {
     switch (event) {
-      case TextSelected(:final text, :final at, :final sentence):
-        onTextSelected?.call(text, at, sentence);
+      case TextSelected():
+        onTextSelected?.call(event);
       case ViewTapped():
         onViewTapped?.call();
       case MarkTapped(:final mark, :final position):

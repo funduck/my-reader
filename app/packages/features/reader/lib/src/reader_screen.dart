@@ -225,8 +225,8 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
     super.dispose();
   }
 
-  void _lookup(String text, Locator at, String sentence) =>
-      unawaited(showReaderLookup(this, _highlights, text, at, sentence));
+  void _lookup(TextSelected selection) =>
+      unawaited(showReaderLookup(this, _highlights, selection));
 
   /// A mark in the margin was tapped: its menu opens the saved cheat sheet or
   /// the quiz.

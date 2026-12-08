@@ -83,6 +83,7 @@ final FutureProviderFamily<PhraseOutcome, LookupQuery> phraseOutcomeProvider =
       return ref.watch(translatePhraseProvider)(
         text: query.text,
         sentence: query.sentence,
+        context: query.context,
         locator: query.locator,
         cancel: cancel,
       );

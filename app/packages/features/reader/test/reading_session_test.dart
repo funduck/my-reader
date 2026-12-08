@@ -68,7 +68,7 @@ void main() {
           engines.add(engine);
           return engine;
         },
-        onTextSelected: (text, _, _) => selected.add(text),
+        onTextSelected: (selection) => selected.add(selection.text),
         onViewTapped: () => taps++,
         onMarkTapped: (mark, position) => markTaps.add((mark, position)),
       );

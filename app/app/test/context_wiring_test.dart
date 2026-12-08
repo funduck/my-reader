@@ -54,8 +54,10 @@ void main() {
   const translation = 'ребёнок';
   const note = 'A young person.';
 
-  testWidgets('the button asks POST /api/v1/word with the token and the answer '
-      'goes into the history event', (tester) async {
+  testWidgets('the button asks POST /api/v1/word with the token and the '
+      'passage around the sentence; the answer goes into the history event, '
+      'which keeps the sentence, not the passage', (tester) async {
+    const passage = 'Before it.\n$fixtureParagraph';
     final fixture = await LookupFixture.create();
     final engine = _FakeEngine();
     final requests = <http.Request>[];
@@ -108,7 +110,12 @@ void main() {
     final button = find.byKey(const Key('lookup-context-button'));
     await settle(() => find.byType(Text).evaluate().isNotEmpty);
     engine.emit(
-      const TextSelected(text: 'Child', at: at, sentence: fixtureParagraph),
+      const TextSelected(
+        text: 'Child',
+        at: at,
+        sentence: fixtureParagraph,
+        context: passage,
+      ),
     );
     await settle(() => button.evaluate().isNotEmpty);
     expect(requests, isEmpty, reason: 'nothing is asked before the button');
@@ -124,6 +131,7 @@ void main() {
     final body = jsonDecode(request.body) as Map<String, Object?>;
     expect(body['word'], 'Child');
     expect(body['sentence'], fixtureParagraph);
+    expect(body['context'], passage);
     expect(body['mode'], 'en-en');
     expect(body['senses'], contains(contains(fixtureDefinition)));
     expect(find.text(note), findsOneWidget);
@@ -134,6 +142,8 @@ void main() {
     await tester.pump(minLookupViewDuration);
     await settle();
     final events = (await tester.runAsync(() => journalOf(fixture)))!;
+    expect(events.single.query.sentence, fixtureParagraph);
+    expect(events.single.query.context, isNull);
     final gloss = events.single.contextGloss!;
     expect(gloss.translation, translation);
     expect(gloss.senseIndex, 0);

@@ -67,6 +67,7 @@ LookupView planLookupView({
     mode: m,
     sentence: source.sentence,
     locator: source.locator,
+    context: source.context,
   );
   final other = otherMode(source.mode);
   final candidates = [

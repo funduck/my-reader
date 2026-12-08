@@ -27,12 +27,15 @@ final Provider<SaveProgress> saveProgressProvider = Provider<SaveProgress>(
 ///
 /// [text] is the tapped word or the selection, [at] where it starts in the
 /// book and [sentence] the sentence around it (context for the history).
-/// Completes when the lookup UI is closed.
+/// [context] is the wider passage around [sentence] (`TextSelected.context`,
+/// T-167) for online translators; it goes to `LookupQuery.context` and is not
+/// stored. Completes when the lookup UI is closed.
 typedef LookupPresenter = Future<void> Function(
-  BuildContext context, {
+  BuildContext buildContext, {
   required String text,
   required Locator at,
   required String sentence,
+  String? context,
 });
 
 /// How the reader shows a lookup.

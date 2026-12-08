@@ -172,6 +172,7 @@ void main() {
     expect(f.deepl.calls.single.text, _phrase);
     expect(f.deepl.calls.single.mode, LookupMode.enRu);
     expect(f.deepl.calls.single.sentence, 'Then he gave up.');
+    expect(f.deepl.calls.single.context, isNull);
     expect(find.text(_phrase), findsOneWidget);
     expect(find.text('Он сдался'), findsOneWidget);
     expect(find.byKey(const Key('lookup-known-toggle')), findsNothing);
@@ -382,6 +383,30 @@ void main() {
     await tester.pump(const Duration(seconds: 10));
     expect(await f.count(), 1);
     expect(f.selection.calls, isEmpty);
+  });
+
+  testWidgets('the passage goes to the provider; the journal keeps the '
+      'sentence, not the passage (T-167)', (tester) async {
+    const passage = 'He tried for a week.\nThen he gave up.';
+    final f = _Fixture();
+    await f.open(
+      tester,
+      const LookupQuery(
+        text: _phrase,
+        mode: LookupMode.enEn,
+        sentence: 'Then he gave up.',
+        locator: _place,
+        context: passage,
+      ),
+    );
+
+    expect(f.deepl.calls.single.sentence, 'Then he gave up.');
+    expect(f.deepl.calls.single.context, passage);
+
+    await tester.pump(const Duration(milliseconds: 2100));
+    final entry = (await f.journal.byBook(const BookId('b1'))).single;
+    expect(entry.sentence, 'Then he gave up.');
+    expect(entry.toJson().values, isNot(contains(passage)));
   });
 
   testWidgets('closed before 2 s: nothing is recorded', (tester) async {

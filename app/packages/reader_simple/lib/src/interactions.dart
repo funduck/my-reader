@@ -1,5 +1,7 @@
 import 'package:core/ports.dart';
 
+import 'context_around.dart';
+
 /// One text widget of a block, as the engine needs to know it to turn a tap
 /// or a selection into a position.
 final class TextTarget {
@@ -37,16 +39,5 @@ abstract interface class TextInteractions {
 /// into the neighbouring paragraph. A selection over several sentences gives
 /// all of them, from the one with [start] to the one with the last character.
 /// Without a sentence from [analyzer] the whole [text] is returned.
-String sentenceAround(TextAnalyzer analyzer, String text, int start, int end) {
-  SentenceSpan? first;
-  SentenceSpan? last;
-  final tail = end > start ? end - 1 : start;
-  for (final s in analyzer.sentences(text)) {
-    if (s.start <= start && start < s.end) first ??= s;
-    if (s.start <= tail && tail < s.end) last = s;
-  }
-  if (first == null) return text.trim();
-  final to = (last ?? first).end;
-  final lo = first.start.clamp(0, text.length);
-  return text.substring(lo, to.clamp(lo, text.length)).trim();
-}
+String sentenceAround(TextAnalyzer analyzer, String text, int start, int end) =>
+    contextAround(analyzer, [text], 0, start, end, minWords: 0);

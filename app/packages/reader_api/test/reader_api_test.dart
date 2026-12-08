@@ -81,6 +81,38 @@ void main() {
     expect(const PositionChanged(top).middle, isNull);
   });
 
+  test('TextSelected.context defaults to the sentence (T-167)', () {
+    const at = Locator(book: BookId('b'), chapter: _chapter, progression: 0.2);
+    const plain = TextSelected(text: 'bank', at: at, sentence: 'The bank.');
+    const wide = TextSelected(
+      text: 'bank',
+      at: at,
+      sentence: 'The bank.',
+      context: 'It was warm.\nThe bank.',
+    );
+    expect(plain.context, 'The bank.');
+    expect(wide.context, 'It was warm.\nThe bank.');
+    expect(plain, isNot(wide));
+    expect(
+      plain,
+      const TextSelected(
+        text: 'bank',
+        at: at,
+        sentence: 'The bank.',
+        context: 'The bank.',
+      ),
+    );
+    expect(
+      wide.hashCode,
+      const TextSelected(
+        text: 'bank',
+        at: at,
+        sentence: 'The bank.',
+        context: 'It was warm.\nThe bank.',
+      ).hashCode,
+    );
+  });
+
   test('ChapterFinished has value equality', () {
     expect(
       const ChapterFinished(_chapter),

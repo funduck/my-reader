@@ -44,6 +44,7 @@ Future<ContextGloss> _ask(
   String sentence = 'They sat on the bank.',
   LookupMode mode = LookupMode.enRu,
   String? lemma,
+  String? context,
   List<String> senses = const [],
   CancelToken? cancel,
 }) => t.translate(
@@ -51,6 +52,7 @@ Future<ContextGloss> _ask(
   sentence: sentence,
   mode: mode,
   lemma: lemma,
+  context: context,
   senses: senses,
   cancel: cancel,
 );
@@ -90,6 +92,35 @@ void main() {
         'senses': ['банк', 'берег (реки)'],
         'mode': 'en-ru',
       });
+    });
+
+    test('context is sent trimmed (T-167)', () async {
+      late Map<String, Object?> body;
+      final t = _translator(
+        MockClient((r) async {
+          body = jsonDecode(r.body) as Map<String, Object?>;
+          return _ok({});
+        }),
+      );
+      await _ask(t, context: ' It was warm.\nThey sat on the bank. ');
+      expect(body['context'], 'It was warm.\nThey sat on the bank.');
+      expect(body['sentence'], 'They sat on the bank.');
+    });
+
+    test('blank context or one over 2000 characters is left out, the '
+        'request still goes', () async {
+      final bodies = <Map<String, Object?>>[];
+      final t = _translator(
+        MockClient((r) async {
+          bodies.add(jsonDecode(r.body) as Map<String, Object?>);
+          return _ok({});
+        }),
+      );
+      await _ask(t, context: '  ');
+      await _ask(t, context: 'я' * 2001);
+      await _ask(t, context: 'я' * 2000);
+      expect(bodies.map((b) => b.containsKey('context')), [false, false, true]);
+      expect(bodies.last['context'], 'я' * 2000);
     });
 
     test('enEn mode, no lemma, no senses', () async {

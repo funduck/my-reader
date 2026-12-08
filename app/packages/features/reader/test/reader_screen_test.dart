@@ -147,7 +147,8 @@ void main() {
   late FakeCheatSheetLog cheatSheets;
   late FakeTermRepository terms;
   final navigator = GlobalKey<NavigatorState>();
-  late List<({String text, Locator at, String sentence})> lookups;
+  late List<({String text, Locator at, String sentence, String? context})>
+  lookups;
 
   /// When set, the lookup stays open until it completes.
   Completer<void>? lookupOpen;
@@ -208,12 +209,13 @@ void main() {
       clockProvider.overrideWithValue(FakeClock()),
       systemChromeProvider.overrideWithValue(chrome),
       lookupPresenterProvider.overrideWithValue((
-        context, {
+        _, {
         required text,
         required at,
         required sentence,
+        context,
       }) async {
-        lookups.add((text: text, at: at, sentence: sentence));
+        lookups.add((text: text, at: at, sentence: sentence, context: context));
         await lookupOpen?.future;
       }),
       readerEngineFactoryProvider.overrideWithValue(() {
@@ -1293,7 +1295,36 @@ void main() {
     );
     await tester.pump();
     expect(lookups, [
-      (text: 'sand', at: at(1, 0.25), sentence: 'The sand moves.'),
+      (
+        text: 'sand',
+        at: at(1, 0.25),
+        sentence: 'The sand moves.',
+        context: 'The sand moves.',
+      ),
+    ]);
+    await close(tester);
+  });
+
+  macTest('the passage around the sentence goes to the lookup (T-167)', (
+    tester,
+  ) async {
+    await open(tester);
+    engines.single.emit(
+      TextSelected(
+        text: 'sand',
+        at: at(1, 0.25),
+        sentence: 'The sand moves.',
+        context: 'It was windy.\nThe sand moves. Dunes grow.',
+      ),
+    );
+    await tester.pump();
+    expect(lookups, [
+      (
+        text: 'sand',
+        at: at(1, 0.25),
+        sentence: 'The sand moves.',
+        context: 'It was windy.\nThe sand moves. Dunes grow.',
+      ),
     ]);
     await close(tester);
   });
@@ -1825,7 +1856,12 @@ void main() {
     );
     await tester.pump();
     expect(lookups, [
-      (text: 'sand moves', at: at(2, 0.5), sentence: 'The sand moves.'),
+      (
+        text: 'sand moves',
+        at: at(2, 0.5),
+        sentence: 'The sand moves.',
+        context: 'The sand moves.',
+      ),
     ]);
     await close(tester);
   });

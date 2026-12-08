@@ -87,26 +87,31 @@ class ExplainInContext {
   /// Explains [word] (trimmed) in [sentence] (trimmed).
   ///
   /// [senses] are the dictionary senses on screen as plain text, [lemma] the
-  /// base form, if known.
+  /// base form, if known. [context] is the passage around [sentence]
+  /// (T-167); blank means none. It goes to the translator only and is not
+  /// stored.
   Future<ContextOutcome> call({
     required String word,
     required String sentence,
     required LookupMode mode,
     String? lemma,
+    String? context,
     List<String> senses = const [],
     CancelToken? cancel,
   }) async {
     cancel?.throwIfCancelled();
     final text = word.trim();
-    final context = sentence.trim();
-    if (text.isEmpty || context.isEmpty) {
+    final inSentence = sentence.trim();
+    final passage = context?.trim();
+    if (text.isEmpty || inSentence.isEmpty) {
       return const ContextFailed(kind: PhraseFailureKind.other);
     }
     try {
       final gloss = await _translator.translate(
         word: text,
         lemma: lemma,
-        sentence: context,
+        sentence: inSentence,
+        context: passage == null || passage.isEmpty ? null : passage,
         senses: senses,
         mode: mode,
         cancel: cancel,

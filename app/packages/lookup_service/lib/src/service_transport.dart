@@ -25,6 +25,23 @@ String clip(String text, int max) {
 /// Number of characters (code points) in [text], as the service counts them.
 int charCount(String text) => text.runes.length;
 
+/// Longest `context` the service accepts (T-167).
+const maxServiceContext = 2000;
+
+/// The `context` field of a request: [context] trimmed, or `null` (the field
+/// is left out) when it is missing, blank or longer than
+/// [maxServiceContext] characters. A long passage is dropped rather than
+/// failing the request: the sentence is enough to answer.
+String? contextField(String? context) {
+  final passage = context?.trim();
+  if (passage == null || passage.isEmpty) return null;
+  if (charCount(passage) > maxServiceContext) {
+    _log.fine('Context of ${charCount(passage)} characters is not sent');
+    return null;
+  }
+  return passage;
+}
+
 /// One authorized JSON `POST` to the service, with error mapping.
 ///
 /// Shared by the phrase provider and the context translator. Failures are

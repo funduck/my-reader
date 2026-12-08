@@ -12,6 +12,7 @@ final class LookupQuery {
     required this.mode,
     this.sentence,
     this.locator,
+    this.context,
   });
 
   /// Selected word or phrase.
@@ -26,14 +27,21 @@ final class LookupQuery {
   /// Place in the book, if the query came from reading.
   final Locator? locator;
 
+  /// The passage around [sentence] (T-167): whole sentences before and after
+  /// it, possibly from neighbouring paragraphs, joined by `\n`. Sent to
+  /// online providers as context; never stored (the journal keeps
+  /// [sentence]).
+  final String? context;
+
   @override
   bool operator ==(Object other) =>
       other is LookupQuery &&
       other.text == text &&
       other.mode == mode &&
       other.sentence == sentence &&
-      other.locator == locator;
+      other.locator == locator &&
+      other.context == context;
 
   @override
-  int get hashCode => Object.hash(text, mode, sentence, locator);
+  int get hashCode => Object.hash(text, mode, sentence, locator, context);
 }
