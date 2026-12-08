@@ -298,7 +298,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsServiceAddress => 'Service address';
 
   @override
-  String get settingsSaveAddress => 'Save address';
+  String get settingsLearning => 'Learning';
 
   @override
   String get settingsDefaultMode => 'Default lookup mode';
@@ -446,15 +446,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsProviderOffline => 'offline';
 
   @override
-  String get settingsTranslation => 'Translation';
+  String get settingsService => 'Service';
 
   @override
-  String get settingsTranslationHint =>
-      'Phrases and \"in context\" go through the service at the address from the Packs section. The DeepL key is needed only if the service is unavailable.';
-
-  @override
-  String get settingsServiceTokenHint =>
-      'Service token, used to access the translation service.';
+  String settingsServiceHint(String url) {
+    return 'Packs, phrase translation and \"in context\" come from this service. Leave the address empty to use $url.';
+  }
 
   @override
   String get settingsServiceTokenLabel => 'Service token';
@@ -484,7 +481,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get settingsDeeplHint => 'DeepL API key, used to translate phrases.';
+  String get settingsDeepl => 'DeepL (fallback)';
+
+  @override
+  String get settingsDeeplHint =>
+      'Translates phrases only when the service is unavailable.';
 
   @override
   String get settingsKeyReadFailed => 'Cannot read the saved key.';

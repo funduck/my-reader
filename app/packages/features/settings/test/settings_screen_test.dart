@@ -181,7 +181,7 @@ void main() {
         find.byKey(const Key('service-url')),
         '  http://192.168.1.5:8080 ',
       );
-      await tester.tap(find.text('Save address'));
+      await tester.tap(find.byKey(const Key('service-url-save')));
       await tester.pumpAndSettle();
 
       expect((await profile.get()).serviceUrl, 'http://192.168.1.5:8080');
@@ -196,7 +196,7 @@ void main() {
       await pump(tester, profile: profile, packs: FakePackStore());
 
       await tester.enterText(find.byKey(const Key('service-url')), 'not a url');
-      await tester.tap(find.text('Save address'));
+      await tester.tap(find.byKey(const Key('service-url-save')));
       await tester.pumpAndSettle();
 
       expect(find.text('Enter an http:// or https:// address'), findsOneWidget);
@@ -210,7 +210,7 @@ void main() {
       await pump(tester, profile: profile, packs: FakePackStore());
 
       await tester.enterText(find.byKey(const Key('service-url')), '');
-      await tester.tap(find.text('Save address'));
+      await tester.tap(find.byKey(const Key('service-url-save')));
       await tester.pumpAndSettle();
 
       expect((await profile.get()).serviceUrl, isNull);
