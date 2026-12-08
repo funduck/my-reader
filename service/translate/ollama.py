@@ -92,10 +92,7 @@ class OllamaProvider:
         return self.model in names or f"{self.model}:latest" in names
 
     def _word_translategemma(self, request: WordRequest) -> WordAnswer:
-        if request.mode == "en-en":
-            # Шаблон только «English to Russian»: пусть сработает запасной путь (DeepL).
-            raise ProviderError(UNAVAILABLE, "translategemma: no en-en")
-        translation = self._translate(request.word)
+        translation = self._translate(request.word, request.mode)
         needle = translation.casefold()
         sense = next(
             (i for i, s in enumerate(request.senses) if needle in s.casefold()),
@@ -103,11 +100,11 @@ class OllamaProvider:
         )
         return WordAnswer(translation=translation, note=None, sense=sense, provider=self.name)
 
-    def _translate(self, text: str) -> str:
+    def _translate(self, text: str, mode: str = "en-ru") -> str:
         """Перевод по шаблону TranslateGemma: обрезанный текст без кавычек по краям."""
         body = {
             "model": self.model,
-            "messages": prompts.translategemma_messages(text),
+            "messages": prompts.translategemma_messages(text, mode),
             "stream": False,
             "options": {"temperature": 0, "num_ctx": NUM_CTX},
         }

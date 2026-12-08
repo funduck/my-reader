@@ -406,12 +406,17 @@ def test_translategemma_word_sense_not_found() -> None:
     assert _gemma("берег").word(no_senses).sense is None
 
 
-def test_translategemma_en_en_is_unavailable_without_request() -> None:
+def test_translategemma_en_en_uses_english_template() -> None:
     seen: list = []
-    with pytest.raises(ProviderError) as e:
-        _gemma("bank", seen).word(WordRequest("bank", "On the bank.", mode="en-en"))
-    assert e.value.code == "unavailable"
-    assert seen == []
+    req = WordRequest(
+        "bank", "On the bank.", senses=("a business", "the land by a river"), mode="en-en"
+    )
+    answer = _gemma("the land by a river", seen).word(req)
+    assert answer == WordAnswer("the land by a river", None, 1, "ollama")
+    content = seen[0]["messages"][0]["content"]
+    assert content == prompts.TRANSLATEGEMMA_TEMPLATE_EN.format(text="bank")
+    assert content.startswith("You are a professional English (en) to English (en) translator.")
+    assert content.endswith("Please translate the following English text into English:\n\n\nbank")
 
 
 def test_unknown_prompt_style() -> None:

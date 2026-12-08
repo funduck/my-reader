@@ -14,14 +14,22 @@ CHAT = "chat"
 TRANSLATEGEMMA = "translategemma"
 PROMPT_STYLES = (CHAT, TRANSLATEGEMMA)
 
+
+def _translategemma_template(lang: str, code: str) -> str:
+    """Шаблон TranslateGemma (из карточки модели) с английского на ``lang``."""
+    return (
+        f"You are a professional English (en) to {lang} ({code}) translator. Your goal is to "
+        f"accurately convey the meaning and nuances of the original English text while adhering "
+        f"to {lang} grammar, vocabulary, and cultural sensitivities.\n"
+        f"Produce only the {lang} translation, without any additional explanations or commentary. "
+        f"Please translate the following English text into {lang}:\n\n\n{{text}}"
+    )
+
+
 #: Единственный шаблон, на котором обучены модели TranslateGemma (из карточки модели).
-TRANSLATEGEMMA_TEMPLATE = (
-    "You are a professional English (en) to Russian (ru) translator. Your goal is to accurately "
-    "convey the meaning and nuances of the original English text while adhering to Russian "
-    "grammar, vocabulary, and cultural sensitivities.\n"
-    "Produce only the Russian translation, without any additional explanations or commentary. "
-    "Please translate the following English text into Russian:\n\n\n{text}"
-)
+TRANSLATEGEMMA_TEMPLATE = _translategemma_template("Russian", "ru")
+#: Тот же шаблон с целевым английским — для ``mode: en-en``.
+TRANSLATEGEMMA_TEMPLATE_EN = _translategemma_template("English", "en")
 
 MAX_NOTE = 200
 
@@ -215,6 +223,10 @@ def prompt_style(value: str | None) -> str:
     return style
 
 
-def translategemma_messages(text: str) -> list[dict[str, str]]:
-    """Одно сообщение ``user`` по шаблону TranslateGemma, без системного промпта."""
-    return [{"role": "user", "content": TRANSLATEGEMMA_TEMPLATE.format(text=text)}]
+def translategemma_messages(text: str, mode: str = "en-ru") -> list[dict[str, str]]:
+    """Одно сообщение ``user`` по шаблону TranslateGemma, без системного промпта.
+
+    ``mode`` ``en-en`` — шаблон с целевым английским, иначе с русским.
+    """
+    template = TRANSLATEGEMMA_TEMPLATE_EN if mode == "en-en" else TRANSLATEGEMMA_TEMPLATE
+    return [{"role": "user", "content": template.format(text=text)}]
