@@ -155,7 +155,7 @@ ollama serve                        # если не запущена как пр
 ollama pull qwen2.5:3b              # модель по умолчанию (≈1,9 ГБ)
 ```
 
-Переменные окружения: `OLLAMA_URL` (по умолчанию `http://localhost:11434`), `OLLAMA_MODEL` (по умолчанию `qwen2.5:3b`), `DEEPL_API_KEY` (нет ключа - DeepL выключен; ключ `...:fx` - `api-free.deepl.com`).
+Переменные окружения: `OLLAMA_URL` (по умолчанию `http://localhost:11434`), `OLLAMA_MODEL` (по умолчанию `qwen2.5:3b`), `OLLAMA_PROMPT` (стиль промпта, см. ниже), `DEEPL_API_KEY` (нет ключа - DeepL выключен; ключ `...:fx` - `api-free.deepl.com`).
 
 Проверка по-настоящему (нужна запущенная Ollama; в тестах не вызывается):
 
@@ -181,7 +181,7 @@ curl -H "Authorization: Bearer secret" -H "Content-Type: application/json" \
   http://localhost:8080/api/v1/phrase
 ```
 
-Кэш — таблица `translate_cache` в `data/service.sqlite` (`serve/cache.py`): только удачные ответы, ключ включает `PROMPT_VERSION` и модель (DeepL — `deepl`); ответ из кэша — `cached: true`, провайдеры не вызываются, слот лимита возвращается. Очистка: `uv run python -m serve cache clear [--db ПУТЬ]`.
+Кэш — таблица `translate_cache` в `data/service.sqlite` (`serve/cache.py`): только удачные ответы, ключ включает `PROMPT_VERSION` и модель (DeepL — `deepl`), у Ollama — ещё стиль промпта; ответ из кэша — `cached: true`, провайдеры не вызываются, слот лимита возвращается. Очистка: `uv run python -m serve cache clear [--db ПУТЬ]`.
 
 Переменные окружения (читаются при старте):
 
@@ -197,6 +197,27 @@ curl -H "Authorization: Bearer secret" http://localhost:8080/api/v1/health
 Ошибки: `401 bad_token`, `404 not_found`, `400 bad_request` (не JSON), `413 too_long` (тело больше 64 КБ), `500 internal` (стек в логе процесса). Маршруты - таблица `ROUTES` в `serve/api.py`: `(метод, путь) -> f(body: dict) -> (status, dict)` или `Reply(status, body, provider, cached)`.
 
 Журнал запросов - `data/service.sqlite` (`--db ПУТЬ`), таблица `request_log`: время, путь, код, провайдер, из кэша, длительность в мс. Тел запросов и токена в нём нет. Сводка по дням и путям: `uv run python -m serve stats [--db ПУТЬ]`.
+
+### Стиль промпта Ollama (`OLLAMA_PROMPT`)
+
+Модели TranslateGemma обучены на одном шаблоне и на промпт `chat` (системный промпт, контекст, словари, ответ в JSON) отвечают хуже. Для них есть отдельный стиль:
+
+```sh
+OLLAMA_PROMPT=translategemma MY_READER_TOKEN=secret uv run python -m serve --lan
+uv run python -m translate --prompt translategemma try phrase "gave it up"   # флаг важнее OLLAMA_PROMPT
+```
+
+- `chat` (по умолчанию, и при пустой переменной) — промпты из 5.3 и 5.6, всё как раньше.
+- `translategemma` — одно сообщение `user` по шаблону из карточки модели (`TRANSLATEGEMMA_TEMPLATE` в `translate/prompts.py`), без системного промпта и без `format`; ответ — просто текст перевода (обрезается, кавычки по краям снимаются; пустой — `bad_response`).
+- Другое значение — сервис и `translate` не запускаются и пишут, какие значения можно.
+- `health` отдаёт текущий стиль в поле `prompt`. Стиль входит в ключ кэша Ollama: при переключении старые ответы не подмешиваются.
+
+Что теряется в режиме `translategemma`:
+
+- **Контекст**: `sentence` и `context` модель не получает, переводится только `text` (фраза) или `word` (слово), поэтому многозначные слова и местоимения переводятся хуже.
+- **Словари**: статьи en-en и StarDict не ищутся и не попадают в промпт; отпечаток словарей не входит в ключ кэша.
+- **Пояснения**: `note` и `base` всегда `null`. `sense` — индекс первого значения из `senses`, в котором встречается перевод (без учёта регистра), иначе `null`.
+- **Слово `en-en`**: шаблон только English → Russian, поэтому `/word` с `mode: en-en` сразу отвечает ошибкой провайдера (`502 provider_error`), как при сбое Ollama, без запроса к модели.
 
 ## Словари на сервисе
 

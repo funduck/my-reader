@@ -9,6 +9,20 @@ from translate.base import PhraseRequest, WordRequest
 
 PROMPT_VERSION = "3"
 
+#: Стиль промпта Ollama (``OLLAMA_PROMPT``, Architecture-service.md 5.2). Входит в ключ кэша.
+CHAT = "chat"
+TRANSLATEGEMMA = "translategemma"
+PROMPT_STYLES = (CHAT, TRANSLATEGEMMA)
+
+#: Единственный шаблон, на котором обучены модели TranslateGemma (из карточки модели).
+TRANSLATEGEMMA_TEMPLATE = (
+    "You are a professional English (en) to Russian (ru) translator. Your goal is to accurately "
+    "convey the meaning and nuances of the original English text while adhering to Russian "
+    "grammar, vocabulary, and cultural sensitivities.\n"
+    "Produce only the Russian translation, without any additional explanations or commentary. "
+    "Please translate the following English text into Russian:\n\n\n{text}"
+)
+
 MAX_NOTE = 200
 
 #: Пределы словарных разделов (Architecture-service.md, 5.6).
@@ -186,3 +200,21 @@ def word_messages(req: WordRequest) -> list[dict[str, str]]:
         },
         {"role": "user", "content": "\n".join(lines)},
     ]
+
+
+def prompt_style(value: str | None) -> str:
+    """Стиль промпта из ``OLLAMA_PROMPT`` или ``--prompt``: пусто — ``chat``.
+
+    Неизвестное значение — ``ValueError`` с понятным текстом (сервис не стартует).
+    """
+    style = (value or "").strip() or CHAT
+    if style not in PROMPT_STYLES:
+        raise ValueError(
+            f"OLLAMA_PROMPT: неизвестный стиль промпта {style!r}; можно: {', '.join(PROMPT_STYLES)}"
+        )
+    return style
+
+
+def translategemma_messages(text: str) -> list[dict[str, str]]:
+    """Одно сообщение ``user`` по шаблону TranslateGemma, без системного промпта."""
+    return [{"role": "user", "content": TRANSLATEGEMMA_TEMPLATE.format(text=text)}]

@@ -12,6 +12,7 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
 
+import httpx
 import pytest
 
 from build.fixtures import FIXTURES_DIR, pack_meta, pack_path
@@ -25,6 +26,7 @@ from serve.requestlog import RequestLog
 from serve.server import make_server
 from serve.translate_api import TranslateService, load_dicts
 from translate import (
+    OllamaProvider,
     PhraseAnswer,
     PhraseRequest,
     ProviderError,
@@ -399,6 +401,7 @@ def test_health_checks_providers(port: int, ollama: Fake) -> None:
         {
             "ok": True,
             "providers": {"ollama": True, "deepl": True},
+            "prompt": "chat",
             "dicts": {"en_en": False, "stardict": []},
         },
     )
@@ -518,3 +521,81 @@ def test_load_dicts_summary(tmp_path: Path) -> None:
     assert "2 StarDict" in summary and "Mini EN-RU: 15 статей" in summary
     _, empty = load_dicts(tmp_path / "none", {"MY_READER_STARDICT_DIR": str(tmp_path / "x")})
     assert "en-en: нет" in empty and "StarDict: нет" in empty
+
+
+# --- стиль промпта (T-168) -----------------------------------------------------
+
+
+def test_prompt_styles_have_different_cache_keys(tmp_path: Path, db: Path) -> None:
+    cache = TranslateCache(db)
+    dicts = _dicts(tmp_path)
+    chat = Fake("ollama", model="m1")
+    gemma = Fake("ollama", model="m1")
+    gemma.prompt_style = "translategemma"
+    with running(TranslateService(chat, None, cache, dicts), db) as port:
+        assert post(port, "/api/v1/phrase", PHRASE)[1]["cached"] is False
+        assert post(port, "/api/v1/phrase", PHRASE)[1]["cached"] is True
+        assert call(port, "GET", "/api/v1/health")[1]["prompt"] == "chat"
+    with running(TranslateService(gemma, None, cache, dicts), db) as port:
+        assert call(port, "GET", "/api/v1/health")[1]["prompt"] == "translategemma"
+        assert post(port, "/api/v1/phrase", PHRASE)[1]["cached"] is False
+        assert post(port, "/api/v1/phrase", PHRASE)[1]["cached"] is True
+    assert len(chat.phrases) == 1 and len(gemma.phrases) == 1
+    assert chat.phrases[0].articles != ()
+    # translategemma: словари не ищутся
+    assert gemma.phrases[0].articles == ()
+
+
+def test_translategemma_cache_ignores_dictionaries(tmp_path: Path, db: Path) -> None:
+    gemma = Fake("ollama", model="m1")
+    gemma.prompt_style = "translategemma"
+    cache = TranslateCache(db)
+    stardicts = tmp_path / "sd"
+    build_stardict(stardicts / "a", "a", "A", [("bank", "банк")])
+    one = Dictionaries(None, StarDictLibrary(stardicts).dicts)
+    with running(TranslateService(gemma, None, cache, one), db) as port:
+        post(port, "/api/v1/word", {**WORD, "mode": "en-ru"})
+    build_stardict(stardicts / "a", "a", "A", [("bank", "банк"), ("river", "река")])
+    two = Dictionaries(None, StarDictLibrary(stardicts).dicts)
+    with running(TranslateService(gemma, None, cache, two), db) as port:
+        assert post(port, "/api/v1/word", {**WORD, "mode": "en-ru"})[1]["cached"] is True
+    assert len(gemma.words) == 1
+
+
+def test_translategemma_en_en_word_is_provider_error(db: Path) -> None:
+    def handler(req: httpx.Request) -> httpx.Response:
+        raise AssertionError("Ollama не должна вызываться")
+
+    gemma = OllamaProvider(
+        "http://ollama",
+        "m1",
+        client=httpx.Client(transport=httpx.MockTransport(handler)),
+        prompt_style="translategemma",
+    )
+    with running(TranslateService(gemma, None, None), db) as port:
+        assert post(port, "/api/v1/word", WORD) == (502, {"error": "provider_error"})
+
+
+def test_from_env_prompt_style(monkeypatch: pytest.MonkeyPatch, db: Path) -> None:
+    monkeypatch.delenv("OLLAMA_PROMPT", raising=False)
+    config = ApiConfig.from_env(db)
+    assert config.routes[("GET", "/api/v1/health")].__self__.prompt == "chat"  # type: ignore[attr-defined,index]
+    monkeypatch.setenv("OLLAMA_PROMPT", "translategemma")
+    config = ApiConfig.from_env(db)
+    service = config.routes[("GET", "/api/v1/health")].__self__  # type: ignore[attr-defined,index]
+    assert service.ollama.prompt_style == "translategemma"
+    monkeypatch.setenv("OLLAMA_PROMPT", "gemma")
+    with pytest.raises(ValueError, match="OLLAMA_PROMPT.*'gemma'.*chat, translategemma"):
+        ApiConfig.from_env(db)
+
+
+def test_serve_refuses_unknown_prompt_style(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], tmp_path: Path
+) -> None:
+    monkeypatch.setenv("OLLAMA_PROMPT", "gemma")
+    monkeypatch.setenv("MY_READER_STARDICT_DIR", str(tmp_path / "none"))
+    code = serve_main(
+        ["--dir", str(FIXTURES_DIR), "--db", str(tmp_path / "s.sqlite"), "--port", "0"]
+    )
+    assert code == 1
+    assert "OLLAMA_PROMPT" in capsys.readouterr().err
