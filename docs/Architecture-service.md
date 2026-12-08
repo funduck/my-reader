@@ -288,7 +288,7 @@ SELECT pos, cefr, zipf, estimated FROM levels WHERE lemma = ?;
 - **Стиль промпта Ollama** — флаг `OLLAMA_PROMPT`:
   - `chat` (по умолчанию) — промпты из 5.3 и 5.6: системный промпт, `Context`, `Sentence`, `Senses`, словари, ответ в JSON.
   - `translategemma` — для моделей TranslateGemma. Они обучены на одном шаблоне: одно сообщение пользователя «You are a professional English (en) to Russian (ru) translator… Please translate the following English text into Russian:», две пустые строки и текст. Ответ — только перевод, без JSON. На вопросы в свободной форме они отвечают хуже.
-  - В режиме `translategemma` модель переводит только `text` или `word`, а `sentence`, `context` и словари не получает. `note` и `base` — `null`. `sense` — индекс первого значения из `senses`, в котором встречается перевод (без учёта регистра); если такого нет, `null`. Для `mode: en-en` шаблон «English to English» не подходит: запрос `/word` в этом режиме сразу уходит в DeepL, как при ошибке Ollama.
+  - В режиме `translategemma` модель переводит только `text` или `word`, а `sentence`, `context` и словари не получает. `note` и `base` — `null`. `sense` — индекс первого значения из `senses`, в котором встречается перевод (без учёта регистра); если такого нет, `null`. Для `mode: en-en` (английское толкование) такого шаблона нет: запрос `/word` в этом режиме сразу отвечает `502 provider_error`, модель не вызывается. У `/word` запасного DeepL на сервисе нет.
   - Стиль промпта входит в ключ кэша.
 - **DeepL** (запасной для фраз): ключ `DEEPL_API_KEY`; нет ключа — провайдер выключен. Таймаут 10 с.
 - Фраза: Ollama, при сбое — DeepL. Слово в контексте: только Ollama.
@@ -297,7 +297,7 @@ SELECT pos, cefr, zipf, estimated FROM levels WHERE lemma = ?;
 
 Тело и ответ — JSON, UTF-8. Лишние поля в запросе игнорируются.
 
-`GET /api/v1/health` → `200 {"ok": true, "providers": {"ollama": bool, "deepl": bool}}`: `ollama` — Ollama отвечает и модель есть; `deepl` — ключ задан. Приложение проверяет им токен и связь.
+`GET /api/v1/health` → `200 {"ok": true, "providers": {"ollama": bool, "deepl": bool}, "prompt": "chat" | "translategemma", ...}`: `ollama` — Ollama отвечает и модель есть; `deepl` — ключ задан. Приложение проверяет им токен и связь.
 
 `POST /api/v1/phrase` — перевод фразы.
 
