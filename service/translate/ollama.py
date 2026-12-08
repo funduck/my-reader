@@ -21,7 +21,8 @@ from translate.base import (
 
 DEFAULT_URL = "http://localhost:11434"
 # Модель по умолчанию — небольшая (≈1,9 ГБ), хорошо держит русский и JSON. Сменить: `OLLAMA_MODEL`.
-DEFAULT_MODEL = "qwen2.5:3b"
+# DEFAULT_MODEL = "qwen2.5:3b"
+DEFAULT_MODEL = "hf.co/mradermacher/translategemma-4b-it-GGUF:Q4_K_M"
 DEFAULT_TIMEOUT = 30.0
 # Окно по умолчанию у Ollama меньше: словарные разделы (до 4000 символов) в него не влезли бы.
 NUM_CTX = 8192
