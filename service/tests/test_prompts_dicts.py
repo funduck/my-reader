@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from dataclasses import replace
 
 import httpx
 
@@ -26,6 +27,40 @@ def test_no_articles_prompt_is_plain() -> None:
     phrase = phrase_messages(PhraseRequest("gave it up", "He gave it up."))
     assert "dictionary entries" not in phrase[0]["content"]
     assert _user(phrase) == "Phrase: gave it up\nSentence: He gave it up."
+
+
+CONTEXT = "Maria moved to Madrid. She picked it up in a month."
+
+
+def test_phrase_context_before_sentence() -> None:
+    plain = phrase_messages(PhraseRequest("picked it up", "She picked it up in a month."))
+    req = PhraseRequest("picked it up", "She picked it up in a month.", context=CONTEXT)
+    messages = phrase_messages(req)
+    user = _user(messages)
+    assert user == (
+        f"Phrase: picked it up\nContext: {CONTEXT}\nSentence: She picked it up in a month."
+    )
+    assert "use the Context only" in messages[0]["content"]
+    assert "Context" not in plain[0]["content"] and "Context" not in _user(plain)
+
+
+def test_word_context_before_sentence() -> None:
+    base = WordRequest("bank", "We reached the bank.", senses=("банк", "берег"))
+    plain = word_messages(base)
+    messages = word_messages(replace(base, context="The boat drifted. We reached the bank."))
+    user = _user(messages)
+    assert "Context: The boat drifted. We reached the bank.\nSentence: We reached" in user
+    assert user.replace("Context: The boat drifted. We reached the bank.\n", "") == _user(plain)
+    assert messages[0]["content"].startswith(plain[0]["content"])
+    assert "use the Context only" in messages[0]["content"]
+    assert "Context" not in plain[0]["content"]
+
+
+def test_empty_context_is_plain() -> None:
+    req = WordRequest("bank", "On the bank.", senses=("банк",))
+    assert word_messages(replace(req, context="")) == word_messages(req)
+    phrase = PhraseRequest("gave it up", "He gave it up.")
+    assert phrase_messages(replace(phrase, context="")) == phrase_messages(phrase)
 
 
 def test_sections_order_and_no_numbers() -> None:

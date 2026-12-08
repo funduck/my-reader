@@ -41,8 +41,9 @@ class DeepLProvider:
             "source_lang": "EN",
             "target_lang": "RU",
         }
-        if request.sentence:
-            body["context"] = request.sentence
+        context = request.context or request.sentence
+        if context:
+            body["context"] = context
         resp = send(
             self._client,
             "POST",

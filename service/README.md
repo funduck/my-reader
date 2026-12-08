@@ -163,14 +163,23 @@ ollama pull qwen2.5:3b              # модель по умолчанию (≈1
 cd service
 uv run python -m translate try phrase "gave it up" --sentence "He gave it up after a week."
 uv run python -m translate try word bank --sentence "They sat on the bank of the river." --senses "банк" "берег"
+uv run python -m translate try phrase "picked it up" --sentence "She picked it up in a month." --context "Maria moved to Madrid. She picked it up in a month."
 uv run python -m translate eval     # прогон fixtures/translate/cases.json, печатает долю совпадений
 ```
 
-`try` и `eval` ищут статьи в словарях сервиса и кладут их в промпт (корень пакетов — `--dir`, по умолчанию `data/out`; StarDict — `MY_READER_STARDICT_DIR`). `--no-dicts` — без словарей, чтобы сравнить качество. `--url`, `--model`, `--dir` и `--no-dicts` пишутся до подкоманды и переопределяют переменные. При смене промпта увеличить `PROMPT_VERSION` в `translate/prompts.py`: он входит в ключ кэша.
+`try` и `eval` ищут статьи в словарях сервиса и кладут их в промпт (корень пакетов — `--dir`, по умолчанию `data/out`; StarDict — `MY_READER_STARDICT_DIR`). `--no-dicts` — без словарей, чтобы сравнить качество. `try --context` и поле `context` у случаев в `cases.json` передают отрывок вокруг предложения. `--url`, `--model`, `--dir` и `--no-dicts` пишутся до подкоманды и переопределяют переменные. При смене промпта увеличить `PROMPT_VERSION` в `translate/prompts.py`: он входит в ключ кэша.
 
 ## Онлайн-API
 
-`python -m serve` кроме пакетов отвечает на `/api/v1/*` (JSON, UTF-8) на том же порту. Контракт — [../docs/Architecture-service.md](../docs/Architecture-service.md), раздел 5. Маршруты: `GET /api/v1/health` (`ollama` — `available()`, `deepl` — задан ли ключ, `dicts` — что загружено), `POST /api/v1/phrase`, `POST /api/v1/word` (код — `serve/translate_api.py`). Фраза: Ollama, при сбое DeepL; слово — только Ollama. Все упали по таймауту — `504 provider_timeout`, иначе `502 provider_error`; провайдер и код сбоя пишутся в лог процесса (`warning`) без текстов. Поля: `text` до 500, `sentence` до 1000, `word`/`lemma` до 100, `senses` до 30 по 300 — длиннее `413 too_long`, нет поля или неверный `mode` — `400 bad_request`. Провайдеры настраиваются при старте из `OLLAMA_URL`, `OLLAMA_MODEL`, `DEEPL_API_KEY`.
+`python -m serve` кроме пакетов отвечает на `/api/v1/*` (JSON, UTF-8) на том же порту. Контракт — [../docs/Architecture-service.md](../docs/Architecture-service.md), раздел 5. Маршруты: `GET /api/v1/health` (`ollama` — `available()`, `deepl` — задан ли ключ, `dicts` — что загружено), `POST /api/v1/phrase`, `POST /api/v1/word` (код — `serve/translate_api.py`). Фраза: Ollama, при сбое DeepL; слово — только Ollama. Все упали по таймауту — `504 provider_timeout`, иначе `502 provider_error`; провайдер и код сбоя пишутся в лог процесса (`warning`) без текстов. Поля: `text` до 500, `sentence` до 1000, `context` до 2000, `word`/`lemma` до 100, `senses` до 30 по 300 — длиннее `413 too_long`, нет поля или неверный `mode` — `400 bad_request`. Провайдеры настраиваются при старте из `OLLAMA_URL`, `OLLAMA_MODEL`, `DEEPL_API_KEY`.
+
+`context` (необязательно, у фразы и слова) — отрывок вокруг `sentence`, чтобы модель поняла местоимения и реплики в диалоге; пустой — как нет. В промпте Ollama — строка `Context:` перед `Sentence:` (без `context` промпт прежний), DeepL получает его в своё поле `context` вместо `sentence`, ключ кэша его включает (пробелы схлопнуты).
+
+```sh
+curl -H "Authorization: Bearer secret" -H "Content-Type: application/json" \
+  -d '{"text": "picked it up", "sentence": "She picked it up in a month.", "context": "Maria moved to Madrid without a word of Spanish. She picked it up in a month. Now she works there as a translator.", "mode": "en-ru"}' \
+  http://localhost:8080/api/v1/phrase
+```
 
 Кэш — таблица `translate_cache` в `data/service.sqlite` (`serve/cache.py`): только удачные ответы, ключ включает `PROMPT_VERSION` и модель (DeepL — `deepl`); ответ из кэша — `cached: true`, провайдеры не вызываются, слот лимита возвращается. Очистка: `uv run python -m serve cache clear [--db ПУТЬ]`.
 
@@ -191,7 +200,7 @@ curl -H "Authorization: Bearer secret" http://localhost:8080/api/v1/health
 
 ## Словари на сервисе
 
-Пакет `dicts/` (T-164): сервис сам ищет слово или фразу в словарях, и кладёт найденное в промпт Ollama (T-165, Architecture-service.md, 5.6). `python -m serve` загружает словари один раз при старте (корень — `--dir`) и пишет в консоль, сколько их и статей. Промпт: разделы «Wiktionary (English)» и «StarDict EN-RU: <имя>» без номеров, до 20 значений по 300 символов, всего до 4000 (первым режется StarDict); DeepL словари не получает. `PROMPT_VERSION` = `2`, у Ollama `num_ctx` = 8192. Ключ кэша Ollama включает отпечаток словарей (ключ DeepL — нет).
+Пакет `dicts/` (T-164): сервис сам ищет слово или фразу в словарях, и кладёт найденное в промпт Ollama (T-165, Architecture-service.md, 5.6). `python -m serve` загружает словари один раз при старте (корень — `--dir`) и пишет в консоль, сколько их и статей. Промпт: разделы «Wiktionary (English)» и «StarDict EN-RU: <имя>» без номеров, до 20 значений по 300 символов, всего до 4000 (первым режется StarDict); DeepL словари не получает. `PROMPT_VERSION` = `3` (T-166: `context`), у Ollama `num_ctx` = 8192. Ключ кэша Ollama включает отпечаток словарей (ключ DeepL — нет).
 
 - **en-en и en-forms** — новейшие `packs/en-en-*.sqlite` и `packs/en-forms-*.sqlite` из корня раздачи (`data/out/`), открываются только на чтение. Нет пакета — словарь выключен без ошибок.
 - **StarDict EN-RU** — каталог `MY_READER_STARDICT_DIR` (по умолчанию `data/stardict/`). Один словарь — один подкаталог с `.ifo`, `.idx` (или `.idx.gz`) и `.dict` (или `.dict.dz`), например `data/stardict/mueller7/mueller7.ifo`. Это те же словари, что импортированы в приложение. `.syn` не читается. Файлы читаются в память при старте сервиса: после замены словаря сервис нужно перезапустить. Битый словарь пропускается с `warning` в логе, остальные работают.
