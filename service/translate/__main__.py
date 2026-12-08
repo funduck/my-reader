@@ -18,8 +18,8 @@ DEFAULT_DIR = Path(__file__).resolve().parent.parent / "data" / "out"
 
 
 def _dicts(args: argparse.Namespace) -> Dictionaries | None:
-    """Словари сервиса (как у ``serve``) или ``None`` при ``--no-dicts``."""
-    if args.no_dicts:
+    """Словари сервиса (как у ``serve``) или ``None`` при ``--no-dicts`` и ``translategemma``."""
+    if args.no_dicts or args.prompt_style == prompts.TRANSLATEGEMMA:
         return None
     dicts = service_dicts_from_env(args.dir)
     print(f"словари: {dicts.info()}", file=sys.stderr)
@@ -29,7 +29,7 @@ def _dicts(args: argparse.Namespace) -> Dictionaries | None:
 def _provider(args: argparse.Namespace) -> OllamaProvider:
     url = args.url or os.environ.get("OLLAMA_URL") or DEFAULT_URL
     model = args.model or os.environ.get("OLLAMA_MODEL") or DEFAULT_MODEL
-    return OllamaProvider(url=url, model=model)
+    return OllamaProvider(url=url, model=model, prompt_style=args.prompt_style)
 
 
 def _try(args: argparse.Namespace) -> int:
@@ -103,7 +103,7 @@ def _eval(args: argparse.Namespace) -> int:
         print(f"{'ok  ' if ok else 'FAIL'} {label} ({time.monotonic() - started:.1f} с) {detail}")
     print(
         f"совпало {passed} из {len(cases)} ({passed / len(cases):.0%}), "
-        f"модель {provider.model}, промпт {prompts.PROMPT_VERSION}, "
+        f"модель {provider.model}, промпт {provider.prompt_style} v{prompts.PROMPT_VERSION}, "
         f"словари {'выключены' if dicts is None else 'включены'}"
     )
     return 0
@@ -113,6 +113,9 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="translate", description="Проверка перевода через Ollama")
     parser.add_argument("--url", help="адрес Ollama (OLLAMA_URL)")
     parser.add_argument("--model", help="модель (OLLAMA_MODEL)")
+    parser.add_argument(
+        "--prompt", choices=prompts.PROMPT_STYLES, help="стиль промпта Ollama (OLLAMA_PROMPT)"
+    )
     parser.add_argument("--no-dicts", action="store_true", help="не искать статьи в словарях")
     parser.add_argument(
         "--dir", type=Path, default=DEFAULT_DIR, help="корень раздачи с packs/ (как у serve)"
@@ -131,6 +134,11 @@ def main(argv: list[str] | None = None) -> int:
     eval_p.set_defaults(func=_eval)
 
     args = parser.parse_args(argv)
+    try:
+        args.prompt_style = prompts.prompt_style(args.prompt or os.environ.get("OLLAMA_PROMPT"))
+    except ValueError as e:
+        print(f"ошибка: {e}", file=sys.stderr)
+        return 2
     return args.func(args)
 
 

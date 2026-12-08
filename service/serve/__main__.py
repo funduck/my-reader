@@ -48,7 +48,12 @@ def main(argv: list[str] | None = None) -> int:
     host = "0.0.0.0" if args.lan else "127.0.0.1"
     dicts, summary = load_dicts(args.dir)
     print(summary)
-    server = make_server(args.dir, host, args.port, ApiConfig.from_env(args.db, dicts))
+    try:
+        config = ApiConfig.from_env(args.db, dicts)
+    except ValueError as e:  # неизвестный OLLAMA_PROMPT
+        print(f"ошибка: {e}", file=sys.stderr)
+        return 1
+    server = make_server(args.dir, host, args.port, config)
     setattr(server, "verbose", True)  # noqa: B010
     if not server.api.config.token:  # type: ignore[attr-defined]
         print("MY_READER_TOKEN не задан: /api/v1/* отвечает 503 api_disabled")

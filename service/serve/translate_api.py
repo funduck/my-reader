@@ -19,15 +19,18 @@ from dicts.lookup import DEFAULT_STARDICT_DIR, STARDICT_ENV
 from serve.api import Handler, Reply
 from serve.cache import TranslateCache, make_key
 from translate import (
+    CHAT,
     DEFAULT_MODEL,
     DEFAULT_URL,
     PROMPT_VERSION,
+    TRANSLATEGEMMA,
     DeepLProvider,
     OllamaProvider,
     PhraseRequest,
     ProviderError,
     TranslateProvider,
     WordRequest,
+    prompt_style,
 )
 
 _log = logging.getLogger("serve.translate")
@@ -111,6 +114,8 @@ class TranslateService:
         self.dicts = dicts
         self.phrase_chain = [p for p in (ollama, deepl) if p is not None]
         self.word_chain = [p for p in (ollama,) if p is not None]
+        #: Стиль промпта Ollama (5.2); у фейков без атрибута — ``chat``.
+        self.prompt = str(getattr(ollama, "prompt_style", None) or CHAT)
 
     def routes(self) -> dict[tuple[str, str], Handler]:
         return {
@@ -129,6 +134,7 @@ class TranslateService:
         info: dict[str, Any] = {
             "ok": True,
             "providers": {"ollama": ollama, "deepl": self.deepl is not None},
+            "prompt": self.prompt,
         }
         info["dicts"] = (
             self.dicts.info() if self.dicts is not None else {"en_en": False, "stardict": []}
@@ -186,14 +192,27 @@ class TranslateService:
         return self._answer("word", fields, self.word_chain, lambda p: p.word(request), ("sense",))
 
     def _find(self, search: Callable[[Dictionaries], list[Article]]) -> tuple[Article, ...]:
-        """Статьи словарей сервиса; сбой поиска не должен ронять перевод."""
-        if self.dicts is None:
+        """Статьи словарей сервиса; сбой поиска не должен ронять перевод.
+
+        В стиле ``translategemma`` словари модели не нужны и не ищутся.
+        """
+        if self.dicts is None or self.prompt == TRANSLATEGEMMA:
             return ()
         try:
             return tuple(search(self.dicts))
         except Exception:
             _log.warning("словари: поиск упал", exc_info=True)
             return ()
+
+    def _key(self, kind: str, fields: list[Any], provider: TranslateProvider) -> str:
+        # DeepL словари не получает, поэтому его ответы от словарей не зависят;
+        # в стиле translategemma их не получает и Ollama.
+        if provider is self.deepl:
+            return make_key(kind, fields, PROMPT_VERSION, _model_of(provider), "")
+        fingerprint = ""
+        if self.dicts is not None and self.prompt != TRANSLATEGEMMA:
+            fingerprint = self.dicts.fingerprint()
+        return make_key(kind, fields, PROMPT_VERSION, _model_of(provider), fingerprint, self.prompt)
 
     def _answer(
         self,
@@ -203,14 +222,7 @@ class TranslateService:
         call: Callable[[TranslateProvider], Any],
         extra: tuple[str, ...],
     ) -> Reply:
-        # DeepL словари не получает, поэтому его ответы от словарей не зависят.
-        fingerprint = self.dicts.fingerprint() if self.dicts is not None else ""
-        keys = {
-            p.name: make_key(
-                kind, fields, PROMPT_VERSION, _model_of(p), "" if p is self.deepl else fingerprint
-            )
-            for p in chain
-        }
+        keys = {p.name: self._key(kind, fields, p) for p in chain}
         codes: list[str] = []
         for provider in chain:
             # Кэш следующего провайдера смотрим, только если предыдущий упал:
@@ -255,10 +267,14 @@ def load_dicts(root: Path, environ: Mapping[str, str] | None = None) -> tuple[Di
 
 
 def service_from_env(db_path: Path | None, dicts: Dictionaries | None = None) -> TranslateService:
-    """Провайдеры из ``OLLAMA_URL``, ``OLLAMA_MODEL``, ``DEEPL_API_KEY`` (читаются при старте)."""
+    """Провайдеры из ``OLLAMA_URL``, ``OLLAMA_MODEL``, ``OLLAMA_PROMPT``, ``DEEPL_API_KEY``.
+
+    Читаются при старте; неизвестный ``OLLAMA_PROMPT`` — ``ValueError``.
+    """
     ollama = OllamaProvider(
         url=os.environ.get("OLLAMA_URL") or DEFAULT_URL,
         model=os.environ.get("OLLAMA_MODEL") or DEFAULT_MODEL,
+        prompt_style=prompt_style(os.environ.get("OLLAMA_PROMPT")),
     )
     key = os.environ.get("DEEPL_API_KEY", "").strip()
     deepl = DeepLProvider(key) if key else None

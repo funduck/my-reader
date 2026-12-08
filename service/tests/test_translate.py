@@ -5,13 +5,18 @@ import json
 import httpx
 import pytest
 
+import translate.__main__ as translate_cli
 from translate import (
     DeepLProvider,
     OllamaProvider,
+    PhraseAnswer,
     PhraseRequest,
     ProviderError,
+    WordAnswer,
     WordRequest,
+    prompts,
 )
+from translate.__main__ import main as translate_main
 from translate.cases import load_cases
 from translate.prompts import PHRASE_SCHEMA, PROMPT_VERSION, WORD_SCHEMA
 
@@ -296,3 +301,144 @@ def test_cases_json() -> None:
         if c["kind"] == "word":
             exp = c["expected_sense"]
             assert exp is None or 0 <= exp < len(c["senses"])
+
+
+# --- стиль промпта (T-168) -----------------------------------------------------
+
+GEMMA_PROMPT = (
+    "You are a professional English (en) to Russian (ru) translator. Your goal is to accurately "
+    "convey the meaning and nuances of the original English text while adhering to Russian "
+    "grammar, vocabulary, and cultural sensitivities.\n"
+    "Produce only the Russian translation, without any additional explanations or commentary. "
+    "Please translate the following English text into Russian:\n\n\n"
+)
+
+
+def _recording(reply, seen: list) -> httpx.Client:
+    def handler(req: httpx.Request) -> httpx.Response:
+        seen.append(json.loads(req.content))
+        return _chat_reply(reply)
+
+    return _client(handler)
+
+
+@pytest.mark.parametrize("style", [{}, {"prompt_style": "chat"}])
+def test_chat_style_body_is_unchanged(style: dict) -> None:
+    seen: list = []
+    phrase = PhraseRequest("gave it up", "He gave it up.", context="A week. He gave it up.")
+    p = OllamaProvider(
+        "http://ollama:11434/",
+        "m:1",
+        client=_recording({"translation": "x", "note": None, "base": None}, seen),
+        **style,
+    )
+    p.phrase(phrase)
+    p._client = _recording({"translation": "берег", "note": None, "sense": 1}, seen)
+    p.word(WORD)
+    options = {"temperature": 0, "num_ctx": 8192}
+    assert seen == [
+        {
+            "model": "m:1",
+            "messages": prompts.phrase_messages(phrase),
+            "stream": False,
+            "format": PHRASE_SCHEMA,
+            "options": options,
+        },
+        {
+            "model": "m:1",
+            "messages": prompts.word_messages(WORD),
+            "stream": False,
+            "format": WORD_SCHEMA,
+            "options": options,
+        },
+    ]
+    assert seen[0]["messages"][0]["role"] == "system"
+
+
+def _gemma(reply, seen: list | None = None) -> OllamaProvider:
+    return OllamaProvider(
+        "http://ollama:11434/",
+        "m:1",
+        client=_recording(reply, [] if seen is None else seen),
+        prompt_style="translategemma",
+    )
+
+
+def test_translategemma_template_is_exact() -> None:
+    assert prompts.TRANSLATEGEMMA_TEMPLATE == GEMMA_PROMPT + "{text}"
+
+
+def test_translategemma_phrase_body_and_answer() -> None:
+    seen: list = []
+    req = PhraseRequest("gave it up", "He gave it up.", context="Some context.")
+    answer = _gemma('  "бросил"\n', seen).phrase(req)
+    assert answer == PhraseAnswer("бросил", None, None, "ollama")
+    assert seen == [
+        {
+            "model": "m:1",
+            "messages": [{"role": "user", "content": GEMMA_PROMPT + "gave it up"}],
+            "stream": False,
+            "options": {"temperature": 0, "num_ctx": 8192},
+        }
+    ]
+
+
+@pytest.mark.parametrize("reply", ["", "  \n", '""', " « » "])
+def test_translategemma_empty_answer_is_bad(reply: str) -> None:
+    with pytest.raises(ProviderError) as e:
+        _gemma(reply).phrase(PhraseRequest("gave it up"))
+    assert e.value.code == "bad_response"
+
+
+def test_translategemma_word_sense_found() -> None:
+    seen: list = []
+    req = WordRequest("bank", "They sat on the bank.", senses=("банк", "Берег (реки)", "берег"))
+    answer = _gemma("берег", seen).word(req)
+    assert answer == WordAnswer("берег", None, 1, "ollama")
+    assert seen[0]["messages"] == [{"role": "user", "content": GEMMA_PROMPT + "bank"}]
+    assert "format" not in seen[0]
+
+
+def test_translategemma_word_sense_not_found() -> None:
+    answer = _gemma("«отмель»").word(WORD)
+    assert answer == WordAnswer("отмель", None, None, "ollama")
+    no_senses = WordRequest("bank", "They sat on the bank.")
+    assert _gemma("берег").word(no_senses).sense is None
+
+
+def test_translategemma_en_en_is_unavailable_without_request() -> None:
+    seen: list = []
+    with pytest.raises(ProviderError) as e:
+        _gemma("bank", seen).word(WordRequest("bank", "On the bank.", mode="en-en"))
+    assert e.value.code == "unavailable"
+    assert seen == []
+
+
+def test_unknown_prompt_style() -> None:
+    with pytest.raises(ValueError, match="OLLAMA_PROMPT.*'gemma'"):
+        OllamaProvider(prompt_style="gemma")
+    assert prompts.prompt_style(None) == "chat"
+    assert prompts.prompt_style(" translategemma ") == "translategemma"
+
+
+def test_cli_rejects_unknown_env_prompt(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setenv("OLLAMA_PROMPT", "gemma")
+    assert translate_main(["--no-dicts", "try", "phrase", "x"]) == 2
+    assert "OLLAMA_PROMPT" in capsys.readouterr().err
+
+
+def test_cli_prompt_flag_overrides_env(monkeypatch: pytest.MonkeyPatch) -> None:
+    seen: dict = {}
+
+    def fake_try(args) -> int:
+        seen["provider"] = translate_cli._provider(args)
+        seen["dicts"] = translate_cli._dicts(args)
+        return 0
+
+    monkeypatch.setenv("OLLAMA_PROMPT", "chat")
+    monkeypatch.setattr(translate_cli, "_try", fake_try)
+    assert translate_main(["--prompt", "translategemma", "try", "phrase", "x"]) == 0
+    assert seen["provider"].prompt_style == "translategemma"
+    assert seen["dicts"] is None
