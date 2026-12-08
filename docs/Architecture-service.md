@@ -284,7 +284,12 @@ SELECT pos, cefr, zipf, estimated FROM levels WHERE lemma = ?;
 
 ### 5.2. Провайдеры
 
-- **Ollama** (LLM, локально на Mac): `OLLAMA_URL` (по умолчанию `http://localhost:11434`), модель `OLLAMA_MODEL` (по умолчанию `qwen2.5:3b`). `POST /api/chat`, `stream: false`, `format` — JSON-схема ответа, `temperature: 0`. Таймаут 30 с.
+- **Ollama** (LLM, локально на Mac): `OLLAMA_URL` (по умолчанию `http://localhost:11434`), модель `OLLAMA_MODEL` (по умолчанию `translategemma-4b`, `hf.co/mradermacher/translategemma-4b-it-GGUF:Q4_K_M`). `POST /api/chat`, `stream: false`, `format` — JSON-схема ответа, `temperature: 0`. Таймаут 30 с.
+- **Стиль промпта Ollama** — флаг `OLLAMA_PROMPT`:
+  - `chat` (по умолчанию) — промпты из 5.3 и 5.6: системный промпт, `Context`, `Sentence`, `Senses`, словари, ответ в JSON.
+  - `translategemma` — для моделей TranslateGemma. Они обучены на одном шаблоне: одно сообщение пользователя «You are a professional English (en) to Russian (ru) translator… Please translate the following English text into Russian:», две пустые строки и текст. Ответ — только перевод, без JSON. На вопросы в свободной форме они отвечают хуже.
+  - В режиме `translategemma` модель переводит только `text` или `word`, а `sentence`, `context` и словари не получает. `note` и `base` — `null`. `sense` — индекс первого значения из `senses`, в котором встречается перевод (без учёта регистра); если такого нет, `null`. Для `mode: en-en` шаблон «English to English» не подходит: запрос `/word` в этом режиме сразу уходит в DeepL, как при ошибке Ollama.
+  - Стиль промпта входит в ключ кэша.
 - **DeepL** (запасной для фраз): ключ `DEEPL_API_KEY`; нет ключа — провайдер выключен. Таймаут 10 с.
 - Фраза: Ollama, при сбое — DeepL. Слово в контексте: только Ollama.
 
