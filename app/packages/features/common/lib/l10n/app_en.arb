@@ -181,7 +181,7 @@
     }
   },
   "settingsServiceAddress": "Service address",
-  "settingsSaveAddress": "Save address",
+  "settingsLearning": "Learning",
   "settingsDefaultMode": "Default lookup mode",
   "settingsModeEnRu": "EN → RU",
   "settingsModeEnEn": "EN → EN",
@@ -322,9 +322,15 @@
   "settingsLookupOrderHint": "Dictionaries are tried from the top until one has the word. Drag to reorder.",
   "settingsProviderOnline": "online",
   "settingsProviderOffline": "offline",
-  "settingsTranslation": "Translation",
-  "settingsTranslationHint": "Phrases and \"in context\" go through the service at the address from the Packs section. The DeepL key is needed only if the service is unavailable.",
-  "settingsServiceTokenHint": "Service token, used to access the translation service.",
+  "settingsService": "Service",
+  "settingsServiceHint": "Packs, phrase translation and \"in context\" come from this service. Leave the address empty to use {url}.",
+  "@settingsServiceHint": {
+    "placeholders": {
+      "url": {
+        "type": "String"
+      }
+    }
+  },
   "settingsServiceTokenLabel": "Service token",
   "settingsTokenReadFailed": "Cannot read the saved token.",
   "settingsTokenSaved": "Saved token: {token}",
@@ -353,7 +359,8 @@
       }
     }
   },
-  "settingsDeeplHint": "DeepL API key, used to translate phrases.",
+  "settingsDeepl": "DeepL (fallback)",
+  "settingsDeeplHint": "Translates phrases only when the service is unavailable.",
   "settingsKeyReadFailed": "Cannot read the saved key.",
   "settingsKeySaved": "Saved key: {key}",
   "@settingsKeySaved": {

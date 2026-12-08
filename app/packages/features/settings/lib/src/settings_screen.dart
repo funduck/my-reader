@@ -3,34 +3,20 @@ import 'dart:async';
 import 'package:core/domain_lookup.dart';
 import 'package:features_common/features_common.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:logging/logging.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'dictionaries_section.dart';
 import 'highlights_section.dart';
 import 'packs_section.dart';
 import 'reading_section.dart';
-import 'translation_section.dart';
-
-final Logger _log = Logger('SettingsScreen');
-
-/// Address of the service used when none is configured.
-const defaultServiceUrl = 'http://localhost:8080';
+import 'service_section.dart';
 
 /// Profile from storage, updated on every change.
 final StreamProvider<UserProfile> profileProvider = StreamProvider<UserProfile>(
   (ref) => ref.watch(profileRepositoryProvider).watch(),
 );
 
-/// Whether [text] is an http(s) address with a host.
-bool isValidServiceUrl(String text) {
-  final uri = Uri.tryParse(text);
-  return uri != null &&
-      (uri.scheme == 'http' || uri.scheme == 'https') &&
-      uri.host.isNotEmpty;
-}
-
-/// Settings: service address, mode, level, cheat sheet size and packs.
+/// Settings: reading, highlights, learning, service, packs and dictionaries.
 class SettingsScreen extends ConsumerWidget {
   /// Creates the screen.
   const new({super.key});
@@ -51,15 +37,9 @@ class SettingsScreen extends ConsumerWidget {
             const SizedBox(height: 24),
             HighlightsSection(highlights: p.highlights),
             const SizedBox(height: 24),
-            _ServiceUrlField(initial: p.serviceUrl),
+            _LearningSection(profile: p),
             const SizedBox(height: 24),
-            _ModeSetting(profile: p),
-            const SizedBox(height: 24),
-            _LevelSetting(profile: p),
-            const SizedBox(height: 24),
-            _ScopeSetting(profile: p),
-            const SizedBox(height: 24),
-            const TranslationSection(),
+            ServiceSection(serviceUrl: p.serviceUrl),
             const SizedBox(height: 24),
             const PacksSection(),
             const SizedBox(height: 24),
@@ -81,77 +61,27 @@ Future<void> _update(
   await repository.update(change);
 }
 
-class _ServiceUrlField extends ConsumerStatefulWidget {
-  const new({required this.initial});
+/// The "Learning" section: lookup mode, level and the cheat sheet piece.
+class _LearningSection extends StatelessWidget {
+  const new({required this.profile});
 
-  final String? initial;
-
-  @override
-  ConsumerState<_ServiceUrlField> createState() => _ServiceUrlFieldState();
-}
-
-class _ServiceUrlFieldState extends ConsumerState<_ServiceUrlField> {
-  late final TextEditingController _controller = TextEditingController(
-    text: widget.initial ?? '',
-  );
-  String? _error;
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  Future<void> _save() async {
-    final l10n = AppLocalizations.of(context);
-    final text = _controller.text.trim();
-    if (text.isNotEmpty && !isValidServiceUrl(text)) {
-      setState(() => _error = l10n.settingsServiceUrlInvalid);
-      return;
-    }
-    setState(() => _error = null);
-    try {
-      await _update(
-        ref,
-        (p) => p.copyWith(serviceUrl: () => text.isEmpty ? null : text),
-      );
-    } on Exception catch (e, s) {
-      _log.warning('Cannot save the service address', e, s);
-      if (mounted) {
-        setState(() => _error = l10n.settingsServiceUrlSaveFailed('$e'));
-      }
-    }
-  }
+  final UserProfile profile;
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    return Row(
+    return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Expanded(
-          child: TextField(
-            key: const Key('service-url'),
-            controller: _controller,
-            keyboardType: TextInputType.url,
-            autocorrect: false,
-            textInputAction: TextInputAction.done,
-            onSubmitted: (_) => unawaited(_save()),
-            decoration: InputDecoration(
-              labelText: l10n.settingsServiceAddress,
-              hintText: defaultServiceUrl,
-              errorText: _error,
-            ),
-          ),
+        Text(
+          AppLocalizations.of(context).settingsLearning,
+          style: Theme.of(context).textTheme.titleMedium,
         ),
-        const SizedBox(width: 12),
-        Padding(
-          padding: const EdgeInsets.only(top: 8),
-          child: FilledButton(
-            onPressed: () => unawaited(_save()),
-            child: Text(l10n.settingsSaveAddress),
-          ),
-        ),
+        const SizedBox(height: 12),
+        _ModeSetting(profile: profile),
+        const SizedBox(height: 16),
+        _LevelSetting(profile: profile),
+        const SizedBox(height: 16),
+        _ScopeSetting(profile: profile),
       ],
     );
   }

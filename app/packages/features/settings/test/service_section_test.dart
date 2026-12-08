@@ -27,7 +27,9 @@ void main() {
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           home: Scaffold(
-            body: SingleChildScrollView(child: TranslationSection()),
+            body: SingleChildScrollView(
+              child: ServiceSection(serviceUrl: null),
+            ),
           ),
         ),
       ),
@@ -193,9 +195,20 @@ void main() {
       expect(find.text('Enter the token'), findsOneWidget);
     });
 
-    testWidgets('the caption says the service goes first', (tester) async {
+    testWidgets('the captions say the service goes first', (tester) async {
       await pump(tester, FakeSecretStore());
-      expect(find.textContaining('through the service'), findsOneWidget);
+      expect(find.text('Service'), findsOneWidget);
+      expect(
+        find.textContaining(
+          'Leave the address empty to use $defaultServiceUrl',
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('DeepL (fallback)'), findsOneWidget);
+      expect(
+        find.textContaining('only when the service is unavailable'),
+        findsOneWidget,
+      );
     });
   });
 

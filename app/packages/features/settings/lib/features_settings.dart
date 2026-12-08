@@ -34,11 +34,13 @@ export 'src/packs_controller.dart';
 export 'src/packs_section.dart';
 export 'src/palette_colors.dart';
 export 'src/reading_section.dart';
-export 'src/settings_screen.dart';
-export 'src/translation_section.dart'
+export 'src/service_section.dart'
     show
-        TranslationSection,
+        ServiceSection,
         deeplKeyHelpUrl,
         deeplKeyProvider,
+        defaultServiceUrl,
+        isValidServiceUrl,
         maskedKey,
         serviceTokenProvider;
+export 'src/settings_screen.dart';

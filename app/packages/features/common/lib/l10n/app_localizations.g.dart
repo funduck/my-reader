@@ -592,11 +592,11 @@ abstract class AppLocalizations {
   /// **'Service address'**
   String get settingsServiceAddress;
 
-  /// No description provided for @settingsSaveAddress.
+  /// No description provided for @settingsLearning.
   ///
   /// In en, this message translates to:
-  /// **'Save address'**
-  String get settingsSaveAddress;
+  /// **'Learning'**
+  String get settingsLearning;
 
   /// No description provided for @settingsDefaultMode.
   ///
@@ -814,23 +814,17 @@ abstract class AppLocalizations {
   /// **'offline'**
   String get settingsProviderOffline;
 
-  /// No description provided for @settingsTranslation.
+  /// No description provided for @settingsService.
   ///
   /// In en, this message translates to:
-  /// **'Translation'**
-  String get settingsTranslation;
+  /// **'Service'**
+  String get settingsService;
 
-  /// No description provided for @settingsTranslationHint.
+  /// No description provided for @settingsServiceHint.
   ///
   /// In en, this message translates to:
-  /// **'Phrases and \"in context\" go through the service at the address from the Packs section. The DeepL key is needed only if the service is unavailable.'**
-  String get settingsTranslationHint;
-
-  /// No description provided for @settingsServiceTokenHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Service token, used to access the translation service.'**
-  String get settingsServiceTokenHint;
+  /// **'Packs, phrase translation and \"in context\" come from this service. Leave the address empty to use {url}.'**
+  String settingsServiceHint(String url);
 
   /// No description provided for @settingsServiceTokenLabel.
   ///
@@ -874,10 +868,16 @@ abstract class AppLocalizations {
   /// **'Cannot remove the token: {error}'**
   String settingsTokenRemoveFailed(String error);
 
+  /// No description provided for @settingsDeepl.
+  ///
+  /// In en, this message translates to:
+  /// **'DeepL (fallback)'**
+  String get settingsDeepl;
+
   /// No description provided for @settingsDeeplHint.
   ///
   /// In en, this message translates to:
-  /// **'DeepL API key, used to translate phrases.'**
+  /// **'Translates phrases only when the service is unavailable.'**
   String get settingsDeeplHint;
 
   /// No description provided for @settingsKeyReadFailed.
