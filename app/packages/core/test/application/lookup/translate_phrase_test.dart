@@ -168,6 +168,29 @@ void main() {
     expect(entry.at, DateTime.utc(2026, 1, 2));
   });
 
+  test('the context goes to the provider, the journal keeps the sentence '
+      '(T-167)', () async {
+    final s = scenario();
+    final outcome = await s(
+      text: 'he gave up',
+      sentence: 'Then he gave up.',
+      context: 'He tried for a week.\nThen he gave up.',
+      locator: _at,
+    ) as PhraseTranslated;
+
+    final query = provider.calls.single;
+    expect(query.sentence, 'Then he gave up.');
+    expect(query.context, 'He tried for a week.\nThen he gave up.');
+    expect(outcome.sentence, 'Then he gave up.');
+    expect(await s.record(outcome), isTrue);
+    expect(journal.items.single.sentence, 'Then he gave up.');
+  });
+
+  test('without a context the query has none', () async {
+    await scenario()(text: 'he gave up', sentence: 'S', locator: _at);
+    expect(provider.calls.single.context, isNull);
+  });
+
   test('record writes the note; no note is null', () async {
     provider.answer = const LookupResult(
       provider: ProviderId('service'),

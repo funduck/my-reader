@@ -84,6 +84,7 @@ void main() {
     required Map<String, String> secrets,
     required http.Response Function(http.Request) service,
     UserProfile? profile,
+    String? context,
   }) async {
     final fixture = await LookupFixture.create();
     final engine = _FakeEngine();
@@ -111,7 +112,12 @@ void main() {
       await tester.pump(const Duration(milliseconds: 100));
       if (i == 0) {
         engine.emit(
-          const TextSelected(text: phrase, at: at, sentence: fixtureParagraph),
+          TextSelected(
+            text: phrase,
+            at: at,
+            sentence: fixtureParagraph,
+            context: context,
+          ),
         );
       }
     }
@@ -136,6 +142,27 @@ void main() {
     final body = jsonDecode(request.body) as Map<String, Object?>;
     expect(body['text'], phrase);
     expect(body['sentence'], fixtureParagraph);
+    // Without neighbours the passage is the sentence itself.
+    expect(body['context'], fixtureParagraph);
+  });
+
+  testWidgets('the passage around the sentence goes to the service and, on '
+      'fallback, to DeepL (T-167)', (tester) async {
+    const passage = 'Before it.\n$fixtureParagraph';
+    final requests = await run(
+      tester,
+      secrets: {serviceToken: 'tok', deeplApiKey: 'k:fx'},
+      service: (_) => throw http.ClientException('connection refused'),
+      context: passage,
+    );
+
+    expect(find.text('подойди'), findsOneWidget);
+    final [service, deepl] = requests;
+    final serviceBody = jsonDecode(service.body) as Map<String, Object?>;
+    expect(serviceBody['sentence'], fixtureParagraph);
+    expect(serviceBody['context'], passage);
+    final deeplBody = jsonDecode(deepl.body) as Map<String, Object?>;
+    expect(deeplBody['context'], passage);
   });
 
   testWidgets('the address comes from the profile', (tester) async {

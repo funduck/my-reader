@@ -88,6 +88,52 @@ void main() {
       });
     });
 
+    test('context is sent trimmed (T-167)', () async {
+      late Map<String, Object?> body;
+      final p = _provider(
+        MockClient((r) async {
+          body = jsonDecode(r.body) as Map<String, Object?>;
+          return _ok('сдался');
+        }),
+      );
+      await p.lookup(
+        const LookupQuery(
+          text: 'give up',
+          mode: LookupMode.enRu,
+          sentence: 'Then he gave up.',
+          context: ' He tried for a week.\nThen he gave up. ',
+        ),
+      );
+      expect(body, {
+        'text': 'give up',
+        'sentence': 'Then he gave up.',
+        'context': 'He tried for a week.\nThen he gave up.',
+        'mode': 'en-ru',
+      });
+    });
+
+    test('blank context or one over 2000 characters is left out, the '
+        'request still goes', () async {
+      final bodies = <Map<String, Object?>>[];
+      final p = _provider(
+        MockClient((r) async {
+          bodies.add(jsonDecode(r.body) as Map<String, Object?>);
+          return _ok('x');
+        }),
+      );
+      for (final context in ['  ', 'я' * 2001, 'я' * 2000]) {
+        await p.lookup(
+          LookupQuery(
+            text: 'give up',
+            mode: LookupMode.enRu,
+            sentence: 'S.',
+            context: context,
+          ),
+        );
+      }
+      expect(bodies.map((b) => b.containsKey('context')), [false, false, true]);
+    });
+
     test('no sentence field when blank; null address is localhost', () async {
       late http.Request seen;
       final p = _provider(

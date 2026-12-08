@@ -46,8 +46,13 @@ final class PositionChanged extends ReaderEvent {
 /// A word and a phrase come the same way. It is never sent for an
 /// intermediate change of the selection.
 final class TextSelected extends ReaderEvent {
-  /// Creates the event.
-  const new({required this.text, required this.at, required this.sentence});
+  /// Creates the event; [context] defaults to [sentence].
+  const new({
+    required this.text,
+    required this.at,
+    required this.sentence,
+    String? context,
+  }) : context = context ?? sentence;
 
   /// Selected text as shown.
   final String text;
@@ -58,15 +63,22 @@ final class TextSelected extends ReaderEvent {
   /// The sentence that contains the selection, as context for history.
   final String sentence;
 
+  /// The passage around [sentence] (T-167): whole sentences before and after
+  /// it, possibly from neighbouring paragraphs of the chapter, paragraphs
+  /// joined by `\n`. Sent to online translators; not stored. Equal to
+  /// [sentence] when the engine adds no neighbours.
+  final String context;
+
   @override
   bool operator ==(Object other) =>
       other is TextSelected &&
       other.text == text &&
       other.at == at &&
-      other.sentence == sentence;
+      other.sentence == sentence &&
+      other.context == context;
 
   @override
-  int get hashCode => Object.hash(TextSelected, text, at, sentence);
+  int get hashCode => Object.hash(TextSelected, text, at, sentence, context);
 }
 
 /// The user reached the end of a chapter (basis for the chapter test, L-3).

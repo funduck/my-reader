@@ -130,6 +130,30 @@ void main() {
       expect(body['text'], ['give up']);
     });
 
+    test('the passage of the query goes as context instead of the sentence '
+        '(T-167)', () async {
+      final bodies = <Map<String, Object?>>[];
+      final p = _provider(
+        MockClient((r) async {
+          bodies.add(jsonDecode(r.body) as Map<String, Object?>);
+          return _ok('сдаваться');
+        }),
+      );
+      for (final context in [' He tried.\nHe did not give up. ', '  ']) {
+        await p.lookup(
+          LookupQuery(
+            text: 'give up',
+            mode: LookupMode.enRu,
+            sentence: 'He did not give up.',
+            context: context,
+          ),
+        );
+      }
+      expect(bodies.first['context'], 'He tried.\nHe did not give up.');
+      // A blank passage falls back to the sentence.
+      expect(bodies.last['context'], 'He did not give up.');
+    });
+
     test('a blank sentence is not sent', () async {
       late Map<String, Object?> body;
       final p = _provider(

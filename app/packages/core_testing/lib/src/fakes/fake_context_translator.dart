@@ -10,6 +10,7 @@ class ContextCall {
     required this.mode,
     this.lemma,
     this.senses = const [],
+    this.context,
   });
 
   /// The word as passed.
@@ -26,6 +27,9 @@ class ContextCall {
 
   /// The senses as passed.
   final List<String> senses;
+
+  /// The passage around the sentence as passed (T-167).
+  final String? context;
 }
 
 /// A [ContextTranslator] with a scripted answer, delay and failure.
@@ -65,6 +69,7 @@ class FakeContextTranslator implements ContextTranslator {
     required String sentence,
     required LookupMode mode,
     String? lemma,
+    String? context,
     List<String> senses = const [],
     CancelToken? cancel,
   }) async {
@@ -75,6 +80,7 @@ class FakeContextTranslator implements ContextTranslator {
         mode: mode,
         lemma: lemma,
         senses: List.unmodifiable(senses),
+        context: context,
       ),
     );
     cancel?.throwIfCancelled();

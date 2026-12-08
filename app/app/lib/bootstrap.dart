@@ -282,24 +282,27 @@ class StarDictDictionaries implements DictionaryLibrary {
 
 /// Opens the lookup sheet for a word the reader reports; the direction is the
 /// default of the profile, the sheet's "settings" button goes to settings.
+/// The passage around the sentence (T-167) goes to `LookupQuery.context`.
 LookupPresenter buildLookupPresenter(Ref ref) {
   return (
-    BuildContext context, {
+    BuildContext buildContext, {
     required String text,
     required Locator at,
     required String sentence,
+    String? context,
   }) async {
     final profile = await ref.read(profileRepositoryProvider).get();
-    if (!context.mounted) return;
+    if (!buildContext.mounted) return;
     await showLookupSheet(
-      context,
+      buildContext,
       LookupQuery(
         text: text,
         mode: profile.mode,
         sentence: sentence,
         locator: at,
+        context: context,
       ),
-      onOpenSettings: () => context.push(Routes.settings),
+      onOpenSettings: () => buildContext.push(Routes.settings),
     );
   };
 }

@@ -145,11 +145,13 @@ class TranslatePhrase {
 
   /// Translates [text] (trimmed) from English to Russian.
   ///
-  /// [sentence] is sent as context and stored; [locator] says where in the
-  /// book the phrase is.
+  /// [sentence] is sent as context and stored; [context] (the passage around
+  /// [sentence], T-167) goes to the provider in `LookupQuery.context` and is
+  /// not stored; [locator] says where in the book the phrase is.
   Future<PhraseOutcome> call({
     required String text,
     String? sentence,
+    String? context,
     Locator? locator,
     CancelToken? cancel,
   }) async {
@@ -163,6 +165,7 @@ class TranslatePhrase {
       mode: LookupMode.enRu,
       sentence: sentence,
       locator: locator,
+      context: context,
     );
     try {
       final result = await _provider.lookup(query, cancel: cancel);

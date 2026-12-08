@@ -310,6 +310,7 @@ void _contextTranslatorTests() {
         mode: LookupMode.enRu,
         lemma: 'bank',
         senses: const ['банк', 'берег'],
+        context: 'It was warm.\nOn the bank.',
       );
 
       expect(gloss, fake.gloss);
@@ -319,6 +320,7 @@ void _contextTranslatorTests() {
       expect(call.lemma, 'bank');
       expect(call.senses, ['банк', 'берег']);
       expect(call.mode, LookupMode.enRu);
+      expect(call.context, 'It was warm.\nOn the bank.');
     });
 
     test('throws the scripted failure', () async {

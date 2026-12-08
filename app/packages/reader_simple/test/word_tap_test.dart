@@ -1185,7 +1185,10 @@ void main() {
       expect(event.text, 'road');
       expect(event.sentence, first);
       expect(event.sentence, isNot(contains('and then')));
-      expect(h.analyzer.sentenceCalls, [first]);
+      // Each paragraph is split on its own; the next one only for the
+      // passage around the sentence (T-167).
+      expect(h.analyzer.sentenceCalls, [first, second]);
+      expect(event.context, '$first\n$second');
     });
 
     testWidgets('the start of a paragraph is not joined with the previous', (
@@ -1197,7 +1200,45 @@ void main() {
       final event = h.taps.single;
       expect(event.text, 'and');
       expect(event.sentence, 'and then he stopped.');
-      expect(h.analyzer.sentenceCalls, [second]);
+      expect(h.analyzer.sentenceCalls, [second, first]);
+      expect(event.context, '$first\n$second');
+    });
+  });
+
+  group('context around the selection (T-167)', () {
+    // Twelve three-word sentences in one paragraph.
+    final sentences = [for (var i = 0; i < 12; i++) 'Word$i one$i two$i.'];
+    final long = sentences.join(' ');
+
+    testWidgets('in a long paragraph the context is wider than the sentence', (
+      tester,
+    ) async {
+      final h = await _openText(tester, long, translate: true);
+      await _hold(tester, _centerOf(tester, 'Word0', 'one6'));
+
+      final event = h.taps.single;
+      expect(event.text, 'one6');
+      expect(event.sentence, sentences[6]);
+      expect(event.context, sentences.sublist(2, 11).join(' '));
+      expect(event.context.length, greaterThan(event.sentence.length));
+    });
+
+    testWidgets('a short paragraph takes its neighbours', (tester) async {
+      final h = await _openText(
+        tester,
+        '${sentences.sublist(0, 4).join(' ')}\n\n— Why?\n\n'
+        '${sentences.sublist(4, 8).join(' ')}',
+        translate: true,
+      );
+      await _hold(tester, _centerOf(tester, 'Why', 'Why'));
+
+      final event = h.taps.single;
+      expect(event.sentence, '— Why?');
+      expect(
+        event.context,
+        '${sentences.sublist(0, 4).join(' ')}\n— Why?\n'
+        '${sentences.sublist(4, 8).join(' ')}',
+      );
     });
   });
 

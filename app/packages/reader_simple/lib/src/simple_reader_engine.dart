@@ -7,6 +7,7 @@ import 'package:flutter/widgets.dart';
 import 'package:reader_api/reader_api.dart';
 
 import 'chapter_state.dart';
+import 'context_around.dart';
 import 'highlights.dart';
 import 'interactions.dart';
 import 'position.dart';
@@ -338,11 +339,19 @@ class SimpleReaderEngine implements ReaderEngine, TextInteractions {
     if (from >= to) return;
     final at = _locatorOf(target, from, to);
     if (at == null) return;
+    final (:sentence, :context) = selectionTexts(
+      _analyzer,
+      _chapter.value?.document,
+      target,
+      from,
+      to,
+    );
     _emit(
       TextSelected(
         text: text.substring(from, to),
         at: at,
-        sentence: sentenceAround(_analyzer, text, from, to),
+        sentence: sentence,
+        context: context,
       ),
     );
   }

@@ -234,8 +234,39 @@ void main() {
       expect(call.sentence, _sentence);
       expect(call.mode, LookupMode.enEn);
       expect(call.senses, ['to move enEn', 'to become', 'a turn']);
+      expect(call.context, isNull);
     },
   );
+
+  testWidgets('the passage around the sentence goes with the question, also '
+      'in the other mode (T-167)', (tester) async {
+    const passage = 'It was late.\nHe went to the bank.';
+    final fixture = _Fixture();
+    await fixture.open(
+      tester,
+      query: const LookupQuery(
+        text: 'went',
+        mode: LookupMode.enEn,
+        sentence: _sentence,
+        context: passage,
+      ),
+    );
+    await fixture.press(tester);
+    await tester.tap(_toggle);
+    await tester.pump();
+    await tester.pump();
+    await fixture.press(tester);
+
+    expect(fixture.translator.calls, hasLength(2));
+    for (final call in fixture.translator.calls) {
+      expect(call.sentence, _sentence);
+      expect(call.context, passage);
+    }
+    expect(fixture.translator.calls.map((c) => c.mode), [
+      LookupMode.enEn,
+      LookupMode.enRu,
+    ]);
+  });
 
   testWidgets('the answer: translation, note, source, the sense highlighted', (
     tester,
@@ -493,6 +524,30 @@ void main() {
         sentence: '  ',
       );
       expect(contextRequestFor(query: blank, outcome: outcome), isNull);
+    });
+
+    test('the context is trimmed, blank is none, and it is part of the '
+        'key (T-167)', () {
+      final outcome = answered(const [Sense(text: 'x')]);
+      LookupQuery withContext(String? context) => LookupQuery(
+        text: 'went',
+        mode: LookupMode.enEn,
+        sentence: _sentence,
+        context: context,
+      );
+      final wide = contextRequestFor(
+        query: withContext(' A.\nHe went to the bank. '),
+        outcome: outcome,
+      )!;
+      expect(wide.context, 'A.\nHe went to the bank.');
+      expect(wide.sentence, _sentence);
+      expect(
+        contextRequestFor(query: withContext('  '), outcome: outcome)!.context,
+        isNull,
+      );
+      final plain = contextRequestFor(query: _query, outcome: outcome);
+      expect(plain!.context, isNull);
+      expect(wide, isNot(plain));
     });
 
     test('equal articles are equal requests', () {

@@ -17,8 +17,9 @@ const _maxSenseLength = 300;
 ///
 /// `senses` are cut to 30 strings of 300 characters; a `word` over 100 or a
 /// `sentence` over 1000 characters is not sent: the call fails with
-/// `ProviderUnavailable('other: ...')`. `ContextGloss.provider` is
-/// `service/<provider>`; `at` comes from the clock (`ExplainInContext`
+/// `ProviderUnavailable('other: ...')`. `context` (T-167) is sent trimmed
+/// when it is not blank and fits 2000 characters; a longer one is left out.
+/// `ContextGloss.provider` is `service/<provider>`; `at` comes from the clock (`ExplainInContext`
 /// replaces it anyway). Failures are the same as for `ServicePhraseProvider`.
 /// The token is never logged or put into a message.
 class ServiceContextTranslator implements ContextTranslator {
@@ -52,6 +53,7 @@ class ServiceContextTranslator implements ContextTranslator {
     required String sentence,
     required LookupMode mode,
     String? lemma,
+    String? context,
     List<String> senses = const [],
     CancelToken? cancel,
   }) async {
@@ -64,10 +66,12 @@ class ServiceContextTranslator implements ContextTranslator {
       );
     }
     final base = lemma?.trim();
+    final passage = contextField(context);
     final doc = await _transport.post('/api/v1/word', {
       'word': w,
       if (base != null && base.isNotEmpty) 'lemma': base,
       'sentence': s,
+      'context': ?passage,
       'senses': [
         for (final sense in senses.take(_maxSenses))
           clip(sense, _maxSenseLength),

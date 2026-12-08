@@ -22,6 +22,7 @@ final class ContextRequest {
     required this.mode,
     this.lemma,
     this.senses = const [],
+    this.context,
   });
 
   /// The word as selected.
@@ -32,6 +33,10 @@ final class ContextRequest {
 
   /// The sentence the word stands in.
   final String sentence;
+
+  /// The passage around [sentence] (T-167), or `null`; sent with the
+  /// question, not stored.
+  final String? context;
 
   /// Mode the sheet shows; the answer comes in its language.
   final LookupMode mode;
@@ -46,12 +51,13 @@ final class ContextRequest {
       other.word == word &&
       other.lemma == lemma &&
       other.sentence == sentence &&
+      other.context == context &&
       other.mode == mode &&
       listEquals(other.senses, senses);
 
   @override
   int get hashCode =>
-      Object.hash(word, lemma, sentence, mode, Object.hashAll(senses));
+      Object.hash(word, lemma, sentence, context, mode, Object.hashAll(senses));
 }
 
 /// Plain text of a sense: HTML tags are removed through [SimpleHtml]'s parser.
@@ -73,10 +79,12 @@ ContextRequest? contextRequestFor({
   final word = query.text.trim();
   if (sentence.isEmpty || word.isEmpty) return null;
   final headword = outcome.result.headword?.trim();
+  final context = query.context?.trim();
   return ContextRequest(
     word: word,
     lemma: headword == null || headword.isEmpty ? null : headword,
     sentence: sentence,
+    context: context == null || context.isEmpty ? null : context,
     mode: query.mode,
     senses: [
       for (final sense in outcome.result.senses.take(maxContextSenses))

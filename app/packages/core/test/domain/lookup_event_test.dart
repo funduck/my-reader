@@ -49,4 +49,31 @@ void main() {
       expect(copy.copyWith(), copy);
     });
   });
+
+  test('LookupQuery: context is optional and part of equality (T-167)', () {
+    const plain = LookupQuery(text: 'bank', mode: LookupMode.enRu);
+    const withContext = LookupQuery(
+      text: 'bank',
+      mode: LookupMode.enRu,
+      context: 'A. The bank.',
+    );
+    expect(plain.context, isNull);
+    expect(withContext, isNot(plain));
+    expect(
+      withContext,
+      const LookupQuery(
+        text: 'bank',
+        mode: LookupMode.enRu,
+        context: 'A. The bank.',
+      ),
+    );
+    expect(
+      withContext.hashCode,
+      const LookupQuery(
+        text: 'bank',
+        mode: LookupMode.enRu,
+        context: 'A. The bank.',
+      ).hashCode,
+    );
+  });
 }

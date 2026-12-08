@@ -16,6 +16,7 @@ class _Translator implements ContextTranslator {
     required String sentence,
     required LookupMode mode,
     String? lemma,
+    String? context,
     List<String> senses = const [],
     CancelToken? cancel,
   }) async {
@@ -23,6 +24,7 @@ class _Translator implements ContextTranslator {
       'word': word,
       'lemma': lemma,
       'sentence': sentence,
+      'context': context,
       'senses': senses,
       'mode': mode,
       'cancel': cancel,
@@ -74,6 +76,28 @@ void main() {
     expect(call['senses'], ['банк', 'берег']);
     expect(call['mode'], LookupMode.enRu);
     expect(call['cancel'], same(cancel));
+    expect(call['context'], isNull);
+  });
+
+  test('the context goes to the translator trimmed (T-167)', () async {
+    await scenario()(
+      word: 'bank',
+      sentence: 'They sat on the bank.',
+      context: ' It was warm.\nThey sat on the bank. ',
+      mode: LookupMode.enRu,
+    );
+    await scenario()(
+      word: 'bank',
+      sentence: 'They sat on the bank.',
+      context: '  ',
+      mode: LookupMode.enRu,
+    );
+
+    expect(translator.calls.map((c) => c['context']), [
+      'It was warm.\nThey sat on the bank.',
+      null,
+    ]);
+    expect(translator.calls.first['sentence'], 'They sat on the bank.');
   });
 
   group('failures are values', () {
@@ -263,6 +287,7 @@ class _Slow implements ContextTranslator {
     required String sentence,
     required LookupMode mode,
     String? lemma,
+    String? context,
     List<String> senses = const [],
     CancelToken? cancel,
   }) async {

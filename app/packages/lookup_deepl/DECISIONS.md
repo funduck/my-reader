@@ -6,3 +6,4 @@
 - Ошибки: `ProviderUnavailable` с кодом в начале `message` — `no_key`, `network`, `timeout`, `bad_key` (403), `quota` (456), `rate_limit` (429), `server_error` (5xx), `http_<код>`, `bad_response`, `unsupported_mode`; пустой перевод — `LookupNotFound`. Ключ не попадает ни в лог, ни в `message`. Клиент `http.Client` принадлежит вызывающему, `close()` у провайдера нет.
 - Отмена: `CancelToken` проверяется до запроса, после ключа и после ответа, а во время запроса — опросом раз в 20 мс; HTTP-запрос при этом не обрывается (`package:http` не умеет), ответ отбрасывается. Таймаут 10 с покрывает запрос вместе с телом ответа.
 - Тесты — только `MockClient` из `package:http/testing.dart`, в настоящий DeepL не ходят.
+- Отрывок (T-167): в поле `context` DeepL идёт `LookupQuery.context` (обрезан), если он не пустой, иначе `sentence` как раньше; пределов длины у адаптера нет.
