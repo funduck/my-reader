@@ -250,18 +250,58 @@ class _OutcomeBody extends ConsumerWidget {
             query: query,
             onOpenSettings: onOpenSettings,
           ),
-          LookupUnanswered(isNotFound: true) => Message(
-            text: l10n.lookupNothingFound(query.text),
-          ),
-          LookupUnanswered() => Message(
-            text: l10n.lookupNoDictionary,
-            action: FilledButton(
-              onPressed: onOpenSettings,
-              child: Text(l10n.commonOpenSettings),
-            ),
+          // No article: the word goes to the phrase provider (the service
+          // LLM) at once, under the note why.
+          LookupUnanswered(:final isNotFound) => _NoArticle(
+            query: query,
+            note: isNotFound
+                ? Text(l10n.lookupNothingFound(query.text))
+                : Row(
+                    children: [
+                      Expanded(child: Text(l10n.lookupNoDictionary)),
+                      TextButton(
+                        onPressed: onOpenSettings,
+                        child: Text(l10n.commonOpenSettings),
+                      ),
+                    ],
+                  ),
+            onOpenSettings: onOpenSettings,
           ),
         },
       ),
     };
+  }
+}
+
+/// A word no dictionary answered: a small note, then the translation by the
+/// phrase provider, asked without a tap.
+class _NoArticle extends StatelessWidget {
+  const new({
+    required this.query,
+    required this.note,
+    required this.onOpenSettings,
+  });
+
+  final LookupQuery query;
+  final Widget note;
+  final VoidCallback? onOpenSettings;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Column(
+      key: const Key('lookup-no-article'),
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        DefaultTextStyle.merge(
+          style: theme.textTheme.bodySmall?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
+          child: note,
+        ),
+        const SizedBox(height: 8),
+        PhraseResult(query: query, onOpenSettings: onOpenSettings),
+      ],
+    );
   }
 }

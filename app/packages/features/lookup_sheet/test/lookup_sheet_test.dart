@@ -4,6 +4,7 @@ import 'package:core/application.dart';
 import 'package:core/domain_books.dart';
 import 'package:core/domain_lookup.dart';
 import 'package:core/ports.dart';
+import 'package:core_testing/core_testing.dart';
 import 'package:features_common/features_common.dart';
 import 'package:features_common/testing.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -121,6 +122,23 @@ LookupOutcome _unanswered(List<ProviderAttempt> attempts) => LookupUnanswered(
 
 late TermSupport support;
 
+const _llmId = ProviderId('service/ollama');
+
+final _llm = FakeLookupProvider(
+  id: _llmId,
+  info: const ProviderInfo(
+    name: 'Service',
+    isOnline: true,
+    modes: {LookupMode.enRu},
+  ),
+  answers: const {
+    'ephemeral': LookupResult(
+      provider: _llmId,
+      senses: [Sense(text: 'мимолётный')],
+    ),
+  },
+);
+
 /// Pumps a page whose button opens the sheet.
 Future<_FakeSelection> _open(
   WidgetTester tester,
@@ -134,6 +152,10 @@ Future<_FakeSelection> _open(
         lookupSelectionProvider.overrideWithValue(selection),
         ...support.overrides(),
         lookupProvidersProvider.overrideWithValue([_FakeProvider()]),
+        // The service LLM: asked when no dictionary has the word.
+        phraseProviderProvider.overrideWithValue(_llm),
+        phraseJournalProvider.overrideWithValue(FakePhraseJournal()),
+        clockProvider.overrideWithValue(FakeClock(DateTime.utc(2026, 3))),
       ],
       child: MaterialApp(
         localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -284,6 +306,33 @@ void main() {
 
     expect(find.text('Nothing found for "ephemeral".'), findsOneWidget);
     expect(find.text('Open settings'), findsNothing);
+  });
+
+  testWidgets('asks the service LLM at once when no dictionary has the word', (
+    tester,
+  ) async {
+    final calls = _llm.calls.length;
+    await _open(
+      tester,
+      () async => _unanswered(const [
+        ProviderAttempt(_providerId, AttemptFailure.notFound),
+      ]),
+    );
+    await tester.pumpAndSettle();
+
+    expect(_llm.calls.length, calls + 1);
+    expect(find.text('мимолётный'), findsOneWidget);
+    expect(find.text(englishStrings.lookupPhraseProviderServiceLlm), findsOne);
+  });
+
+  testWidgets('asks the service LLM when there is no dictionary', (
+    tester,
+  ) async {
+    await _open(tester, () async => _unanswered(const []));
+    await tester.pumpAndSettle();
+
+    expect(find.text(englishStrings.lookupNoDictionary), findsOneWidget);
+    expect(find.text('мимолётный'), findsOneWidget);
   });
 
   testWidgets('shows "no dictionary" with a settings button', (tester) async {

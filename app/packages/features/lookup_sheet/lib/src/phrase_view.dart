@@ -28,50 +28,66 @@ class PhraseView extends ConsumerWidget {
   final ScrollController? scrollController;
 
   @override
+  Widget build(BuildContext context, WidgetRef ref) => SheetFrame(
+    controller: scrollController,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          query.text.trim(),
+          maxLines: 3,
+          overflow: TextOverflow.ellipsis,
+          style: Theme.of(context).textTheme.headlineSmall,
+        ),
+        const SizedBox(height: 4),
+        PhraseResult(query: query, onOpenSettings: onOpenSettings),
+      ],
+    ),
+  );
+}
+
+/// The translation of [query] by the phrase provider (the service or DeepL):
+/// skeleton, answer or failure. The answer goes to the phrase journal after
+/// 2 s on screen.
+///
+/// Used by [PhraseView] and under a word the dictionaries do not know.
+class PhraseResult extends ConsumerWidget {
+  /// Creates the result of [query].
+  const new({required this.query, required this.onOpenSettings, super.key});
+
+  /// What is translated.
+  final LookupQuery query;
+
+  /// Called by the settings button when no translator is available.
+  final VoidCallback? onOpenSettings;
+
+  @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final outcome = ref.watch(phraseOutcomeProvider(query));
     void retry() => ref.invalidate(phraseOutcomeProvider(query));
-    return SheetFrame(
-      controller: scrollController,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            query.text.trim(),
-            maxLines: 3,
-            overflow: TextOverflow.ellipsis,
-            style: Theme.of(context).textTheme.headlineSmall,
-          ),
-          const SizedBox(height: 4),
-          switch (outcome) {
-            AsyncLoading() => const Skeleton(),
-            AsyncError() => Message(
-              text: l10n.lookupSomethingWrong,
-              action: TextButton(
-                onPressed: retry,
-                child: Text(l10n.commonRetry),
-              ),
-            ),
-            AsyncData(:final value) => switch (value) {
-              PhraseTranslated() => RecordAfterView(
-                key: ValueKey(value.id),
-                record: () async {
-                  await ref.read(translatePhraseProvider).record(value);
-                },
-                child: _PhraseAnswer(outcome: value),
-              ),
-              PhraseFailed(:final kind) => _PhraseFailure(
-                kind: kind,
-                onRetry: retry,
-                onOpenSettings: onOpenSettings,
-              ),
-            },
-          },
-        ],
+    return switch (outcome) {
+      AsyncLoading() => const Skeleton(),
+      AsyncError() => Message(
+        text: l10n.lookupSomethingWrong,
+        action: TextButton(onPressed: retry, child: Text(l10n.commonRetry)),
       ),
-    );
+      AsyncData(:final value) => switch (value) {
+        PhraseTranslated() => RecordAfterView(
+          key: ValueKey(value.id),
+          record: () async {
+            await ref.read(translatePhraseProvider).record(value);
+          },
+          child: _PhraseAnswer(outcome: value),
+        ),
+        PhraseFailed(:final kind) => _PhraseFailure(
+          kind: kind,
+          onRetry: retry,
+          onOpenSettings: onOpenSettings,
+        ),
+      },
+    };
   }
 }
 
