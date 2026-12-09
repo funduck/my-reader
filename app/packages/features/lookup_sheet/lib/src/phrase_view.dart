@@ -141,6 +141,7 @@ class _PhraseFailure extends StatelessWidget {
       PhraseFailureKind.tooLong => l10n.lookupPhraseTooLong,
       PhraseFailureKind.badToken => l10n.lookupPhraseBadToken,
       PhraseFailureKind.serviceDisabled => l10n.lookupPhraseServiceDisabled,
+      PhraseFailureKind.turnedOff => l10n.lookupPhraseTurnedOff,
     };
     final settings = FilledButton(
       onPressed: onOpenSettings,
@@ -155,7 +156,7 @@ class _PhraseFailure extends StatelessWidget {
           spacing: 8,
           children: [settings, retry],
         ),
-        PhraseFailureKind.badToken => settings,
+        PhraseFailureKind.badToken || PhraseFailureKind.turnedOff => settings,
         PhraseFailureKind.notFound || PhraseFailureKind.tooLong => null,
         _ => retry,
       },

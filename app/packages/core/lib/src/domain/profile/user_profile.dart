@@ -39,6 +39,8 @@ final class UserProfile {
     this.cheatSheetLimit = defaultCheatSheetLimit,
     this.providerOrder = const [],
     this.serviceUrl,
+    this.serviceEnabled = true,
+    this.deeplEnabled = true,
     this.display = const DisplayPrefs(),
     this.highlights = const HighlightPrefs(),
     this.lastScreen,
@@ -61,6 +63,8 @@ final class UserProfile {
             ]
           : const [],
       serviceUrl: url is String && url.isNotEmpty ? url : null,
+      serviceEnabled: json['serviceEnabled'] != false,
+      deeplEnabled: json['deeplEnabled'] != false,
       display: DisplayPrefs.fromJson(json['display']),
       highlights: HighlightPrefs.fromJson(json['highlights']),
       lastScreen: LastScreen.fromJson(json['lastScreen']),
@@ -86,6 +90,13 @@ final class UserProfile {
   /// Address of the service, if configured.
   final String? serviceUrl;
 
+  /// Whether phrases and "in context" are asked from the service. Packs are
+  /// downloaded from it either way.
+  final bool serviceEnabled;
+
+  /// Whether phrases are translated with the user's own DeepL key.
+  final bool deeplEnabled;
+
   /// How the reader looks.
   final DisplayPrefs display;
 
@@ -104,6 +115,8 @@ final class UserProfile {
     int? cheatSheetLimit,
     List<ProviderId>? providerOrder,
     String? Function()? serviceUrl,
+    bool? serviceEnabled,
+    bool? deeplEnabled,
     DisplayPrefs? display,
     HighlightPrefs? highlights,
     LastScreen? Function()? lastScreen,
@@ -114,6 +127,8 @@ final class UserProfile {
     cheatSheetLimit: cheatSheetLimit ?? this.cheatSheetLimit,
     providerOrder: providerOrder ?? this.providerOrder,
     serviceUrl: serviceUrl != null ? serviceUrl() : this.serviceUrl,
+    serviceEnabled: serviceEnabled ?? this.serviceEnabled,
+    deeplEnabled: deeplEnabled ?? this.deeplEnabled,
     display: display ?? this.display,
     highlights: highlights ?? this.highlights,
     lastScreen: lastScreen != null ? lastScreen() : this.lastScreen,
@@ -127,6 +142,8 @@ final class UserProfile {
     'cheatSheetLimit': cheatSheetLimit,
     'providerOrder': [for (final p in providerOrder) p.value],
     'serviceUrl': serviceUrl,
+    'serviceEnabled': serviceEnabled,
+    'deeplEnabled': deeplEnabled,
     'display': display.toJson(),
     'highlights': highlights.toJson(),
     'lastScreen': lastScreen?.toJson(),
@@ -140,6 +157,8 @@ final class UserProfile {
         other.scope != scope ||
         other.cheatSheetLimit != cheatSheetLimit ||
         other.serviceUrl != serviceUrl ||
+        other.serviceEnabled != serviceEnabled ||
+        other.deeplEnabled != deeplEnabled ||
         other.display != display ||
         other.highlights != highlights ||
         other.lastScreen != lastScreen ||
@@ -159,6 +178,8 @@ final class UserProfile {
     scope,
     cheatSheetLimit,
     serviceUrl,
+    serviceEnabled,
+    deeplEnabled,
     display,
     highlights,
     lastScreen,

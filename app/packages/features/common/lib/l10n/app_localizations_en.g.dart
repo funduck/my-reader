@@ -231,6 +231,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get lookupPhraseServiceDisabled => 'The service has no token set';
 
   @override
+  String get lookupPhraseTurnedOff =>
+      'Phrase translation is turned off in settings.';
+
+  @override
   String get lookupPhraseProviderServiceLlm => 'LLM (service)';
 
   @override
@@ -266,6 +270,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get lookupContextDisabled => 'The service has no token set.';
+
+  @override
+  String get lookupContextTurnedOff => 'The service is turned off in settings.';
 
   @override
   String get lookupContextServerError =>
@@ -482,6 +489,16 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsDeepl => 'DeepL (fallback)';
+
+  @override
+  String get settingsDeeplEnabled => 'Use DeepL';
+
+  @override
+  String get settingsServiceEnabled => 'Translate through the service';
+
+  @override
+  String get settingsServiceEnabledHint =>
+      'Phrases and \"in context\". Packs download from the service either way.';
 
   @override
   String get settingsDeeplHint =>

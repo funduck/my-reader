@@ -37,6 +37,9 @@ enum PhraseFailureKind {
   /// The service has no token set, so its online API is off
   /// (`service_disabled`, HTTP 503 `api_disabled`).
   serviceDisabled,
+
+  /// The user turned the provider off in settings (`off`).
+  turnedOff,
 }
 
 /// Reads the code a provider puts at the start of `ProviderUnavailable`.
@@ -59,5 +62,6 @@ PhraseFailureKind phraseFailureKindOf(String? message) =>
       'server_error' => PhraseFailureKind.serverError,
       'bad_token' => PhraseFailureKind.badToken,
       'service_disabled' => PhraseFailureKind.serviceDisabled,
+      'off' => PhraseFailureKind.turnedOff,
       _ => PhraseFailureKind.other,
     };

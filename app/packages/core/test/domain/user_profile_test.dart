@@ -48,6 +48,22 @@ void main() {
       expect(profile.providerOrder, isEmpty);
       expect(profile.serviceUrl, isNull);
       expect(profile.cheatSheetLimit, 10);
+      expect(profile.serviceEnabled, isTrue);
+      expect(profile.deeplEnabled, isTrue);
+    });
+
+    test('provider switches round-trip; anything but false is on', () {
+      const off = UserProfile(serviceEnabled: false, deeplEnabled: false);
+      expect(UserProfile.fromJson(_roundTrip(off.toJson())), off);
+      expect(off, isNot(const UserProfile()));
+      expect(
+        UserProfile.fromJson(const {'serviceEnabled': 'no', 'deeplEnabled': 0}),
+        const UserProfile(),
+      );
+      expect(
+        const UserProfile().copyWith(deeplEnabled: false).deeplEnabled,
+        isFalse,
+      );
     });
 
     test('empty JSON gives defaults', () {

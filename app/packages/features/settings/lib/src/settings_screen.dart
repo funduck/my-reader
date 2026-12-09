@@ -39,7 +39,11 @@ class SettingsScreen extends ConsumerWidget {
             const SizedBox(height: 24),
             _LearningSection(profile: p),
             const SizedBox(height: 24),
-            ServiceSection(serviceUrl: p.serviceUrl),
+            ServiceSection(
+              serviceUrl: p.serviceUrl,
+              serviceEnabled: p.serviceEnabled,
+              deeplEnabled: p.deeplEnabled,
+            ),
             const SizedBox(height: 24),
             const PacksSection(),
             const SizedBox(height: 24),

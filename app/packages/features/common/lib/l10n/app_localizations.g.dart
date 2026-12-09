@@ -478,6 +478,12 @@ abstract class AppLocalizations {
   /// **'The service has no token set'**
   String get lookupPhraseServiceDisabled;
 
+  /// No description provided for @lookupPhraseTurnedOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Phrase translation is turned off in settings.'**
+  String get lookupPhraseTurnedOff;
+
   /// No description provided for @lookupPhraseProviderServiceLlm.
   ///
   /// In en, this message translates to:
@@ -543,6 +549,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The service has no token set.'**
   String get lookupContextDisabled;
+
+  /// No description provided for @lookupContextTurnedOff.
+  ///
+  /// In en, this message translates to:
+  /// **'The service is turned off in settings.'**
+  String get lookupContextTurnedOff;
 
   /// No description provided for @lookupContextServerError.
   ///
@@ -873,6 +885,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'DeepL (fallback)'**
   String get settingsDeepl;
+
+  /// No description provided for @settingsDeeplEnabled.
+  ///
+  /// In en, this message translates to:
+  /// **'Use DeepL'**
+  String get settingsDeeplEnabled;
+
+  /// No description provided for @settingsServiceEnabled.
+  ///
+  /// In en, this message translates to:
+  /// **'Translate through the service'**
+  String get settingsServiceEnabled;
+
+  /// No description provided for @settingsServiceEnabledHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Phrases and \"in context\". Packs download from the service either way.'**
+  String get settingsServiceEnabledHint;
 
   /// No description provided for @settingsDeeplHint.
   ///

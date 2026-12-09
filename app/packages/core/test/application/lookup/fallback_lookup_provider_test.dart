@@ -151,6 +151,38 @@ void main() {
     );
   });
 
+  test('off + no_key: no_key, a turned-off provider says the least', () async {
+    service.failure = const ProviderUnavailable('off: service');
+    deepl.failure = const ProviderUnavailable('no_key');
+
+    await expectLater(
+      both().lookup(_query),
+      throwsA(
+        isA<ProviderUnavailable>().having(
+          (e) => e.message,
+          'message',
+          'no_key',
+        ),
+      ),
+    );
+  });
+
+  test('off + network: network', () async {
+    service.failure = const ProviderUnavailable('off: service');
+    deepl.failure = const ProviderUnavailable('network');
+
+    await expectLater(
+      both().lookup(_query),
+      throwsA(
+        isA<ProviderUnavailable>().having(
+          (e) => e.message,
+          'message',
+          'network',
+        ),
+      ),
+    );
+  });
+
   test("id and info are the first provider's", () {
     final fallback = both();
 

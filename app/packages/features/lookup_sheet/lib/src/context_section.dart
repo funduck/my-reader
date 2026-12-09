@@ -76,6 +76,7 @@ String contextFailureText(AppLocalizations l10n, PhraseFailureKind kind) =>
       PhraseFailureKind.quota ||
       PhraseFailureKind.rateLimit => l10n.lookupContextRateLimit,
       PhraseFailureKind.serviceDisabled => l10n.lookupContextDisabled,
+      PhraseFailureKind.turnedOff => l10n.lookupContextTurnedOff,
       PhraseFailureKind.serverError => l10n.lookupContextServerError,
       PhraseFailureKind.notFound => l10n.lookupContextNotFound,
       PhraseFailureKind.other ||
@@ -193,7 +194,8 @@ class _Failure extends StatelessWidget {
     final needsSettings =
         kind == PhraseFailureKind.noKey ||
         kind == PhraseFailureKind.badKey ||
-        kind == PhraseFailureKind.badToken;
+        kind == PhraseFailureKind.badToken ||
+        kind == PhraseFailureKind.turnedOff;
     return Message(
       text: contextFailureText(l10n, kind),
       action: Wrap(

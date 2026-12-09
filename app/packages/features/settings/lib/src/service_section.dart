@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:core/domain_lookup.dart';
 import 'package:core/ports.dart';
 import 'package:features_common/features_common.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -38,21 +39,48 @@ final FutureProvider<String?> serviceTokenProvider =
       (ref) => ref.watch(secretStoreProvider).read(serviceToken),
     );
 
-/// The "Service" section: the service address and token, then the DeepL key
-/// as the fallback for phrases.
+/// Saves a profile change; a failure is only logged.
+Future<void> _updateProfile(
+  WidgetRef ref,
+  UserProfile Function(UserProfile) change,
+) async {
+  try {
+    await ref.read(profileRepositoryProvider).update(change);
+  } on Object catch (e, s) {
+    _log.severe('Cannot save the translation switches', e, s);
+  }
+}
+
+/// The "Service" section: the service switch, address and token, then the
+/// DeepL switch and key as the fallback for phrases.
+///
+/// The switches are written to the profile at once. A switched-off provider is
+/// skipped when a phrase or a word in context is translated; its fields stay
+/// editable.
 ///
 /// The address lives in the profile. The token and the key live only in the
 /// `SecretStore`; they are never logged and never put in the profile. Once
 /// saved, the screen shows only their last four characters.
-class ServiceSection extends StatelessWidget {
-  /// Creates the section with the saved [serviceUrl].
-  const new({required this.serviceUrl, super.key});
+class ServiceSection extends ConsumerWidget {
+  /// Creates the section with the saved [serviceUrl] and switches.
+  const new({
+    required this.serviceUrl,
+    this.serviceEnabled = true,
+    this.deeplEnabled = true,
+    super.key,
+  });
 
   /// Address from the profile, `null` for [defaultServiceUrl].
   final String? serviceUrl;
 
+  /// Whether phrases and "in context" go through the service.
+  final bool serviceEnabled;
+
+  /// Whether DeepL with the user's key is used for phrases.
+  final bool deeplEnabled;
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final l10n = AppLocalizations.of(context);
     return Column(
@@ -63,6 +91,16 @@ class ServiceSection extends StatelessWidget {
         Text(
           l10n.settingsServiceHint(defaultServiceUrl),
           style: theme.textTheme.bodySmall,
+        ),
+        SwitchListTile(
+          key: const Key('service-enabled'),
+          contentPadding: EdgeInsets.zero,
+          title: Text(l10n.settingsServiceEnabled),
+          subtitle: Text(l10n.settingsServiceEnabledHint),
+          value: serviceEnabled,
+          onChanged: (v) => unawaited(
+            _updateProfile(ref, (p) => p.copyWith(serviceEnabled: v)),
+          ),
         ),
         const SizedBox(height: 8),
         _ServiceUrlField(initial: serviceUrl),
@@ -85,6 +123,15 @@ class ServiceSection extends StatelessWidget {
         Text(l10n.settingsDeepl, style: theme.textTheme.titleSmall),
         const SizedBox(height: 8),
         Text(l10n.settingsDeeplHint, style: theme.textTheme.bodySmall),
+        SwitchListTile(
+          key: const Key('deepl-enabled'),
+          contentPadding: EdgeInsets.zero,
+          title: Text(l10n.settingsDeeplEnabled),
+          value: deeplEnabled,
+          onChanged: (v) => unawaited(
+            _updateProfile(ref, (p) => p.copyWith(deeplEnabled: v)),
+          ),
+        ),
         const SizedBox(height: 8),
         SecretField(
           secretKey: deeplApiKey,

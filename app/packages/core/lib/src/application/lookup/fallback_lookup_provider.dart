@@ -14,9 +14,10 @@ import 'phrase_failure_kind.dart';
 /// support the query's mode are asked. A provider that throws
 /// `ProviderUnavailable` passes the query on; `LookupNotFound` and
 /// `CancelledException` end the search at once. When all are unavailable, the
-/// thrown failure is the one of the first provider whose code is not `no_key`
-/// (a missing key says less than a real network error); if every code is
-/// `no_key`, the first failure. [id] and [info] are the first provider's.
+/// thrown failure is the one of the first provider whose code is neither
+/// `no_key` nor `off` (a missing key says less than a real network error);
+/// else the first `no_key` (a provider turned off in settings says the least);
+/// else the first failure. [id] and [info] are the first provider's.
 class FallbackLookupProvider implements LookupProvider {
   /// Creates the provider over [providers], in the order they are asked.
   ///
@@ -51,9 +52,13 @@ class FallbackLookupProvider implements LookupProvider {
     if (failures.isEmpty) {
       throw ProviderUnavailable('other: no provider supports ${query.mode}');
     }
+    String? code(ProviderUnavailable e) => providerFailureCode(e.message);
     throw failures.firstWhere(
-      (e) => providerFailureCode(e.message) != 'no_key',
-      orElse: () => failures.first,
+      (e) => code(e) != 'no_key' && code(e) != 'off',
+      orElse: () => failures.firstWhere(
+        (e) => code(e) == 'no_key',
+        orElse: () => failures.first,
+      ),
     );
   }
 }

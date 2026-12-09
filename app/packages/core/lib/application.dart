@@ -19,6 +19,7 @@ export 'src/application/lookup/provider_chain.dart';
 export 'src/application/lookup/record_cheat_sheet_terms.dart';
 export 'src/application/lookup/set_term_review.dart';
 export 'src/application/lookup/set_term_status.dart';
+export 'src/application/lookup/switchable.dart';
 export 'src/application/lookup/translate_phrase.dart';
 export 'src/application/open_book.dart';
 export 'src/application/save_progress.dart';

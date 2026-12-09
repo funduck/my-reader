@@ -172,6 +172,29 @@ void main() {
     });
   });
 
+  group('translation switches', () {
+    testWidgets('both are on by default and write the profile', (tester) async {
+      final profile = FakeProfileRepository();
+      await pump(tester, profile: profile, packs: FakePackStore());
+      SwitchListTile tile(String key) =>
+          tester.widget<SwitchListTile>(find.byKey(Key(key)));
+      expect(tile('service-enabled').value, isTrue);
+      expect(tile('deepl-enabled').value, isTrue);
+
+      await tester.ensureVisible(find.byKey(const Key('service-enabled')));
+      await tester.tap(find.byKey(const Key('service-enabled')));
+      await tester.pumpAndSettle();
+      expect((await profile.get()).serviceEnabled, isFalse);
+      expect(tile('service-enabled').value, isFalse);
+
+      await tester.ensureVisible(find.byKey(const Key('deepl-enabled')));
+      await tester.tap(find.byKey(const Key('deepl-enabled')));
+      await tester.pumpAndSettle();
+      expect((await profile.get()).deeplEnabled, isFalse);
+      expect((await profile.get()).serviceEnabled, isFalse);
+    });
+  });
+
   group('service address', () {
     testWidgets('saves a valid address', (tester) async {
       final profile = FakeProfileRepository();

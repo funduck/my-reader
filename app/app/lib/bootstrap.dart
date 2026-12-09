@@ -2,7 +2,11 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:core/application.dart'
-    show FallbackLookupProvider, LevelCheatSheetGenerator;
+    show
+        FallbackLookupProvider,
+        LevelCheatSheetGenerator,
+        SwitchableContextTranslator,
+        SwitchableLookupProvider;
 import 'package:core/domain_books.dart' show Locator;
 import 'package:core/domain_lookup.dart';
 import 'package:core/ports.dart';
@@ -130,24 +134,41 @@ final Provider<http.Client> httpClientProvider = Provider<http.Client>((ref) {
 
 /// Phrases (B-009, B-021): the service first, DeepL with the user's own key
 /// when the service cannot answer. Not in the dictionary chain: the sheet asks
-/// it directly. The address (profile) and both secrets are read on every
-/// request, so a change in settings works at once.
+/// it directly. The address (profile), both switches (profile) and both
+/// secrets are read on every request, so a change in settings works at once.
+/// A switched-off provider is skipped.
 LookupProvider _buildPhraseProvider(Ref ref) {
   final client = ref.watch(httpClientProvider);
   return FallbackLookupProvider([
-    ServicePhraseProvider(
-      client: client,
-      baseUrl: () => _readServiceUrl(ref),
-      token: () => ref.read(secretStoreProvider).read(serviceToken),
+    SwitchableLookupProvider(
+      ServicePhraseProvider(
+        client: client,
+        baseUrl: () => _readServiceUrl(ref),
+        token: () => ref.read(secretStoreProvider).read(serviceToken),
+      ),
+      enabled: () => _readSwitch(ref, (p) => p.serviceEnabled),
     ),
-    DeepLProvider(
-      client: client,
-      apiKey: () => ref.read(secretStoreProvider).read(deeplApiKey),
+    SwitchableLookupProvider(
+      DeepLProvider(
+        client: client,
+        apiKey: () => ref.read(secretStoreProvider).read(deeplApiKey),
+      ),
+      enabled: () => _readSwitch(ref, (p) => p.deeplEnabled),
     ),
   ]);
 }
 
 final Logger _phraseLog = Logger('PhraseWiring');
+
+/// A provider switch from the profile; `true` when the profile cannot be read.
+Future<bool> _readSwitch(Ref ref, bool Function(UserProfile) read) async {
+  try {
+    return read(await ref.read(profileRepositoryProvider).get());
+  } on Object catch (error, stack) {
+    _phraseLog.warning('cannot read the provider switches', error, stack);
+    return true;
+  }
+}
 
 /// Address of the service from the profile; `null` (the adapter then uses
 /// [defaultServiceUrl]) when the profile has none or cannot be read.
@@ -164,15 +185,19 @@ Future<String?> _readServiceUrl(Ref ref) async {
 ///
 /// Address and token are read on every request: the address from the profile
 /// (`serviceUrl`, `null` means the default one), the token from the secret
-/// store, so a change in settings works at once. The HTTP client is the one
-/// of the phrases.
-ContextTranslator _buildContextTranslator(Ref ref) => ServiceContextTranslator(
-  client: ref.watch(httpClientProvider),
-  baseUrl: () async =>
-      (await ref.read(profileRepositoryProvider).get()).serviceUrl,
-  token: () => ref.read(secretStoreProvider).read(serviceToken),
-  clock: ref.watch(clockProvider).now,
-);
+/// store, so a change in settings works at once. The service switch of the
+/// profile turns it off. The HTTP client is the one of the phrases.
+ContextTranslator _buildContextTranslator(Ref ref) =>
+    SwitchableContextTranslator(
+      ServiceContextTranslator(
+        client: ref.watch(httpClientProvider),
+        baseUrl: () async =>
+            (await ref.read(profileRepositoryProvider).get()).serviceUrl,
+        token: () => ref.read(secretStoreProvider).read(serviceToken),
+        clock: ref.watch(clockProvider).now,
+      ),
+      enabled: () => _readSwitch(ref, (p) => p.serviceEnabled),
+    );
 
 /// Cheat sheet generator over the analyzer and the level dictionary of the
 /// app (the same instances the lookup sheet uses, so one `en-levels` file is

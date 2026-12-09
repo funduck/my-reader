@@ -38,7 +38,7 @@ void main() {
       WidgetTester tester, {
       List<ImportedDictionary> dictionaries = const [],
     }) async {
-      tester.view.physicalSize = const Size(900, 3000);
+      tester.view.physicalSize = const Size(900, 3600);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
       library = FakeDictionaryLibrary(dictionaries);
