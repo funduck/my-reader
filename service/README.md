@@ -143,6 +143,28 @@ curl http://localhost:8080/manifest.json        # в другом термина
 
 `serve` (только stdlib): `uv run python -m serve [--dir ПУТЬ] [--port 8080] [--lan]`. По умолчанию слушает `127.0.0.1` и раздаёт `data/out/`; `--lan` — `0.0.0.0` (телефон в той же сети). Отдаёт `GET`/`HEAD`, `Content-Type: application/json` для `.json`, `Content-Length`, `Accept-Ranges: bytes` и один диапазон `Range` (206, `Content-Range`; 416 для невыполнимого) для докачки; несколько диапазонов сразу не поддерживаются (отдаётся весь файл). Каталоги не листаются, выход за корень — 404. Быстрая проверка без сборки: `uv run python -m serve --dir fixtures`.
 
+## Docker
+
+`docker-compose.yml` запускает `python -m serve --lan` на порту 8080. `./data` монтируется в контейнер: туда же пишутся `service.sqlite` (кэш и журнал) и берутся `data/out` и `data/stardict`. Пакеты собираются на хосте, как описано выше; образ их не содержит. Ollama работает на хосте, контейнер ходит к ней по `host.docker.internal:11434`.
+
+Секреты — в `service/.env` (в git не попадает):
+
+```sh
+MY_READER_TOKEN=secret
+DEEPL_API_KEY=...            # необязательно
+```
+
+```sh
+cd service
+docker compose up -d --build
+curl -H "Authorization: Bearer secret" http://localhost:8080/api/v1/health
+docker compose logs -f
+```
+
+Контейнер подключён к внешней сети `caddy`, она должна существовать до запуска (`docker network create caddy`, если Caddy её ещё не создал). Caddy из той же сети обращается к сервису как `reverse_proxy service:8080`. Порт 8080 по-прежнему открыт на хосте.
+
+Также можно переопределить `OLLAMA_URL`, `OLLAMA_MODEL`, `OLLAMA_PROMPT` и `MY_READER_RATE_LIMIT`.
+
 ## Перевод: провайдеры Ollama и DeepL
 
 Пакет `translate/` (пока без HTTP-эндпоинтов: их подключает T-156). Контракт — [../docs/Architecture-service.md](../docs/Architecture-service.md), раздел 5.

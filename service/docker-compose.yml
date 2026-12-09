@@ -1,0 +1,35 @@
+name: myreader
+
+# Сервис на http://localhost:8080 (пакеты и /api/v1/*).
+# Перед первым запуском соберите пакеты в data/out (см. README, «Сборка всех
+# пакетов и раздача»). Секреты — в service/.env рядом с этим файлом:
+#   MY_READER_TOKEN=...
+#   DEEPL_API_KEY=...        # необязательно
+services:
+  server:
+    build: .
+    image: myreader-server:latest
+    container_name: myreader-server
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./data:/app/data
+    environment:
+      MY_READER_TOKEN: ${MY_READER_TOKEN:-1234}
+      DEEPL_API_KEY: ${DEEPL_API_KEY:-}
+      MY_READER_RATE_LIMIT: ${MY_READER_RATE_LIMIT:-60}
+      # Ollama работает на хосте, не в контейнере.
+      OLLAMA_URL: ${OLLAMA_URL:-http://host.docker.internal:11434}
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-hf.co/mradermacher/translategemma-4b-it-GGUF:Q4_K_M}
+      OLLAMA_PROMPT: ${OLLAMA_PROMPT:-}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    networks:
+      - caddy
+    restart: unless-stopped
+
+# Внешняя сеть Caddy: создаётся вне этого файла (docker network create caddy).
+# Caddy обращается к сервису по имени: reverse_proxy service:8080.
+networks:
+  caddy:
+    external: true
