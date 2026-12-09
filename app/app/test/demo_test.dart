@@ -85,6 +85,10 @@ void main() {
       200,
       scrollable: find.byType(Scrollable).last,
     );
+    // To the very end: "Read" just scrolled into view can be under the jump
+    // button.
+    await tester.drag(find.byType(Scrollable).last, const Offset(0, -500));
+    await tester.pumpAndSettle();
     await tester.tap(read);
     await settle(tester);
     final snapshot = await tester.runAsync(

@@ -168,7 +168,7 @@ void main() {
     await settle(tester);
   }
 
-  final controls = find.byKey(const Key('cheatsheet-level'));
+  final controls = find.byKey(const Key('cheatsheet-controls-toggle'));
   final caption = find.byKey(const Key('cheatsheet-saved-caption'));
   final jump = find.byKey(const Key('cheatsheet-jump'));
 

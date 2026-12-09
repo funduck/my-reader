@@ -123,7 +123,18 @@ void main() {
   var reads = 0;
   final taps = <LookupQuery>[];
 
-  Future<void> open(WidgetTester tester, {Locator? from}) async {
+  Future<void> unfold(WidgetTester tester) async {
+    final toggle = find.byKey(const Key('cheatsheet-controls-toggle'));
+    if (toggle.evaluate().isEmpty) return;
+    await tester.tap(toggle);
+    await tester.pump();
+  }
+
+  Future<void> open(
+    WidgetTester tester, {
+    Locator? from,
+    bool folded = false,
+  }) async {
     reads = 0;
     taps.clear();
     await tester.pumpWidget(
@@ -162,7 +173,25 @@ void main() {
       );
       await tester.pump();
     }
+    // The controls are folded; the tests below work with them unfolded.
+    if (!folded) await unfold(tester);
   }
+
+  testWidgets('the controls are folded into one line until tapped', (
+    tester,
+  ) async {
+    await open(tester, from: at(0, 0), folded: true);
+
+    expect(find.byKey(const Key('cheatsheet-level')), findsNothing);
+    expect(find.byKey(const Key('cheatsheet-limit')), findsNothing);
+    expect(find.byKey(const Key('cheatsheet-scope')), findsNothing);
+    expect(find.textContaining('Above level'), findsOneWidget);
+
+    await unfold(tester);
+    expect(find.byKey(const Key('cheatsheet-level')), findsOneWidget);
+    expect(find.byKey(const Key('cheatsheet-limit')), findsOneWidget);
+    expect(find.byKey(const Key('cheatsheet-scope')), findsOneWidget);
+  });
 
   testWidgets('lists words with level, first sense and the example', (
     tester,

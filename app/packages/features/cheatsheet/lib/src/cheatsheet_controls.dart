@@ -33,7 +33,10 @@ Future<void> _updateProfile(
 /// The controls above the cheat sheet: the level, how many words to show and
 /// the piece of text. Every change is saved in the profile, and the list
 /// follows the profile.
-class CheatSheetControls extends ConsumerWidget {
+///
+/// Folded by default into one line with the level and the limit (the piece is
+/// in the title); a tap on the line unfolds the controls.
+class CheatSheetControls extends StatefulWidget {
   /// Creates the controls over [profile].
   const new({required this.profile, super.key});
 
@@ -41,10 +44,66 @@ class CheatSheetControls extends ConsumerWidget {
   final UserProfile profile;
 
   @override
+  State<CheatSheetControls> createState() => _CheatSheetControlsState();
+}
+
+class _CheatSheetControlsState extends State<CheatSheetControls> {
+  bool _open = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final profile = widget.profile;
+    final summary =
+        '${l10n.cheatsheetAboveLevel} ${levelName(profile.level)} · '
+        '${l10n.cheatsheetWords} ${profile.cheatSheetLimit}';
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        InkWell(
+          key: const Key('cheatsheet-controls-toggle'),
+          onTap: () => setState(() => _open = !_open),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
+            child: Row(
+              children: [
+                Icon(
+                  Icons.tune,
+                  size: 18,
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    summary,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+                Icon(_open ? Icons.expand_less : Icons.expand_more),
+              ],
+            ),
+          ),
+        ),
+        if (_open) _Controls(profile: profile),
+      ],
+    );
+  }
+}
+
+/// The unfolded controls.
+class _Controls extends ConsumerWidget {
+  const new({required this.profile});
+
+  final UserProfile profile;
+
+  @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
       child: Wrap(
         spacing: 16,
         runSpacing: 8,
