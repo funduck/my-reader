@@ -89,9 +89,9 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
   late final ProfileRepository _profiles;
   late final ReaderBars _bars;
 
-  /// The last top inset seen while the menu was hidden; kept while it is
-  /// shown so that the text does not move.
-  double _hiddenTop = 0;
+  /// The insets of the text, seen while the menu was hidden; kept while it
+  /// is shown so that the text does not move. See [keptInsets].
+  KeptInsets? _kept;
 
   Book? _book;
   LocalizedText? _error;
@@ -365,8 +365,16 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
   /// Fullscreen: the app bar lies over the text and slides in, so the text
   /// never changes its height or its place.
   Widget _fullscreen(PreferredSizeWidget appBar, ReaderEngine engine) {
-    final top = MediaQuery.viewPaddingOf(context).top;
-    if (!_bars.menuVisible) _hiddenTop = top;
+    // Both insets are those of the hidden menu: the system bars that come
+    // with the menu lie over the text, so the pages are not laid out again
+    // (a new page height would move the text, as if a page was turned).
+    final now = (
+      insets: MediaQuery.viewPaddingOf(context),
+      size: MediaQuery.sizeOf(context),
+    );
+    final kept = _kept = _bars.menuVisible
+        ? (_kept ?? now)
+        : keptInsets(_kept, now);
     return Scaffold(
       extendBodyBehindAppBar: true,
       appBar: SlidingAppBar(visible: _bars.menuVisible, child: appBar),
@@ -377,7 +385,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
             child: FullscreenTextView(
               engine: engine,
               menuVisible: _bars.menuVisible,
-              topPadding: _hiddenTop,
+              insets: kept.insets,
               onHideMenu: () => _setMenu(visible: false),
             ),
           ),

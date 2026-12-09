@@ -442,6 +442,30 @@ void main() {
       await close(tester);
     });
 
+    phoneTest('the bars shown with the menu do not change the insets of the '
+        'text, so the pages are not laid out again', (tester) async {
+      tester.view.viewPadding = const FakeViewPadding(top: 30);
+      tester.view.padding = FakeViewPadding.zero;
+      addTearDown(tester.view.resetPadding);
+      addTearDown(tester.view.resetViewPadding);
+      final seen = <EdgeInsets>{};
+      _engineView = (context) {
+        seen.add(MediaQuery.paddingOf(context));
+        return const Text('engine view');
+      };
+      await open(tester);
+      // The menu brings the status and the navigation bar.
+      tester.view.viewPadding = const FakeViewPadding(top: 60, bottom: 90);
+      await toggle(tester);
+      // The menu hides; the bars go away a frame later.
+      await toggle(tester);
+      tester.view.viewPadding = const FakeViewPadding(top: 30);
+      await tester.pump();
+      final ratio = tester.view.devicePixelRatio;
+      expect(seen, {EdgeInsets.only(top: 30 / ratio)});
+      await close(tester);
+    });
+
     phoneTest('the same on iOS', (tester) async {
       await open(tester);
       expect(barShown(tester), isFalse);
