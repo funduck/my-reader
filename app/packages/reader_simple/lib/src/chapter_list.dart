@@ -167,6 +167,9 @@ class _ChapterListState extends State<ChapterList>
     );
   }
 
+  @override
+  bool turnPage(int delta) => false;
+
   /// Scrolls so that the line with the start offset of the chapter is at the
   /// top. The block is already first in the list; this measures where the
   /// offset lies inside it and shifts by that much.

@@ -188,8 +188,28 @@ class SimpleReaderEngine implements ReaderEngine, TextInteractions {
   @override
   void applySettings(ReaderSettings settings) {
     if (_disposed) return;
+    final switched = settings.pages != _settings.value.settings.pages;
+    final at = switched ? _bridge?.visibleAt(0)?.position : null;
     _settings.value = ReaderStyle.fromSettings(settings);
+    final chapter = _chapter.value;
+    if (at == null || chapter == null) return;
+    // Pages and the list are different views: the new one starts at the line
+    // the old one showed at the top.
+    _chapter.value = ChapterState(
+      ref: chapter.ref,
+      document: chapter.document,
+      text: chapter.text,
+      startBlock: at.block,
+      startOffset: at.offset,
+      generation: ++_generation,
+      isLast: chapter.isLast,
+    );
   }
+
+  /// Turns [delta] pages when the chapter is laid out in pages; `false` when
+  /// it is scrolled or there is no page there.
+  @internal
+  bool turnPage(int delta) => _bridge?.turnPage(delta) ?? false;
 
   @override
   void highlight(ReaderHighlights highlights) {

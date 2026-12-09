@@ -185,6 +185,7 @@ final class DisplayPrefs {
     double textureOpacity = 0.5,
     double dim = 0,
     this.edgeTaps = true,
+    this.pages = true,
     this.translateOnSelect = false,
     this.pinnedActions = defaultPinnedActions,
     this.font,
@@ -209,6 +210,7 @@ final class DisplayPrefs {
     }
 
     final edgeTaps = json['edgeTaps'];
+    final pages = json['pages'];
     return DisplayPrefs(
       fontSize: number('fontSize', 18),
       lineHeight: number('lineHeight', 1.5),
@@ -219,6 +221,7 @@ final class DisplayPrefs {
       textureOpacity: number('textureOpacity', 0.5),
       dim: number('dim', 0),
       edgeTaps: edgeTaps is! bool || edgeTaps,
+      pages: pages is! bool || pages,
       translateOnSelect: json['translateOnSelect'] == true,
       pinnedActions: switch (json['pinnedActions']) {
         final List<Object?> ids => List.unmodifiable(ids.whereType<String>()),
@@ -294,6 +297,11 @@ final class DisplayPrefs {
   /// Whether a tap on the screen edge turns the page.
   final bool edgeTaps;
 
+  /// Whether the reader lays a chapter out in pages (`true`) or scrolls it.
+  ///
+  /// On by default; an old profile without the field reads as `true`.
+  final bool pages;
+
   /// Whether a finished selection opens the translation at once.
   ///
   /// Off by default; an old profile without the field reads as `false`.
@@ -327,6 +335,7 @@ final class DisplayPrefs {
     double? textureOpacity,
     double? dim,
     bool? edgeTaps,
+    bool? pages,
     bool? translateOnSelect,
     List<String>? pinnedActions,
     FontChoice? Function()? font,
@@ -341,6 +350,7 @@ final class DisplayPrefs {
     textureOpacity: textureOpacity ?? this.textureOpacity,
     dim: dim ?? this.dim,
     edgeTaps: edgeTaps ?? this.edgeTaps,
+    pages: pages ?? this.pages,
     translateOnSelect: translateOnSelect ?? this.translateOnSelect,
     pinnedActions: pinnedActions ?? this.pinnedActions,
     font: font == null ? this.font : font(),
@@ -358,6 +368,7 @@ final class DisplayPrefs {
     'textureOpacity': textureOpacity,
     'dim': dim,
     'edgeTaps': edgeTaps,
+    'pages': pages,
     'translateOnSelect': translateOnSelect,
     'pinnedActions': pinnedActions,
     'font': font?.toJson(),
@@ -376,6 +387,7 @@ final class DisplayPrefs {
       other.textureOpacity == textureOpacity &&
       other.dim == dim &&
       other.edgeTaps == edgeTaps &&
+      other.pages == pages &&
       other.translateOnSelect == translateOnSelect &&
       _sameIds(other.pinnedActions, pinnedActions) &&
       other.font == font &&
@@ -392,6 +404,7 @@ final class DisplayPrefs {
     textureOpacity,
     dim,
     edgeTaps,
+    pages,
     translateOnSelect,
     Object.hashAll(pinnedActions),
     font,

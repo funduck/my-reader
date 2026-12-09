@@ -580,6 +580,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsModeNight => 'Night';
 
   @override
+  String get settingsLayoutPages => 'Pages';
+
+  @override
+  String get settingsLayoutScroll => 'Scroll';
+
+  @override
+  String get settingsEdgeTaps => 'Turn pages by tapping the screen edges';
+
+  @override
   String get settingsDayPalette => 'Day palette';
 
   @override

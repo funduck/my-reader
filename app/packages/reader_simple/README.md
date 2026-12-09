@@ -4,7 +4,7 @@ MVP-рендерер: `SimpleReaderEngine implements ReaderEngine` из `reader_
 
 ## Как устроено
 
-Глава — `ScrollablePositionedList.builder`, элементы строятся лениво.
+Два вида главы, по `ReaderSettings.pages`: страницы (`ChapterPages`, ниже) и прокрутка. Прокрутка — `ScrollablePositionedList.builder`, элементы строятся лениво.
 
 | Элемент списка | Что |
 |---|---|
@@ -26,6 +26,8 @@ MVP-рендерер: `SimpleReaderEngine implements ReaderEngine` из `reader_
 Позиция (T-017): первый видимый блок и строка превращаются в `Locator` (глава, `progression` по символам главы, `TextQuote` первой видимой строки, `engineHint` вида `simple:1:<глава>:<блок>:<смещение>`); `PositionChanged` не чаще раза в 500 мс. `load(at)` и `goTo` ищут место по `engineHint`, затем по `TextQuote`, затем по `progression`. `currentLocator()` отдаёт позицию сразу.
 
 Тап и выделение (T-018, T-088): одиночный тап шлёт `ViewTapped` и ничего не рисует. Удержание пальцем выделяет слово (стандартные маркеры), мышь выделяет протяжкой и двойным кликом; двойной тап пальцем не выделяет. Когда выделение готово (указатель отпущен), по `ReaderSettings.translateOnSelect` уходит `TextSelected` либо появляется тулбар «Translate» / «Copy». Предложение даёт `TextAnalyzer`, переданный в конструктор `SimpleReaderEngine`; он смотрит один абзац, не соседние. `highlight(ranges)` закрашивает диапазоны фоном.
+
+Страницы (B-016): глава мерится `TextPainter`ами (`pagination.dart`) и режется на страницы по границам строк. Страница — окно в колонку блоков, нарисованное теми же `BlockView`. Листание — свайп, тап по левой или правой четверти (при `edgeTaps`), клавиши `←` `→` `PageUp` `PageDown` пробел. Под страницей — номер `N / M` в главе. Перелистывание за последнюю страницу открывает следующую главу.
 
 ## Пример
 

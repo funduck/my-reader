@@ -1042,6 +1042,24 @@ abstract class AppLocalizations {
   /// **'Night'**
   String get settingsModeNight;
 
+  /// No description provided for @settingsLayoutPages.
+  ///
+  /// In en, this message translates to:
+  /// **'Pages'**
+  String get settingsLayoutPages;
+
+  /// No description provided for @settingsLayoutScroll.
+  ///
+  /// In en, this message translates to:
+  /// **'Scroll'**
+  String get settingsLayoutScroll;
+
+  /// No description provided for @settingsEdgeTaps.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn pages by tapping the screen edges'**
+  String get settingsEdgeTaps;
+
   /// No description provided for @settingsDayPalette.
   ///
   /// In en, this message translates to:

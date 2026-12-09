@@ -13,6 +13,9 @@ import 'package:material_ui/material_ui.dart';
 /// [kDoubleTapTimeout] after the release; a second tap in that time makes
 /// both a double tap and nothing is reported.
 ///
+/// A tap for which [immediate] is true is reported at once, without the wait
+/// for a second tap: a tap that turns a page (B-016).
+///
 /// A descendant opts out of a tap with [ViewTapDetector.ignore].
 class ViewTapDetector extends StatefulWidget {
   /// Creates the detector around [child].
@@ -20,6 +23,7 @@ class ViewTapDetector extends StatefulWidget {
     required this.onTap,
     required this.hasSelection,
     required this.child,
+    this.immediate,
     super.key,
   });
 
@@ -32,6 +36,9 @@ class ViewTapDetector extends StatefulWidget {
 
   /// The tapped content.
   final Widget child;
+
+  /// Whether a tap at a point of a view of a size is reported at once.
+  final bool Function(Offset position, Size size)? immediate;
 
   /// Makes the tap that starts with [pointer] not count; called from a
   /// pointer-down handler of a descendant (those run before this one).
@@ -132,6 +139,12 @@ class _ViewTapDetectorState extends State<ViewTapDetector> {
     _valid = false;
     if (!wasValid) return;
     final at = event.localPosition;
+    final box = context.findRenderObject();
+    final immediate = widget.immediate;
+    if (immediate != null && box is RenderBox && immediate(at, box.size)) {
+      _fire(at);
+      return;
+    }
     _pendingAt = at;
     _pending = Timer(kDoubleTapTimeout, () => _fire(at));
   }

@@ -29,6 +29,7 @@ final class ReaderSettings {
     this.textureOpacity = 0.5,
     this.dim = 0,
     this.edgeTaps = true,
+    this.pages = false,
     this.translateOnSelect = false,
   });
 
@@ -67,6 +68,10 @@ final class ReaderSettings {
   /// Whether a tap on the screen edge turns the page.
   final bool edgeTaps;
 
+  /// Whether a chapter is laid out in pages turned sideways (`true`) or is
+  /// one scrolled column (`false`).
+  final bool pages;
+
   /// Whether a ready selection is sent at once as `TextSelected` (`true`), or
   /// the engine first shows a toolbar with "Translate" and "Copy" (`false`).
   final bool translateOnSelect;
@@ -88,6 +93,7 @@ final class ReaderSettings {
     double? textureOpacity,
     double? dim,
     bool? edgeTaps,
+    bool? pages,
     bool? translateOnSelect,
   }) => ReaderSettings(
     fontFamily: fontFamily ?? this.fontFamily,
@@ -101,6 +107,7 @@ final class ReaderSettings {
     textureOpacity: textureOpacity ?? this.textureOpacity,
     dim: dim ?? this.dim,
     edgeTaps: edgeTaps ?? this.edgeTaps,
+    pages: pages ?? this.pages,
     translateOnSelect: translateOnSelect ?? this.translateOnSelect,
   );
 
@@ -118,6 +125,7 @@ final class ReaderSettings {
       other.textureOpacity == textureOpacity &&
       other.dim == dim &&
       other.edgeTaps == edgeTaps &&
+      other.pages == pages &&
       other.translateOnSelect == translateOnSelect;
 
   @override
@@ -133,6 +141,7 @@ final class ReaderSettings {
     textureOpacity,
     dim,
     edgeTaps,
+    pages,
     translateOnSelect,
   );
 
@@ -140,5 +149,5 @@ final class ReaderSettings {
   String toString() =>
       'ReaderSettings($fontFamily, $fontSize, $theme, $horizontalPadding, '
       '$lineHeight, $text, $background, $texture, $textureOpacity, $dim, '
-      '$edgeTaps, $translateOnSelect)';
+      '$edgeTaps, $pages, $translateOnSelect)';
 }

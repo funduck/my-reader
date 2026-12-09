@@ -12,6 +12,10 @@ abstract interface class ViewportBridge {
   /// visible character. Below the end of the text it is the end of the last
   /// block. `lineEnd` is the end of that line in the block text, when known.
   ({BlockPosition position, int? lineEnd})? visibleAt(double fraction);
+
+  /// Turns [delta] pages forward (negative: back); `false` when the view has
+  /// no pages or there is no page there.
+  bool turnPage(int delta);
 }
 
 /// A chapter shown by the engine and where its list starts.

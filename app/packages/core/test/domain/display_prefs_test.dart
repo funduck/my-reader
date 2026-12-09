@@ -19,6 +19,7 @@ void main() {
       expect(d.textureOpacity, 0.5);
       expect(d.dim, 0);
       expect(d.edgeTaps, isTrue);
+      expect(d.pages, isTrue);
       expect(d.translateOnSelect, isFalse);
       expect(d.palette, d.day);
     });
@@ -39,6 +40,7 @@ void main() {
           textureOpacity: 0.25,
           dim: 0.4,
           edgeTaps: false,
+          pages: false,
           translateOnSelect: true,
         );
         final back = DisplayPrefs.fromJson(_roundTrip(prefs.toJson()));
@@ -64,6 +66,7 @@ void main() {
           'textureOpacity': true,
           'dim': double.nan,
           'edgeTaps': 'yes',
+          'pages': 'no',
         }),
         d,
       );
@@ -85,6 +88,12 @@ void main() {
       expect(p.day.text, 0xFF111111);
       expect(p.day.background, DisplayPrefs.defaultDay.background);
       expect(p.edgeTaps, isFalse);
+    });
+
+    test('pages: old JSON reads as true, false survives', () {
+      expect(DisplayPrefs.fromJson(const {'fontSize': 20}).pages, isTrue);
+      expect(DisplayPrefs.fromJson(const {'pages': false}).pages, isFalse);
+      expect(const DisplayPrefs().copyWith(pages: false).pages, isFalse);
     });
 
     test('translateOnSelect: old JSON reads as false, true survives', () {

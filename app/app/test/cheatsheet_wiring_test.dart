@@ -262,8 +262,10 @@ void main() {
     }
 
     await settle();
-    // On a phone the menu is hidden while reading; a margin tap shows it.
-    await tester.tapAt(const Offset(4, 300));
+    // On a phone the menu is hidden while reading; a tap in the middle shows
+    // it (with pages, a tap on a side quarter turns the page).
+    final view = tester.view.physicalSize / tester.view.devicePixelRatio;
+    await tester.tapAt(view.center(Offset.zero));
     await tester.pump(kDoubleTapTimeout + const Duration(milliseconds: 10));
     await settle();
     await tester.pump(const Duration(milliseconds: 300)); // the bar slides in

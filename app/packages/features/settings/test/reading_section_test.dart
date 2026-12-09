@@ -133,6 +133,28 @@ void main() {
     expect((await profile.get()).display.dim, greaterThan(0.7));
   });
 
+  testWidgets('pages or scroll and edge taps are saved', (tester) async {
+    final profile = FakeProfileRepository();
+    await pump(tester, profile);
+    expect((await profile.get()).display.pages, isTrue);
+    await tester.tap(find.byKey(const Key('edge-taps')));
+    await tester.pumpAndSettle();
+    expect((await profile.get()).display.edgeTaps, isFalse);
+    await tester.tap(find.text('Scroll'));
+    await tester.pumpAndSettle();
+    expect((await profile.get()).display.pages, isFalse);
+    // Edge taps turn pages only; with scrolling the switch is gone.
+    expect(find.byKey(const Key('edge-taps')), findsNothing);
+    await tester.tap(
+      find.descendant(
+        of: find.byKey(const Key('layout')),
+        matching: find.text('Pages'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect((await profile.get()).display.pages, isTrue);
+  });
+
   test('contrast follows WCAG', () {
     expect(contrastRatio(0xFF000000, 0xFFFFFFFF), closeTo(21, 0.01));
     expect(contrastRatio(0xFF777777, 0xFF888888), lessThan(minContrast));

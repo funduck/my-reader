@@ -7,6 +7,7 @@ import 'image_view.dart';
 import 'interactions.dart';
 import 'interactive_text.dart';
 import 'mark_badges.dart';
+import 'pagination.dart';
 import 'position.dart';
 import 'reader_style.dart';
 
@@ -26,6 +27,7 @@ class BlockView extends StatelessWidget {
     this.marks = const [],
     this.onMarkTap,
     this.pulse,
+    this.pagedImages,
     super.key,
   });
 
@@ -55,6 +57,10 @@ class BlockView extends StatelessWidget {
 
   /// Called when one of [marks] is tapped.
   final MarkTapCallback? onMarkTap;
+
+  /// On a page: images get the fixed size they were measured at (B-016);
+  /// `null` when scrolling.
+  final PagedImages? pagedImages;
 
   @override
   Widget build(BuildContext context) => MarkBadges(
@@ -98,13 +104,33 @@ class BlockView extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: _listItems(ordered, items, base),
     ),
-    ImageBlock(:final src, :final alt) => ImageView(
+    ImageBlock(:final src, :final alt) => _image(src, alt),
+  };
+
+  Widget _image(String src, String? alt) {
+    final image = ImageView(
       src: src,
       alt: alt,
       style: style,
       loadResource: loadResource,
-    ),
-  };
+    );
+    final paged = pagedImages;
+    if (paged == null) return image;
+    return LayoutBuilder(
+      builder: (context, constraints) => Align(
+        alignment: AlignmentDirectional.topStart,
+        child: SizedBox.fromSize(
+          size: pagedImageSize(
+            paged.natural[src],
+            constraints.maxWidth,
+            paged.pageHeight,
+            style,
+          ),
+          child: ClipRect(child: image),
+        ),
+      ),
+    );
+  }
 
   List<Widget> _quoteParts(List<Block> blocks, int base) {
     final parts = <Widget>[];

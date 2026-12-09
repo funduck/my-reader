@@ -13,8 +13,8 @@ import 'pref_slider.dart';
 import 'texture_editor.dart';
 import 'texture_layer.dart';
 
-/// The "Reading" section: size, spacing, dimming, mode, palettes and the
-/// background texture.
+/// The "Reading" section: size, spacing, dimming, mode, pages or scrolling,
+/// palettes and the background texture.
 class ReadingSection extends ConsumerWidget {
   /// Creates the section for the current [display] preferences.
   const new({required this.display, super.key});
@@ -40,6 +40,17 @@ class ReadingSection extends ConsumerWidget {
         FontEditor(display: display),
         const SizedBox(height: 8),
         _modeButton(l10n, ref),
+        const SizedBox(height: 16),
+        _layoutButton(l10n, ref),
+        if (display.pages)
+          SwitchListTile(
+            key: const Key('edge-taps'),
+            contentPadding: EdgeInsets.zero,
+            title: Text(l10n.settingsEdgeTaps),
+            value: display.edgeTaps,
+            onChanged: (v) =>
+                unawaited(updateDisplay(ref, (d) => d.copyWith(edgeTaps: v))),
+          ),
         const SizedBox(height: 16),
         _palette(
           ref,
@@ -138,6 +149,20 @@ class ReadingSection extends ConsumerWidget {
       selected: {display.mode},
       onSelectionChanged: (s) =>
           unawaited(updateDisplay(ref, (d) => d.copyWith(mode: s.first))),
+    );
+  }
+
+  /// Pages turned sideways or one scrolled column (B-016).
+  Widget _layoutButton(AppLocalizations l10n, WidgetRef ref) {
+    return SegmentedButton<bool>(
+      key: const Key('layout'),
+      segments: [
+        ButtonSegment(value: true, label: Text(l10n.settingsLayoutPages)),
+        ButtonSegment(value: false, label: Text(l10n.settingsLayoutScroll)),
+      ],
+      selected: {display.pages},
+      onSelectionChanged: (s) =>
+          unawaited(updateDisplay(ref, (d) => d.copyWith(pages: s.first))),
     );
   }
 

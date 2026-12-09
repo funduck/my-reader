@@ -143,6 +143,15 @@ void main() {
     expect(on.copyWith(fontSize: 20).translateOnSelect, isTrue);
   });
 
+  test('ReaderSettings.pages is off by default and copyable', () {
+    expect(const ReaderSettings().pages, isFalse);
+    final on = const ReaderSettings().copyWith(pages: true);
+    expect(on.pages, isTrue);
+    expect(on, isNot(const ReaderSettings()));
+    expect(on.hashCode, isNot(const ReaderSettings().hashCode));
+    expect(on.copyWith(fontSize: 20).pages, isTrue);
+  });
+
   test('ReaderSettings copyWith sets and clears the texture', () {
     final image = MemoryImage(Uint8List(0));
     final a = const ReaderSettings().copyWith(

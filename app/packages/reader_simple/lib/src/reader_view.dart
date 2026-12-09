@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'chapter_list.dart';
+import 'chapter_pages.dart';
 import 'simple_reader_engine.dart';
 import 'view_tap.dart';
 
@@ -17,10 +18,28 @@ class ReaderView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ViewTapDetector(
-    onTap: engine.viewTapped,
+    onTap: _onTap,
+    immediate: _turnsPage,
     hasSelection: () => engine.hasSelection,
     child: _content(),
   );
+
+  /// With pages and `edgeTaps`, a tap on the left or the right quarter of the
+  /// view turns the page back or forward (B-016); other taps are
+  /// `ViewTapped`.
+  bool _turnsPage(Offset position, Size size) {
+    final settings = engine.style.value.settings;
+    if (!settings.pages || !settings.edgeTaps) return false;
+    return position.dx < size.width / 4 || position.dx > size.width * 3 / 4;
+  }
+
+  void _onTap(Offset position, Size size) {
+    if (_turnsPage(position, size)) {
+      engine.turnPage(position.dx < size.width / 2 ? -1 : 1);
+      return;
+    }
+    engine.viewTapped(position, size);
+  }
 
   Widget _content() => ListenableBuilder(
     listenable: Listenable.merge([
@@ -44,7 +63,17 @@ class ReaderView extends StatelessWidget {
                 opacity: settings.textureOpacity,
                 background: style.background,
               ),
-            if (chapter != null)
+            if (chapter != null && settings.pages)
+              ChapterPages(
+                key: ValueKey(chapter.generation),
+                engine: engine,
+                chapter: chapter,
+                style: style,
+                highlights: engine.highlightsIn(chapter),
+                recentEpoch: engine.recentEpoch,
+                recentActive: engine.recentActive,
+              )
+            else if (chapter != null)
               ChapterList(
                 key: ValueKey(chapter.generation),
                 engine: engine,
