@@ -9,7 +9,7 @@ import 'package:scrollable_positioned_list/scrollable_positioned_list.dart';
 
 import '../test/fake_text_analyzer.dart';
 
-/// Frame budget from the T-021 spike report (spikes/reader/REPORT.md,
+/// Frame budget from the T-021 spike report (docs/Spike-reader.md,
 /// section 3): p99 of build and raster must stay within one 60 Hz frame.
 /// The spike measured p99 build 2.87 ms and raster 1.75 ms on the same kind
 /// of chapter; the threshold is the report's 16 ms.

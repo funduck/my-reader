@@ -20,6 +20,7 @@ Docs are in Russian. Read only what your task needs.
 | docs/tasks/T-*.md | One task each: status, dependencies, allowed paths ("Где"), what to read, done criteria |
 | docs/tasks/U-*.md | Human checkpoints on the Mac |
 | docs/backlog/B-*.md | Open questions and research tasks, not scheduled yet |
+| docs/Spike-reader.md | Renderer spike (T-021): why SelectableText, tap-to-word and position techniques |
 | docs/Liseur-fork-plan.md | Assessment of forking chmouel/liseur (Android, Kotlin) as an alternative base |
 | docs/References.md | Similar products, for ideas only |
 

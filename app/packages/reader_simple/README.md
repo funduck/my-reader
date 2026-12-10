@@ -1,6 +1,6 @@
 # reader_simple
 
-MVP-рендерер: `SimpleReaderEngine implements ReaderEngine` из `reader_api`. Рисует `ContentDocument` виджетами Flutter. Задача T-016, основа — вывод спайка `spikes/reader/REPORT.md`: `SelectableText` и `ScrollablePositionedList`.
+MVP-рендерер: `SimpleReaderEngine implements ReaderEngine` из `reader_api`. Рисует `ContentDocument` виджетами Flutter. Задача T-016, основа — вывод спайка [docs/Spike-reader.md](../../../docs/Spike-reader.md): `SelectableText` и `ScrollablePositionedList`.
 
 ## Как устроено
 
