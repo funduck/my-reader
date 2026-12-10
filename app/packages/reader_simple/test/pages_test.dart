@@ -91,6 +91,7 @@ Future<_Opened> _open(
   OpenedBook? book,
   Locator? at,
   ReaderSettings settings = _pages,
+  EdgeInsets insets = EdgeInsets.zero,
 }) async {
   final engine = SimpleReaderEngine(analyzer: FakeTextAnalyzer());
   final events = <ReaderEvent>[];
@@ -107,6 +108,10 @@ Future<_Opened> _open(
   );
   await tester.pumpWidget(
     MaterialApp(
+      builder: (context, child) => MediaQuery(
+        data: MediaQuery.of(context).copyWith(padding: insets),
+        child: child!,
+      ),
       home: Scaffold(body: Builder(builder: engine.buildView)),
     ),
   );
@@ -557,6 +562,62 @@ void main() {
       expect(tester.getSize(pageView).height, height - 96);
       expect(tester.getTopLeft(pageView).dy, top + 48);
       expect(_pageNumber(tester).$2, greaterThan(count));
+    });
+
+    group('vertical margins (T-172)', () {
+      const insets = EdgeInsets.only(top: 40, bottom: 24);
+
+      for (final margin in [0.0, 16.0]) {
+        testWidgets('the margin counts from the screen edge, $margin px', (
+          tester,
+        ) async {
+          await _open(
+            tester,
+            settings: _pages.copyWith(verticalPadding: margin),
+            insets: insets,
+          );
+          // Nothing of the system inset is added above the page.
+          expect(tester.getTopLeft(find.byType(PageView)).dy, margin);
+          expect(tester.getTopLeft(find.byType(BlockView).first).dy, margin);
+        });
+
+        testWidgets('the number stands $margin px under the page', (
+          tester,
+        ) async {
+          await _open(
+            tester,
+            settings: _pages.copyWith(verticalPadding: margin),
+            insets: insets,
+          );
+          final pageBottom = tester.getBottomLeft(find.byType(PageView)).dy;
+          final numberTop = tester
+              .getTopLeft(find.byKey(const Key('page-number')))
+              .dy;
+          expect(numberTop - pageBottom, moreOrLessEquals(margin, epsilon: 1));
+        });
+
+        testWidgets('the page is what is left, $margin px', (tester) async {
+          await _open(
+            tester,
+            settings: _pages.copyWith(verticalPadding: margin),
+            insets: insets,
+          );
+          final view = tester.getSize(find.byType(Scaffold)).height;
+          final number = tester.getSize(find.byKey(const Key('page-number')));
+          expect(
+            tester.getSize(find.byType(PageView)).height,
+            moreOrLessEquals(
+              view - 2 * margin - number.height - insets.bottom,
+              epsilon: 0.01,
+            ),
+          );
+          // Only the bottom inset stays under the number.
+          expect(
+            tester.getBottomLeft(find.byKey(const Key('page-number'))).dy,
+            moreOrLessEquals(view - insets.bottom, epsilon: 0.01),
+          );
+        });
+      }
     });
 
     testWidgets('an image gets its natural size, scaled down', (tester) async {
