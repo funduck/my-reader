@@ -6,10 +6,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() {
-  test('the vertical margin becomes the vertical padding', () {
-    expect(readerSettingsFrom(const DisplayPrefs()).verticalPadding, 0);
-    const prefs = DisplayPrefs(verticalMargin: 32);
-    expect(readerSettingsFrom(prefs).verticalPadding, 32);
+  test('the top and bottom margins become the top and bottom padding', () {
+    final none = readerSettingsFrom(const DisplayPrefs());
+    expect((none.topPadding, none.bottomPadding), (0, 0));
+    const prefs = DisplayPrefs(topMargin: 32, bottomMargin: 12);
+    final settings = readerSettingsFrom(prefs);
+    expect((settings.topPadding, settings.bottomPadding), (32, 12));
   });
 
   test('a FileTexture with a missing file gives no texture', () {

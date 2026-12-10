@@ -23,7 +23,8 @@ final class ReaderSettings {
     this.theme = ReaderTheme.light,
     this.horizontalPadding = 16,
     this.lineHeight = 1.5,
-    this.verticalPadding = 0,
+    this.topPadding = 0,
+    this.bottomPadding = 0,
     this.text = const Color(0xFF212121),
     this.background = const Color(0xFFFFFBF5),
     this.texture,
@@ -51,12 +52,16 @@ final class ReaderSettings {
   /// Line height factor of body text; positive.
   final double lineHeight;
 
-  /// Space above the page and between the page and its number, in logical
-  /// pixels; not negative. It counts from the edge of the screen above the
-  /// page (the status bar and a camera cut-out are not added to it), so 0
-  /// puts the text against the edge, and from the page under it, so 0 puts
-  /// the page number right under the text. Only the paged view uses it.
-  final double verticalPadding;
+  /// Space above the page in logical pixels; not negative. It counts from
+  /// the edge of the screen (the status bar and a camera cut-out are not
+  /// added to it), so 0 puts the text against the edge. Only the paged view
+  /// uses it.
+  final double topPadding;
+
+  /// Space between the page and its number in logical pixels; not negative.
+  /// It counts from the page, so 0 puts the page number right under the
+  /// text. Only the paged view uses it.
+  final double bottomPadding;
 
   /// Body text colour.
   final Color text;
@@ -95,7 +100,8 @@ final class ReaderSettings {
     ReaderTheme? theme,
     double? horizontalPadding,
     double? lineHeight,
-    double? verticalPadding,
+    double? topPadding,
+    double? bottomPadding,
     Color? text,
     Color? background,
     ImageProvider? Function()? texture,
@@ -110,7 +116,8 @@ final class ReaderSettings {
     theme: theme ?? this.theme,
     horizontalPadding: horizontalPadding ?? this.horizontalPadding,
     lineHeight: lineHeight ?? this.lineHeight,
-    verticalPadding: verticalPadding ?? this.verticalPadding,
+    topPadding: topPadding ?? this.topPadding,
+    bottomPadding: bottomPadding ?? this.bottomPadding,
     text: text ?? this.text,
     background: background ?? this.background,
     texture: texture != null ? texture() : this.texture,
@@ -129,7 +136,8 @@ final class ReaderSettings {
       other.theme == theme &&
       other.horizontalPadding == horizontalPadding &&
       other.lineHeight == lineHeight &&
-      other.verticalPadding == verticalPadding &&
+      other.topPadding == topPadding &&
+      other.bottomPadding == bottomPadding &&
       other.text == text &&
       other.background == background &&
       other.texture == texture &&
@@ -146,7 +154,8 @@ final class ReaderSettings {
     theme,
     horizontalPadding,
     lineHeight,
-    verticalPadding,
+    topPadding,
+    bottomPadding,
     text,
     background,
     texture,
@@ -160,6 +169,6 @@ final class ReaderSettings {
   @override
   String toString() =>
       'ReaderSettings($fontFamily, $fontSize, $theme, $horizontalPadding, '
-      '$lineHeight, $verticalPadding, $text, $background, $texture, '
+      '$lineHeight, $topPadding, $bottomPadding, $text, $background, $texture, '
       '$textureOpacity, $dim, $edgeTaps,$pages, $translateOnSelect)';
 }

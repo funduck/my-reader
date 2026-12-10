@@ -100,19 +100,17 @@ class QuickSettingsSheet extends StatelessWidget {
                     prefs.copyWith(lineHeight: (v * 10).round() / 10),
                   ),
                 ),
-                Text(l10n.readerPageMargins),
-                Slider(
-                  key: const Key('vertical-margin'),
-                  max: DisplayPrefs.maxVerticalMargin,
-                  divisions: 16,
-                  value: prefs.verticalMargin.clamp(
-                    0,
-                    DisplayPrefs.maxVerticalMargin,
-                  ),
-                  label: prefs.verticalMargin.round().toString(),
-                  onChanged: (v) => onChanged(
-                    prefs.copyWith(verticalMargin: (v / 4).round() * 4.0),
-                  ),
+                Text(l10n.readerTopMargin),
+                _MarginSlider(
+                  key: const Key('top-margin'),
+                  value: prefs.topMargin,
+                  onChanged: (v) => onChanged(prefs.copyWith(topMargin: v)),
+                ),
+                Text(l10n.readerBottomMargin),
+                _MarginSlider(
+                  key: const Key('bottom-margin'),
+                  value: prefs.bottomMargin,
+                  onChanged: (v) => onChanged(prefs.copyWith(bottomMargin: v)),
                 ),
                 Text(l10n.readerDimming),
                 Slider(
@@ -218,4 +216,24 @@ class _HighlightsSection extends ConsumerWidget {
       ],
     );
   }
+}
+
+/// A page margin slider: 0..[DisplayPrefs.maxVerticalMargin] in steps of 4.
+class _MarginSlider extends StatelessWidget {
+  const new({required this.value, required this.onChanged, super.key});
+
+  /// The margin in logical pixels.
+  final double value;
+
+  /// Gets the new margin, a multiple of 4.
+  final ValueChanged<double> onChanged;
+
+  @override
+  Widget build(BuildContext context) => Slider(
+    max: DisplayPrefs.maxVerticalMargin,
+    divisions: 16,
+    value: value.clamp(0, DisplayPrefs.maxVerticalMargin),
+    label: value.round().toString(),
+    onChanged: (v) => onChanged((v / 4).round() * 4.0),
+  );
 }
