@@ -1576,6 +1576,12 @@ abstract class AppLocalizations {
   /// **'Contents'**
   String get readerContents;
 
+  /// No description provided for @readerLibrary.
+  ///
+  /// In en, this message translates to:
+  /// **'Library'**
+  String get readerLibrary;
+
   /// No description provided for @readerOpenCheatSheet.
   ///
   /// In en, this message translates to:

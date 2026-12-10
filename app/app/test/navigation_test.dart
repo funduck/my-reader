@@ -168,6 +168,24 @@ void main() {
     expect(find.widgetWithText(AppBar, 'Dune'), findsOneWidget);
   }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
 
+  testWidgets('reader drawer -> library is a move: no way back (T-169)', (
+    tester,
+  ) async {
+    await pumpApp(tester);
+    await tester.tap(find.text('Dune'));
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(AppBar, 'Dune'), findsOneWidget);
+    tester.state<ScaffoldState>(find.byType(Scaffold)).openDrawer();
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('reader-drawer-library')));
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(AppBar, 'Library'), findsOneWidget);
+    expect(find.byType(Drawer), findsNothing);
+    // The reader is not under the library: there is nothing to go back to.
+    expect(find.byType(BackButton), findsNothing);
+    expect(find.text('engine view'), findsNothing);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
+
   testWidgets('word sheet -> settings -> back -> reader', (tester) async {
     await pumpApp(tester, at: Routes.readerAt('b1'));
     engine.emit(
