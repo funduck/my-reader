@@ -12,6 +12,7 @@ import 'chapter_state.dart';
 import 'highlight_pulse.dart';
 import 'highlights.dart';
 import 'image_size.dart';
+import 'page_number.dart';
 import 'pagination.dart';
 import 'position.dart';
 import 'reader_style.dart';
@@ -19,9 +20,6 @@ import 'simple_reader_engine.dart';
 
 /// How long a page turn by a tap or a key takes.
 const Duration pageTurnDuration = Duration(milliseconds: 250);
-
-/// Height of the line with the page number under the pages.
-const double pageFooterHeight = 28;
 
 /// A chapter cut into pages turned sideways (B-016).
 ///
@@ -405,6 +403,7 @@ class _ChapterPagesState extends State<ChapterPages>
     final settings = style.settings;
     final padding = MediaQuery.paddingOf(context);
     final margin = settings.verticalPadding;
+    final numberHeight = pageNumberHeight(context, style);
     final environment = TextEnvironment.of(context);
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -413,11 +412,7 @@ class _ChapterPagesState extends State<ChapterPages>
         final width = math.min(constraints.maxWidth, style.maxColumnWidth);
         final pageHeight = math.max<double>(
           1,
-          constraints.maxHeight -
-              padding.top -
-              padding.bottom -
-              2 * margin -
-              pageFooterHeight,
+          constraints.maxHeight - 2 * margin - numberHeight - padding.bottom,
         );
         final layout = _ensureLayout((
           width: width,
@@ -437,7 +432,7 @@ class _ChapterPagesState extends State<ChapterPages>
           onKeyEvent: _onKey,
           child: Column(
             children: [
-              SizedBox(height: padding.top + margin),
+              SizedBox(height: margin),
               Expanded(
                 child: Listener(
                   onPointerDown: _onPointerDown,
@@ -478,13 +473,11 @@ class _ChapterPagesState extends State<ChapterPages>
               ),
               SizedBox(height: margin),
               SizedBox(
-                height: pageFooterHeight,
-                child: Center(
-                  child: Text(
-                    '${_page + 1} / ${layout.pageCount}',
-                    key: const Key('page-number'),
-                    style: TextStyle(color: style.muted, fontSize: 12),
-                  ),
+                height: numberHeight,
+                child: PageNumber(
+                  page: _page,
+                  count: layout.pageCount,
+                  style: style,
                 ),
               ),
               SizedBox(height: padding.bottom),

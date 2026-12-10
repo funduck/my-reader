@@ -51,8 +51,11 @@ final class ReaderSettings {
   /// Line height factor of body text; positive.
   final double lineHeight;
 
-  /// Space above and below the text of a page in logical pixels, inside
-  /// the system insets; not negative. Only the paged view uses it.
+  /// Space above the page and between the page and its number, in logical
+  /// pixels; not negative. It counts from the edge of the screen above the
+  /// page (the status bar and a camera cut-out are not added to it), so 0
+  /// puts the text against the edge, and from the page under it, so 0 puts
+  /// the page number right under the text. Only the paged view uses it.
   final double verticalPadding;
 
   /// Body text colour.
