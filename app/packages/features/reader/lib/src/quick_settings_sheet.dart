@@ -32,8 +32,8 @@ void showQuickSettingsSheet(BuildContext context, DisplaySync display) {
   );
 }
 
-/// Bottom sheet with the quick text settings: size, spacing, dimming and
-/// the highlights.
+/// Bottom sheet with the quick text settings: size, spacing, page margins,
+/// dimming and the highlights.
 ///
 /// Reads the current display preferences from [display] and reports every
 /// change through [onChanged]; the owner updates [display] and saves with a
@@ -98,6 +98,20 @@ class QuickSettingsSheet extends StatelessWidget {
                   label: prefs.lineHeight.toStringAsFixed(1),
                   onChanged: (v) => onChanged(
                     prefs.copyWith(lineHeight: (v * 10).round() / 10),
+                  ),
+                ),
+                Text(l10n.readerPageMargins),
+                Slider(
+                  key: const Key('vertical-margin'),
+                  max: DisplayPrefs.maxVerticalMargin,
+                  divisions: 16,
+                  value: prefs.verticalMargin.clamp(
+                    0,
+                    DisplayPrefs.maxVerticalMargin,
+                  ),
+                  label: prefs.verticalMargin.round().toString(),
+                  onChanged: (v) => onChanged(
+                    prefs.copyWith(verticalMargin: (v / 4).round() * 4.0),
                   ),
                 ),
                 Text(l10n.readerDimming),

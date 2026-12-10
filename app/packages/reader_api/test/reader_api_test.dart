@@ -152,6 +152,15 @@ void main() {
     expect(on.copyWith(fontSize: 20).pages, isTrue);
   });
 
+  test('ReaderSettings.verticalPadding is 0 by default and copyable', () {
+    expect(const ReaderSettings().verticalPadding, 0);
+    final wide = const ReaderSettings().copyWith(verticalPadding: 24);
+    expect(wide.verticalPadding, 24);
+    expect(wide, isNot(const ReaderSettings()));
+    expect(wide.hashCode, isNot(const ReaderSettings().hashCode));
+    expect(wide.copyWith(fontSize: 20).verticalPadding, 24);
+  });
+
   test('ReaderSettings copyWith sets and clears the texture', () {
     final image = MemoryImage(Uint8List(0));
     final a = const ReaderSettings().copyWith(

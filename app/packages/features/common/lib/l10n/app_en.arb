@@ -656,6 +656,7 @@
   },
   "readerFontSize": "Font size",
   "readerLineSpacing": "Line spacing",
+  "readerPageMargins": "Top and bottom margins",
   "readerDimming": "Dimming",
   "readerHighlights": "Highlights",
   "readerHighlightDifficult": "Difficult words",

@@ -6,6 +6,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() {
+  test('the vertical margin becomes the vertical padding', () {
+    expect(readerSettingsFrom(const DisplayPrefs()).verticalPadding, 0);
+    const prefs = DisplayPrefs(verticalMargin: 32);
+    expect(readerSettingsFrom(prefs).verticalPadding, 32);
+  });
+
   test('a FileTexture with a missing file gives no texture', () {
     final dir = Directory.systemTemp.createTempSync('display_settings_');
     addTearDown(() => dir.deleteSync(recursive: true));

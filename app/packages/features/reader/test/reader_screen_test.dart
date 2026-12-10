@@ -2055,6 +2055,25 @@ void main() {
       await tester.pump();
     });
 
+    macTest('the margin slider in the panel saves the margin', (tester) async {
+      await open(tester);
+      await tester.tap(find.byTooltip('Text'));
+      await tester.pumpAndSettle();
+      final slider = find.byKey(const Key('vertical-margin'));
+      await tester.ensureVisible(slider);
+      await tester.pumpAndSettle();
+      final rect = tester.getRect(slider);
+      await tester.tapAt(rect.center);
+      await tester.pump(displaySaveDebounce);
+      await tester.pump();
+      final saved = (await profiles.get()).display.verticalMargin;
+      expect(saved, greaterThan(0));
+      expect(saved % 4, 0);
+      expect(engines.single.settingsApplied.last.verticalPadding, saved);
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump();
+    });
+
     macTest('A+ in the panel grows the font by one', (tester) async {
       await open(tester);
       await tester.tap(find.byTooltip('Text'));

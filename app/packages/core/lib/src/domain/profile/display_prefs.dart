@@ -178,6 +178,7 @@ final class DisplayPrefs {
   const new({
     double fontSize = 18,
     double lineHeight = 1.5,
+    double verticalMargin = 0,
     this.mode = DisplayMode.day,
     this.day = defaultDay,
     this.night = defaultNight,
@@ -196,6 +197,11 @@ final class DisplayPrefs {
        lineHeight = lineHeight < minLineHeight
            ? minLineHeight
            : (lineHeight > maxLineHeight ? maxLineHeight : lineHeight),
+       verticalMargin = verticalMargin < 0
+           ? 0
+           : (verticalMargin > maxVerticalMargin
+                 ? maxVerticalMargin
+                 : verticalMargin),
        textureOpacity = textureOpacity < 0
            ? 0
            : (textureOpacity > 1 ? 1 : textureOpacity),
@@ -214,6 +220,7 @@ final class DisplayPrefs {
     return DisplayPrefs(
       fontSize: number('fontSize', 18),
       lineHeight: number('lineHeight', 1.5),
+      verticalMargin: number('verticalMargin', 0),
       mode: DisplayMode.fromJson(json['mode']),
       day: Palette.fromJson(json['day'], defaultDay),
       night: Palette.fromJson(json['night'], defaultNight),
@@ -247,6 +254,9 @@ final class DisplayPrefs {
   /// Largest line height factor.
   static const double maxLineHeight = 2.5;
 
+  /// Largest top and bottom margin of a page.
+  static const double maxVerticalMargin = 64;
+
   /// Largest dimming share.
   static const double maxDim = 0.8;
 
@@ -275,6 +285,11 @@ final class DisplayPrefs {
 
   /// Line height factor, 1.0..2.5.
   final double lineHeight;
+
+  /// Margin above and below the text of a page in logical pixels, 0..64.
+  ///
+  /// 0 by default; an old profile without the field reads as 0.
+  final double verticalMargin;
 
   /// Which palette is active.
   final DisplayMode mode;
@@ -328,6 +343,7 @@ final class DisplayPrefs {
   DisplayPrefs copyWith({
     double? fontSize,
     double? lineHeight,
+    double? verticalMargin,
     DisplayMode? mode,
     Palette? day,
     Palette? night,
@@ -343,6 +359,7 @@ final class DisplayPrefs {
   }) => DisplayPrefs(
     fontSize: fontSize ?? this.fontSize,
     lineHeight: lineHeight ?? this.lineHeight,
+    verticalMargin: verticalMargin ?? this.verticalMargin,
     mode: mode ?? this.mode,
     day: day ?? this.day,
     night: night ?? this.night,
@@ -361,6 +378,7 @@ final class DisplayPrefs {
   Map<String, Object?> toJson() => {
     'fontSize': fontSize,
     'lineHeight': lineHeight,
+    'verticalMargin': verticalMargin,
     'mode': mode.toJson(),
     'day': day.toJson(),
     'night': night.toJson(),
@@ -380,6 +398,7 @@ final class DisplayPrefs {
       other is DisplayPrefs &&
       other.fontSize == fontSize &&
       other.lineHeight == lineHeight &&
+      other.verticalMargin == verticalMargin &&
       other.mode == mode &&
       other.day == day &&
       other.night == night &&
@@ -397,6 +416,7 @@ final class DisplayPrefs {
   int get hashCode => Object.hash(
     fontSize,
     lineHeight,
+    verticalMargin,
     mode,
     day,
     night,
