@@ -4,6 +4,7 @@ import 'package:core/domain_books.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'inline_span.dart';
+import 'page_cuts.dart';
 import 'position.dart';
 import 'reader_style.dart';
 
@@ -114,6 +115,8 @@ final class ChapterLayout {
     required this.heights,
     required this.lines,
     required this.starts,
+    required this.windowTops,
+    required this.windowBottoms,
   });
 
   /// Measures [document] in a column [width] wide and cuts it into pages
@@ -137,7 +140,7 @@ final class ChapterLayout {
     final tops = <double>[];
     final heights = <double>[];
     final lines = <List<PageLine>?>[];
-    final cuts = <double>[];
+    final cuts = <PageCut>[];
     var y = 0.0;
     for (final block in document.blocks) {
       final blockLines = switch (block) {
@@ -163,18 +166,22 @@ final class ChapterLayout {
               ],
       );
       for (final c in content.cuts) {
-        cuts.add(y + pad + c);
+        // The end of the content is the end of the block.
+        if (c < content.height - _eps) cuts.add(PageCut.line(y + pad + c));
       }
       y += height;
-      cuts.add(y);
+      cuts.add(PageCut.block(y));
     }
+    final pages = paginate(cuts, y, pageHeight);
     return ChapterLayout._(
       width: width,
       pageHeight: pageHeight,
       tops: tops,
       heights: heights,
       lines: lines,
-      starts: _paginate(cuts..sort(), y, pageHeight),
+      starts: pages.starts,
+      windowTops: pages.tops,
+      windowBottoms: pages.bottoms,
     );
   }
 
@@ -193,8 +200,17 @@ final class ChapterLayout {
   /// Lines of each paragraph and heading; `null` for other blocks.
   final List<List<PageLine>?> lines;
 
-  /// Top of each page in the column; the first is 0.
+  /// Where each page starts in the column; the first is 0. A page starts at
+  /// the top of a block or after a line.
   final List<double> starts;
+
+  /// The top of what each page shows: [starts], below the padding of the
+  /// block when the page starts at the top of a block (T-172).
+  final List<double> windowTops;
+
+  /// The bottom of what each page shows: the end of its last line, without
+  /// the padding of the block (T-172).
+  final List<double> windowBottoms;
 
   /// Height of the column.
   double get total => tops.isEmpty ? 0 : tops.last + heights.last;
@@ -204,8 +220,8 @@ final class ChapterLayout {
 
   /// What page [page] shows.
   PageRange page(int page) {
-    final top = starts[page];
-    final bottom = page + 1 < starts.length ? starts[page + 1] : total;
+    final top = windowTops[page];
+    final bottom = windowBottoms[page];
     if (tops.isEmpty) return (top: 0, bottom: 0, first: 0, last: -1);
     final first = _blockAt(top);
     var last = first;
@@ -280,31 +296,6 @@ final class ChapterLayout {
   }
 
   static const double _eps = 0.01;
-
-  /// Page tops: each page ends at the lowest of [cuts] that fits, or is cut
-  /// at its full height when nothing fits (an image or a line taller than a
-  /// page).
-  static List<double> _paginate(
-    List<double> cuts,
-    double total,
-    double height,
-  ) {
-    final starts = <double>[0];
-    if (height <= 0) return starts;
-    var top = 0.0;
-    var i = 0;
-    while (top + height < total - _eps) {
-      final limit = top + height + _eps;
-      double? end;
-      while (i < cuts.length && cuts[i] <= limit) {
-        if (cuts[i] > top + _eps) end = cuts[i];
-        i++;
-      }
-      top = end ?? top + height;
-      starts.add(top);
-    }
-    return starts;
-  }
 }
 
 /// Measures blocks the way `BlockView` draws them.
@@ -492,10 +483,8 @@ Size pagedImageSize(
   if (natural == null) {
     return Size(width, 2 * style.settings.fontSize * style.settings.lineHeight);
   }
-  final maxHeight = math.max<double>(
-    1,
-    pageHeight - 2 * ReaderStyle.blockPadding,
-  );
+  // A page shows no padding above and below the image.
+  final maxHeight = math.max<double>(1, pageHeight);
   final scale = math.min<double>(
     1,
     math.min(width / natural.width, maxHeight / natural.height),

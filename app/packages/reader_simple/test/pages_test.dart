@@ -120,6 +120,26 @@ Future<_Opened> _open(
   return _Opened(engine, events);
 }
 
+/// The text boxes of the blocks of the page on the screen, top to bottom.
+List<RenderEditable> _visibleEditables(WidgetTester tester) {
+  final width = tester.getSize(find.byType(Scaffold)).width;
+  final result = <RenderEditable>[];
+  for (final element in find.byType(BlockView).evaluate()) {
+    final box = element.renderObject! as RenderBox;
+    final x = box.localToGlobal(Offset.zero).dx;
+    // The neighbours of the page are built to the left and to the right.
+    if (x < 0 || x >= width) continue;
+    final editable = _editable(box);
+    if (editable != null) result.add(editable);
+  }
+  return result..sort(
+    (a, b) => a
+        .localToGlobal(Offset.zero)
+        .dy
+        .compareTo(b.localToGlobal(Offset.zero).dy),
+  );
+}
+
 /// The page number under the pages: `(page, count)`.
 (int, int) _pageNumber(WidgetTester tester) {
   final text = tester.widget<Text>(find.byKey(const Key('page-number'))).data!;
@@ -300,19 +320,30 @@ void main() {
       final ends = <double>{
         for (var b = 0; b < layout.tops.length; b++) ...[
           layout.tops[b] + layout.heights[b],
-          for (final l in layout.lines[b]!) layout.tops[b] + l.bottom,
+          for (final l in layout.lines[b]!) ...[
+            layout.tops[b] + l.top,
+            layout.tops[b] + l.bottom,
+          ],
         ],
       };
       for (var p = 0; p < layout.pageCount; p++) {
         final page = layout.page(p);
         expect(page.bottom - page.top, lessThanOrEqualTo(300.01));
-        if (p > 0) expect(ends, contains(page.top), reason: 'page $p');
+        // A page starts at the top of a line: T-172 takes the padding of
+        // the block off the top and the bottom of a page.
+        expect(ends, contains(page.top), reason: 'page $p');
+        if (p + 1 < layout.pageCount) {
+          expect(ends, contains(page.bottom), reason: 'bottom of page $p');
+        }
         // Every page but the last is filled to within one line.
         if (p + 1 < layout.pageCount) {
           expect(page.bottom - page.top, greaterThan(300 - 18 * 1.5 - 17));
         }
       }
-      expect(layout.page(layout.pageCount - 1).bottom, layout.total);
+      expect(
+        layout.page(layout.pageCount - 1).bottom,
+        layout.total - ReaderStyle.blockPadding,
+      );
       // The top of a line is on the page that shows it.
       const at = BlockPosition(12, 200);
       final page = layout.page(layout.pageAt(layout.yOf(at)));
@@ -338,7 +369,11 @@ void main() {
         images: const {},
       );
       // A page ends at the page height inside a line, or at the line's end.
-      expect(layout.pageCount, greaterThan(layout.total ~/ 30));
+      // The padding of the blocks is not shown, the rest is cut in pages of
+      // at most 30 px.
+      final shown =
+          layout.total - 2 * ReaderStyle.blockPadding * layout.tops.length;
+      expect(layout.pageCount, greaterThanOrEqualTo((shown / 30).ceil()));
       for (var p = 0; p < layout.pageCount; p++) {
         final page = layout.page(p);
         expect(page.bottom - page.top, inInclusiveRange(0.01, 30.02));
@@ -568,7 +603,7 @@ void main() {
       const insets = EdgeInsets.only(top: 40, bottom: 24);
 
       for (final margin in [0.0, 16.0]) {
-        testWidgets('the margin counts from the screen edge, $margin px', (
+        testWidgets('the first line is $margin px from the top edge', (
           tester,
         ) async {
           await _open(
@@ -576,9 +611,14 @@ void main() {
             settings: _pages.copyWith(verticalPadding: margin),
             insets: insets,
           );
-          // Nothing of the system inset is added above the page.
+          // Nothing of the system inset or of the padding of the block is
+          // added above the first line.
           expect(tester.getTopLeft(find.byType(PageView)).dy, margin);
-          expect(tester.getTopLeft(find.byType(BlockView).first).dy, margin);
+          final first = _visibleEditables(tester).first;
+          expect(
+            first.localToGlobal(Offset.zero).dy,
+            moreOrLessEquals(margin, epsilon: 0.01),
+          );
         });
 
         testWidgets('the number stands $margin px under the page', (
@@ -595,6 +635,63 @@ void main() {
               .dy;
           expect(numberTop - pageBottom, moreOrLessEquals(margin, epsilon: 1));
         });
+
+        testWidgets(
+          'pages of whole blocks: first line at the top, last line $margin px '
+          'above the number',
+          (tester) async {
+            tester.view
+              ..devicePixelRatio = 1
+              ..physicalSize = const Size(400, 800);
+            addTearDown(tester.view.reset);
+            final book = _Book([
+              ContentDocument([
+                for (var i = 0; i < 60; i++)
+                  ParagraphBlock([TextInline('short block $i')]),
+              ]),
+            ]);
+            await _open(
+              tester,
+              book: book,
+              settings: _pages.copyWith(verticalPadding: margin),
+              insets: insets,
+            );
+            // Make the page hold exactly five blocks, so that no room is
+            // left under the last line.
+            final block = tester.getSize(find.byType(BlockView).first).height;
+            final number = tester.getSize(find.byKey(const Key('page-number')));
+            const blocks = 5;
+            final pageHeight = blocks * block - 2 * ReaderStyle.blockPadding;
+            tester.view.physicalSize = Size(
+              400,
+              pageHeight + 2 * margin + number.height + insets.bottom,
+            );
+            await _settle(tester);
+            for (var page = 0; page < 3; page++) {
+              final lines = _visibleEditables(tester);
+              expect(lines, hasLength(blocks), reason: 'page $page');
+              expect(
+                lines.first.localToGlobal(Offset.zero).dy,
+                moreOrLessEquals(margin, epsilon: 0.01),
+                reason: 'first line of page $page',
+              );
+              final last = lines.last;
+              final lastBottom = last
+                  .localToGlobal(Offset(0, last.size.height))
+                  .dy;
+              final numberTop = tester
+                  .getTopLeft(find.byKey(const Key('page-number')))
+                  .dy;
+              expect(
+                numberTop - lastBottom,
+                moreOrLessEquals(margin, epsilon: 0.5),
+                reason: 'last line of page $page',
+              );
+              await tester.sendKeyEvent(LogicalKeyboardKey.pageDown);
+              await _settle(tester);
+            }
+          },
+        );
 
         testWidgets('the page is what is left, $margin px', (tester) async {
           await _open(
