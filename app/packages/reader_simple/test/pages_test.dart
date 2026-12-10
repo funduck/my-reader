@@ -517,6 +517,33 @@ void main() {
       expect(now.offset, lessThanOrEqualTo(at.offset));
     });
 
+    testWidgets('a page height that changes and comes back keeps the page', (
+      tester,
+    ) async {
+      // On Android the window may be shorter for a few frames when the app
+      // comes back (the system bars); the page must not move back.
+      addTearDown(tester.view.reset);
+      final size = tester.view.physicalSize;
+      final ratio = tester.view.devicePixelRatio;
+      final opened = await _open(tester);
+      for (var i = 0; i < 3; i++) {
+        await _tapAt(tester, 0.9);
+      }
+      for (final shorter in [7.0, 19.0, 33.0, 51.0]) {
+        final page = _pageNumber(tester).$1;
+        final at = _hint(opened.engine.currentLocator()!);
+        tester.view.physicalSize = size - Offset(0, shorter * ratio) as Size;
+        await _settle(tester);
+        // The line on top is still on the page while it is shorter.
+        expect(_hint(opened.engine.currentLocator()!), at);
+        tester.view.physicalSize = size;
+        await _settle(tester);
+        expect(_pageNumber(tester).$1, page, reason: '$shorter px');
+        expect(_hint(opened.engine.currentLocator()!), at);
+        expect(_hint(opened.positions.last), at);
+      }
+    });
+
     testWidgets('an image gets its natural size, scaled down', (tester) async {
       final book = _Book(
         [

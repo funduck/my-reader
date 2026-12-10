@@ -102,6 +102,15 @@ class _ChapterPagesState extends State<ChapterPages>
   /// The page of the chapter on screen.
   int _page = 0;
 
+  /// The line the reader is at: the top of the page they turned to, or the
+  /// place the chapter opened at. A new layout shows the page with this
+  /// line; only a page turn moves it. Taking the top of the page on screen
+  /// instead would move the place back at every new layout: a shorter page
+  /// for a few frames (the system bars when the app comes back on Android)
+  /// starts at an earlier line, and the page with that line in the old
+  /// layout is the previous one.
+  BlockPosition? _anchor;
+
   late final AnimationController _pulseClock = AnimationController(
     vsync: this,
     duration: recentPulseDuration,
@@ -180,6 +189,13 @@ class _ChapterPagesState extends State<ChapterPages>
     if (layout == null) return null;
     final range = layout.page(_page.clamp(0, layout.pageCount - 1));
     var y = range.top + fraction * layout.pageHeight;
+    // The reader's line, when it is lower on this page (a layout made for
+    // a moment), is the top: the place saved now is the one to come back to.
+    final anchor = _anchor;
+    if (anchor != null) {
+      final at = layout.yOf(anchor);
+      if (at > y && at < range.bottom) y = at;
+    }
     // Under the last line of the page: that line.
     if (y >= range.bottom) y = math.max(range.top, range.bottom - 0.5);
     return layout.positionAt(y);
@@ -209,13 +225,14 @@ class _ChapterPagesState extends State<ChapterPages>
   }
 
   /// Measures the chapter again when the page size, the font or the system
-  /// text settings changed, keeping the line at the top of the page in view.
+  /// text settings changed, keeping the reader's line ([_anchor]) in view.
   ChapterLayout _ensureLayout(_LayoutKey key, Map<String, Size?> natural) {
     final known = _layout;
     if (known != null && key == _layoutKey) return known;
-    final anchor = known == null
-        ? BlockPosition(widget.chapter.startBlock, widget.chapter.startOffset)
-        : known.positionAt(known.page(_page).top)?.position;
+    final anchor = _anchor ??= BlockPosition(
+      widget.chapter.startBlock,
+      widget.chapter.startOffset,
+    );
     final layout = ChapterLayout.measure(
       document: widget.chapter.document,
       style: widget.style,
@@ -226,7 +243,7 @@ class _ChapterPagesState extends State<ChapterPages>
     );
     _layout = layout;
     _layoutKey = key;
-    _page = anchor == null ? 0 : layout.pageAt(layout.yOf(anchor));
+    _page = layout.pageAt(layout.yOf(anchor));
     final old = _controller;
     _controller = PageController(initialPage: _page + _lead);
     _generation++;
@@ -242,7 +259,10 @@ class _ChapterPagesState extends State<ChapterPages>
     if (layout == null) return;
     final page = index - _lead;
     if (page < 0 || page >= layout.pageCount || page == _page) return;
-    setState(() => _page = page);
+    setState(() {
+      _page = page;
+      _anchor = layout.positionAt(layout.page(page).top)?.position ?? _anchor;
+    });
     widget.engine.positionTouched();
   }
 
