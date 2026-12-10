@@ -584,19 +584,68 @@ void main() {
       }
     });
 
-    testWidgets('vertical padding shortens the page and adds pages', (
-      tester,
-    ) async {
-      final opened = await _open(tester);
-      final (_, count) = _pageNumber(tester);
-      final pageView = find.byType(PageView);
-      final height = tester.getSize(pageView).height;
-      final top = tester.getTopLeft(pageView).dy;
-      opened.engine.applySettings(_pages.copyWith(verticalPadding: 48));
-      await _settle(tester);
-      expect(tester.getSize(pageView).height, height - 96);
-      expect(tester.getTopLeft(pageView).dy, top + 48);
-      expect(_pageNumber(tester).$2, greaterThan(count));
+    for (final (topPadding, bottomPadding) in [(48.0, 0.0), (0.0, 48.0)]) {
+      testWidgets(
+        'top $topPadding, bottom $bottomPadding shortens the page and adds '
+        'pages',
+        (tester) async {
+          final opened = await _open(tester);
+          final (_, count) = _pageNumber(tester);
+          final pageView = find.byType(PageView);
+          final height = tester.getSize(pageView).height;
+          final top = tester.getTopLeft(pageView).dy;
+          opened.engine.applySettings(
+            _pages.copyWith(
+              topPadding: topPadding,
+              bottomPadding: bottomPadding,
+            ),
+          );
+          await _settle(tester);
+          expect(tester.getSize(pageView).height, height - 48);
+          expect(tester.getTopLeft(pageView).dy, top + topPadding);
+          expect(_pageNumber(tester).$2, greaterThan(count));
+        },
+      );
+    }
+
+    group('top and bottom margins apart (T-173)', () {
+      const insets = EdgeInsets.only(top: 40, bottom: 24);
+      final settings = _pages.copyWith(topPadding: 8, bottomPadding: 24);
+
+      testWidgets('the first line is 8 px from the top of the view', (
+        tester,
+      ) async {
+        await _open(tester, settings: settings, insets: insets);
+        expect(tester.getTopLeft(find.byType(PageView)).dy, 8);
+        final first = _visibleEditables(tester).first;
+        expect(
+          first.localToGlobal(Offset.zero).dy,
+          moreOrLessEquals(8, epsilon: 0.01),
+        );
+      });
+
+      testWidgets('the number stands 24 px under the page', (tester) async {
+        await _open(tester, settings: settings, insets: insets);
+        final pageBottom = tester.getBottomLeft(find.byType(PageView)).dy;
+        final numberTop = tester
+            .getTopLeft(find.byKey(const Key('page-number')))
+            .dy;
+        expect(numberTop - pageBottom, moreOrLessEquals(24, epsilon: 1));
+      });
+
+      testWidgets('the page is the view less both margins, the number and '
+          'the bottom inset', (tester) async {
+        await _open(tester, settings: settings, insets: insets);
+        final view = tester.getSize(find.byType(Scaffold)).height;
+        final number = tester.getSize(find.byKey(const Key('page-number')));
+        expect(
+          tester.getSize(find.byType(PageView)).height,
+          moreOrLessEquals(
+            view - 8 - 24 - number.height - insets.bottom,
+            epsilon: 0.01,
+          ),
+        );
+      });
     });
 
     group('vertical margins (T-172)', () {
@@ -608,7 +657,10 @@ void main() {
         ) async {
           await _open(
             tester,
-            settings: _pages.copyWith(verticalPadding: margin),
+            settings: _pages.copyWith(
+              topPadding: margin,
+              bottomPadding: margin,
+            ),
             insets: insets,
           );
           // Nothing of the system inset or of the padding of the block is
@@ -626,7 +678,10 @@ void main() {
         ) async {
           await _open(
             tester,
-            settings: _pages.copyWith(verticalPadding: margin),
+            settings: _pages.copyWith(
+              topPadding: margin,
+              bottomPadding: margin,
+            ),
             insets: insets,
           );
           final pageBottom = tester.getBottomLeft(find.byType(PageView)).dy;
@@ -653,7 +708,10 @@ void main() {
             await _open(
               tester,
               book: book,
-              settings: _pages.copyWith(verticalPadding: margin),
+              settings: _pages.copyWith(
+                topPadding: margin,
+                bottomPadding: margin,
+              ),
               insets: insets,
             );
             // Make the page hold exactly five blocks, so that no room is
@@ -696,7 +754,10 @@ void main() {
         testWidgets('the page is what is left, $margin px', (tester) async {
           await _open(
             tester,
-            settings: _pages.copyWith(verticalPadding: margin),
+            settings: _pages.copyWith(
+              topPadding: margin,
+              bottomPadding: margin,
+            ),
             insets: insets,
           );
           final view = tester.getSize(find.byType(Scaffold)).height;

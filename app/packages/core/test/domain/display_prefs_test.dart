@@ -12,7 +12,8 @@ void main() {
       const d = DisplayPrefs();
       expect(d.fontSize, 18);
       expect(d.lineHeight, 1.5);
-      expect(d.verticalMargin, 0);
+      expect(d.topMargin, 0);
+      expect(d.bottomMargin, 0);
       expect(d.mode, DisplayMode.day);
       expect(d.day, const Palette(text: 0xFF212121, background: 0xFFFFFBF5));
       expect(d.night, const Palette(text: 0xFFE0E0E0, background: 0xFF121212));
@@ -34,7 +35,8 @@ void main() {
         final prefs = DisplayPrefs(
           fontSize: 24,
           lineHeight: 1.8,
-          verticalMargin: 24,
+          topMargin: 24,
+          bottomMargin: 40,
           mode: DisplayMode.night,
           day: const Palette(text: 0xFF000000, background: 0xFFEEEEEE),
           night: const Palette(text: 0xFFCCCCCC, background: 0xFF000000),
@@ -90,6 +92,29 @@ void main() {
       expect(p.day.text, 0xFF111111);
       expect(p.day.background, DisplayPrefs.defaultDay.background);
       expect(p.edgeTaps, isFalse);
+    });
+
+    test('margins: old verticalMargin fills both, new keys win', () {
+      final old = DisplayPrefs.fromJson(const {'verticalMargin': 12});
+      expect(old.topMargin, 12);
+      expect(old.bottomMargin, 12);
+
+      final none = DisplayPrefs.fromJson(const {'fontSize': 20});
+      expect(none.topMargin, 0);
+      expect(none.bottomMargin, 0);
+
+      final mixed = DisplayPrefs.fromJson(const {
+        'verticalMargin': 12,
+        'topMargin': 4,
+      });
+      expect((mixed.topMargin, mixed.bottomMargin), (4, 12));
+
+      final json = const DisplayPrefs(topMargin: 8, bottomMargin: 24).toJson();
+      expect(json['topMargin'], 8);
+      expect(json['bottomMargin'], 24);
+      expect(json.containsKey('verticalMargin'), isFalse);
+      final back = DisplayPrefs.fromJson(_roundTrip(json));
+      expect((back.topMargin, back.bottomMargin), (8, 24));
     });
 
     test('pages: old JSON reads as true, false survives', () {
@@ -175,15 +200,24 @@ void main() {
       expect(high.textureOpacity, 1);
       expect(high.dim, 0.8);
 
-      expect(
-        DisplayPrefs.fromJson(const {'verticalMargin': -4}).verticalMargin,
-        0,
+      final lowMargins = DisplayPrefs.fromJson(const {
+        'topMargin': -4,
+        'bottomMargin': -1,
+      });
+      expect((lowMargins.topMargin, lowMargins.bottomMargin), (0, 0));
+      final highMargins = DisplayPrefs.fromJson(const {
+        'topMargin': 500,
+        'bottomMargin': 65,
+      });
+      expect(highMargins.topMargin, DisplayPrefs.maxVerticalMargin);
+      expect(highMargins.bottomMargin, DisplayPrefs.maxVerticalMargin);
+      const ctorMargins = DisplayPrefs(topMargin: 99, bottomMargin: -3);
+      expect((ctorMargins.topMargin, ctorMargins.bottomMargin), (64, 0));
+      final copied = const DisplayPrefs().copyWith(
+        topMargin: -1,
+        bottomMargin: 70,
       );
-      expect(
-        DisplayPrefs.fromJson(const {'verticalMargin': 500}).verticalMargin,
-        DisplayPrefs.maxVerticalMargin,
-      );
-      expect(const DisplayPrefs(verticalMargin: 99).verticalMargin, 64);
+      expect((copied.topMargin, copied.bottomMargin), (0, 64));
 
       const ctor = DisplayPrefs(fontSize: 100, lineHeight: 0, dim: 5);
       expect(ctor.fontSize, 40);

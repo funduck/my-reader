@@ -79,7 +79,8 @@ typedef _LayoutKey = ({
   double fontSize,
   double lineHeight,
   double padding,
-  double verticalPadding,
+  double topPadding,
+  double bottomPadding,
   TextEnvironment environment,
 });
 
@@ -402,7 +403,8 @@ class _ChapterPagesState extends State<ChapterPages>
     final style = widget.style;
     final settings = style.settings;
     final padding = MediaQuery.paddingOf(context);
-    final margin = settings.verticalPadding;
+    final top = settings.topPadding;
+    final bottom = settings.bottomPadding;
     final numberHeight = pageNumberHeight(context, style);
     final environment = TextEnvironment.of(context);
     return LayoutBuilder(
@@ -412,7 +414,7 @@ class _ChapterPagesState extends State<ChapterPages>
         final width = math.min(constraints.maxWidth, style.maxColumnWidth);
         final pageHeight = math.max<double>(
           1,
-          constraints.maxHeight - 2 * margin - numberHeight - padding.bottom,
+          constraints.maxHeight - top - bottom - numberHeight - padding.bottom,
         );
         final layout = _ensureLayout((
           width: width,
@@ -421,7 +423,8 @@ class _ChapterPagesState extends State<ChapterPages>
           fontSize: settings.fontSize,
           lineHeight: settings.lineHeight,
           padding: settings.horizontalPadding,
-          verticalPadding: margin,
+          topPadding: top,
+          bottomPadding: bottom,
           environment: environment,
         ), natural);
         final images = PagedImages(natural: natural, pageHeight: pageHeight);
@@ -432,7 +435,7 @@ class _ChapterPagesState extends State<ChapterPages>
           onKeyEvent: _onKey,
           child: Column(
             children: [
-              SizedBox(height: margin),
+              SizedBox(height: top),
               Expanded(
                 child: Listener(
                   onPointerDown: _onPointerDown,
@@ -471,7 +474,7 @@ class _ChapterPagesState extends State<ChapterPages>
                   ),
                 ),
               ),
-              SizedBox(height: margin),
+              SizedBox(height: bottom),
               SizedBox(
                 height: numberHeight,
                 child: PageNumber(

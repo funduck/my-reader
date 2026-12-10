@@ -152,13 +152,20 @@ void main() {
     expect(on.copyWith(fontSize: 20).pages, isTrue);
   });
 
-  test('ReaderSettings.verticalPadding is 0 by default and copyable', () {
-    expect(const ReaderSettings().verticalPadding, 0);
-    final wide = const ReaderSettings().copyWith(verticalPadding: 24);
-    expect(wide.verticalPadding, 24);
-    expect(wide, isNot(const ReaderSettings()));
-    expect(wide.hashCode, isNot(const ReaderSettings().hashCode));
-    expect(wide.copyWith(fontSize: 20).verticalPadding, 24);
+  test('ReaderSettings top and bottom padding are 0 and copyable apart', () {
+    expect(const ReaderSettings().topPadding, 0);
+    expect(const ReaderSettings().bottomPadding, 0);
+    final top = const ReaderSettings().copyWith(topPadding: 24);
+    expect(top.topPadding, 24);
+    expect(top.bottomPadding, 0);
+    expect(top, isNot(const ReaderSettings()));
+    expect(top.hashCode, isNot(const ReaderSettings().hashCode));
+    final bottom = const ReaderSettings().copyWith(bottomPadding: 24);
+    expect(bottom.bottomPadding, 24);
+    expect(bottom.topPadding, 0);
+    expect(bottom, isNot(top));
+    final both = top.copyWith(bottomPadding: 8).copyWith(fontSize: 20);
+    expect((both.topPadding, both.bottomPadding), (24, 8));
   });
 
   test('ReaderSettings copyWith sets and clears the texture', () {

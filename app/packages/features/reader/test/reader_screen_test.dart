@@ -2156,24 +2156,37 @@ void main() {
       await tester.pump();
     });
 
-    macTest('the margin slider in the panel saves the margin', (tester) async {
-      await open(tester);
-      await tester.tap(find.byTooltip('Text'));
-      await tester.pumpAndSettle();
-      final slider = find.byKey(const Key('vertical-margin'));
-      await tester.ensureVisible(slider);
-      await tester.pumpAndSettle();
-      final rect = tester.getRect(slider);
-      await tester.tapAt(rect.center);
-      await tester.pump(displaySaveDebounce);
-      await tester.pump();
-      final saved = (await profiles.get()).display.verticalMargin;
-      expect(saved, greaterThan(0));
-      expect(saved % 4, 0);
-      expect(engines.single.settingsApplied.last.verticalPadding, saved);
-      await tester.pumpWidget(const SizedBox());
-      await tester.pump();
-    });
+    for (final top in [true, false]) {
+      final name = top ? 'top' : 'bottom';
+      macTest('the $name margin slider changes only the $name margin', (
+        tester,
+      ) async {
+        await open(tester);
+        await tester.tap(find.byTooltip('Text'));
+        await tester.pumpAndSettle();
+        final slider = find.byKey(Key('$name-margin'));
+        await tester.ensureVisible(slider);
+        await tester.pumpAndSettle();
+        final rect = tester.getRect(slider);
+        await tester.tapAt(rect.center);
+        await tester.pump(displaySaveDebounce);
+        await tester.pump();
+        final display = (await profiles.get()).display;
+        final (changed, kept) = top
+            ? (display.topMargin, display.bottomMargin)
+            : (display.bottomMargin, display.topMargin);
+        expect(changed, greaterThan(0));
+        expect(changed % 4, 0);
+        expect(kept, 0);
+        final applied = engines.single.settingsApplied.last;
+        expect(
+          (applied.topPadding, applied.bottomPadding),
+          (display.topMargin, display.bottomMargin),
+        );
+        await tester.pumpWidget(const SizedBox());
+        await tester.pump();
+      });
+    }
 
     macTest('A+ in the panel grows the font by one', (tester) async {
       await open(tester);

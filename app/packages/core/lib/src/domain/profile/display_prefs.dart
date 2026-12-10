@@ -178,7 +178,8 @@ final class DisplayPrefs {
   const new({
     double fontSize = 18,
     double lineHeight = 1.5,
-    double verticalMargin = 0,
+    double topMargin = 0,
+    double bottomMargin = 0,
     this.mode = DisplayMode.day,
     this.day = defaultDay,
     this.night = defaultNight,
@@ -197,11 +198,14 @@ final class DisplayPrefs {
        lineHeight = lineHeight < minLineHeight
            ? minLineHeight
            : (lineHeight > maxLineHeight ? maxLineHeight : lineHeight),
-       verticalMargin = verticalMargin < 0
+       topMargin = topMargin < 0
            ? 0
-           : (verticalMargin > maxVerticalMargin
+           : (topMargin > maxVerticalMargin ? maxVerticalMargin : topMargin),
+       bottomMargin = bottomMargin < 0
+           ? 0
+           : (bottomMargin > maxVerticalMargin
                  ? maxVerticalMargin
-                 : verticalMargin),
+                 : bottomMargin),
        textureOpacity = textureOpacity < 0
            ? 0
            : (textureOpacity > 1 ? 1 : textureOpacity),
@@ -215,12 +219,15 @@ final class DisplayPrefs {
       return v is num && v.isFinite ? v.toDouble() : fallback;
     }
 
+    // Before T-173 one `verticalMargin` stood for both margins.
+    final margin = number('verticalMargin', 0);
     final edgeTaps = json['edgeTaps'];
     final pages = json['pages'];
     return DisplayPrefs(
       fontSize: number('fontSize', 18),
       lineHeight: number('lineHeight', 1.5),
-      verticalMargin: number('verticalMargin', 0),
+      topMargin: number('topMargin', margin),
+      bottomMargin: number('bottomMargin', margin),
       mode: DisplayMode.fromJson(json['mode']),
       day: Palette.fromJson(json['day'], defaultDay),
       night: Palette.fromJson(json['night'], defaultNight),
@@ -286,10 +293,18 @@ final class DisplayPrefs {
   /// Line height factor, 1.0..2.5.
   final double lineHeight;
 
-  /// Margin above and below the text of a page in logical pixels, 0..64.
+  /// Margin above the text of a page in logical pixels, 0..64.
   ///
-  /// 0 by default; an old profile without the field reads as 0.
-  final double verticalMargin;
+  /// 0 by default. A profile without the field reads the old
+  /// `verticalMargin`, and without that too as 0.
+  final double topMargin;
+
+  /// Margin between the text of a page and its number in logical pixels,
+  /// 0..64.
+  ///
+  /// 0 by default. A profile without the field reads the old
+  /// `verticalMargin`, and without that too as 0.
+  final double bottomMargin;
 
   /// Which palette is active.
   final DisplayMode mode;
@@ -343,7 +358,8 @@ final class DisplayPrefs {
   DisplayPrefs copyWith({
     double? fontSize,
     double? lineHeight,
-    double? verticalMargin,
+    double? topMargin,
+    double? bottomMargin,
     DisplayMode? mode,
     Palette? day,
     Palette? night,
@@ -359,7 +375,8 @@ final class DisplayPrefs {
   }) => DisplayPrefs(
     fontSize: fontSize ?? this.fontSize,
     lineHeight: lineHeight ?? this.lineHeight,
-    verticalMargin: verticalMargin ?? this.verticalMargin,
+    topMargin: topMargin ?? this.topMargin,
+    bottomMargin: bottomMargin ?? this.bottomMargin,
     mode: mode ?? this.mode,
     day: day ?? this.day,
     night: night ?? this.night,
@@ -378,7 +395,8 @@ final class DisplayPrefs {
   Map<String, Object?> toJson() => {
     'fontSize': fontSize,
     'lineHeight': lineHeight,
-    'verticalMargin': verticalMargin,
+    'topMargin': topMargin,
+    'bottomMargin': bottomMargin,
     'mode': mode.toJson(),
     'day': day.toJson(),
     'night': night.toJson(),
@@ -398,7 +416,8 @@ final class DisplayPrefs {
       other is DisplayPrefs &&
       other.fontSize == fontSize &&
       other.lineHeight == lineHeight &&
-      other.verticalMargin == verticalMargin &&
+      other.topMargin == topMargin &&
+      other.bottomMargin == bottomMargin &&
       other.mode == mode &&
       other.day == day &&
       other.night == night &&
@@ -416,7 +435,8 @@ final class DisplayPrefs {
   int get hashCode => Object.hash(
     fontSize,
     lineHeight,
-    verticalMargin,
+    topMargin,
+    bottomMargin,
     mode,
     day,
     night,

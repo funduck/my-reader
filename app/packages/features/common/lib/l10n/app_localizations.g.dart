@@ -1750,11 +1750,17 @@ abstract class AppLocalizations {
   /// **'Line spacing'**
   String get readerLineSpacing;
 
-  /// No description provided for @readerPageMargins.
+  /// No description provided for @readerTopMargin.
   ///
   /// In en, this message translates to:
-  /// **'Top and bottom margins'**
-  String get readerPageMargins;
+  /// **'Top margin'**
+  String get readerTopMargin;
+
+  /// No description provided for @readerBottomMargin.
+  ///
+  /// In en, this message translates to:
+  /// **'Bottom margin'**
+  String get readerBottomMargin;
 
   /// No description provided for @readerDimming.
   ///
