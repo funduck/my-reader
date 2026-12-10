@@ -67,6 +67,17 @@
       }
     }
   },
+  "libraryBookMenuTooltip": "Book menu",
+  "libraryDeleteBookTitle": "Delete book?",
+  "libraryDeleteBookBody": "\"{title}\" will be removed from the library together with its reading position and cheat sheet. Your lookup history will stay.",
+  "@libraryDeleteBookBody": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "libraryBookDeleted": "Book deleted",
   "libraryUnsupportedFile": "This file is not a supported book.",
   "libraryCannotReadFile": "Could not read the file: {message}",
   "@libraryCannotReadFile": {

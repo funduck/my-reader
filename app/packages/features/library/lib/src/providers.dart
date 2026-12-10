@@ -38,6 +38,15 @@ final Provider<ImportBook> importBookProvider = Provider<ImportBook>(
   name: 'importBookProvider',
 );
 
+/// The use case that removes a book and its stored file.
+final Provider<RemoveBook> removeBookProvider = Provider<RemoveBook>(
+  (ref) => RemoveBook(
+    books: ref.watch(bookRepositoryProvider),
+    directory: ref.watch(booksDirectoryProvider),
+  ),
+  name: 'removeBookProvider',
+);
+
 /// All books of the library, newest first.
 final StreamProvider<List<Book>> libraryBooksProvider =
     StreamProvider<List<Book>>(

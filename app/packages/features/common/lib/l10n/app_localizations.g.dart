@@ -244,6 +244,30 @@ abstract class AppLocalizations {
   /// **'Already in the library: {title}'**
   String libraryAlreadyIn(String title);
 
+  /// No description provided for @libraryBookMenuTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Book menu'**
+  String get libraryBookMenuTooltip;
+
+  /// No description provided for @libraryDeleteBookTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete book?'**
+  String get libraryDeleteBookTitle;
+
+  /// No description provided for @libraryDeleteBookBody.
+  ///
+  /// In en, this message translates to:
+  /// **'\"{title}\" will be removed from the library together with its reading position and cheat sheet. Your lookup history will stay.'**
+  String libraryDeleteBookBody(String title);
+
+  /// No description provided for @libraryBookDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Book deleted'**
+  String get libraryBookDeleted;
+
   /// No description provided for @libraryUnsupportedFile.
   ///
   /// In en, this message translates to:

@@ -70,6 +70,38 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
     messenger.showSnackBar(SnackBar(content: Text(message)));
   }
 
+  Future<void> _confirmDelete(Book book) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final l10n = AppLocalizations.of(context);
+    final removeBook = ref.read(removeBookProvider);
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(l10n.libraryDeleteBookTitle),
+        content: Text(l10n.libraryDeleteBookBody(book.metadata.title)),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(l10n.commonCancel),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(l10n.commonDelete),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    try {
+      await removeBook(book.id);
+    } on Object catch (e, s) {
+      _log.severe('Cannot remove ${book.id.value}', e, s);
+      messenger.showSnackBar(SnackBar(content: Text('$e')));
+      return;
+    }
+    messenger.showSnackBar(SnackBar(content: Text(l10n.libraryBookDeleted)));
+  }
+
   @override
   Widget build(BuildContext context) {
     final books = ref.watch(libraryBooksProvider);
@@ -105,6 +137,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                 itemBuilder: (_, i) => _BookTile(
                   book: items[i],
                   onTap: () => widget.onOpenBook(items[i].id),
+                  onDelete: () => _confirmDelete(items[i]),
                 ),
               ),
         error: (e, _) => Center(child: Text(l10n.libraryUnavailable('$e'))),
@@ -114,23 +147,52 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
   }
 }
 
-class _BookTile extends ConsumerWidget {
-  const new({required this.book, required this.onTap});
+enum _BookAction { delete }
+
+/// A book row: tap opens the book; the "more" button and a long press open
+/// the same menu.
+class _BookTile extends ConsumerStatefulWidget {
+  const new({required this.book, required this.onTap, required this.onDelete});
 
   final Book book;
   final VoidCallback onTap;
+  final VoidCallback onDelete;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_BookTile> createState() => _BookTileState();
+}
+
+class _BookTileState extends ConsumerState<_BookTile> {
+  final GlobalKey<PopupMenuButtonState<_BookAction>> _menuKey = GlobalKey();
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final book = widget.book;
     final percent = ref.watch(bookPercentProvider(book.id)).value ?? 0;
     final author = book.metadata.author;
     return ListTile(
       title: Text(book.metadata.title),
       subtitle: author == null ? null : Text(author),
-      trailing: Text(
-        AppLocalizations.of(context).commonPercent((percent * 100).round()),
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(l10n.commonPercent((percent * 100).round())),
+          PopupMenuButton<_BookAction>(
+            key: _menuKey,
+            tooltip: l10n.libraryBookMenuTooltip,
+            onSelected: (_) => widget.onDelete(),
+            itemBuilder: (_) => [
+              PopupMenuItem(
+                value: _BookAction.delete,
+                child: Text(l10n.commonDelete),
+              ),
+            ],
+          ),
+        ],
       ),
-      onTap: onTap,
+      onTap: widget.onTap,
+      onLongPress: () => _menuKey.currentState?.showButtonMenu(),
     );
   }
 }
