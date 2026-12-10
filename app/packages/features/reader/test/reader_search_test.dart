@@ -154,7 +154,7 @@ void main() {
     // Back to the contents.
     await tester.tap(button('contents'));
     await tester.pumpAndSettle();
-    expect(find.text('Contents'), findsOneWidget);
+    expect(find.byKey(const ValueKey('reader-drawer-toc')), findsOneWidget);
     await close(tester);
   }, variant: _macOS);
 

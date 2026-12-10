@@ -885,6 +885,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get readerContents => 'Contents';
 
   @override
+  String get readerLibrary => 'Library';
+
+  @override
   String get readerOpenCheatSheet => 'Open cheat sheet';
 
   @override

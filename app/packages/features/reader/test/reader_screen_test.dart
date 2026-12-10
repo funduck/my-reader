@@ -196,6 +196,7 @@ void main() {
     void Function(Locator)? onOpenCheatSheet,
     Future<bool> Function()? onOpenQuiz,
     VoidCallback? onOpenHistory,
+    VoidCallback? onOpenLibrary,
   }) => ProviderScope(
     overrides: [
       bookRepositoryProvider.overrideWithValue(books),
@@ -235,6 +236,7 @@ void main() {
         onOpenCheatSheet: onOpenCheatSheet,
         onOpenQuiz: onOpenQuiz,
         onOpenHistory: onOpenHistory,
+        onOpenLibrary: onOpenLibrary,
       ),
     ),
   );
@@ -1180,16 +1182,90 @@ void main() {
     await close(tester);
   });
 
-  macTest('the table of contents opens a chapter', (tester) async {
-    await open(tester);
+  Future<void> openDrawer(WidgetTester tester) async {
     tester.state<ScaffoldState>(find.byType(Scaffold)).openDrawer();
     await tester.pumpAndSettle();
+  }
+
+  /// Opens the screen of the table of contents from the drawer.
+  Future<void> openTocScreen(WidgetTester tester) async {
+    await openDrawer(tester);
+    await tester.tap(find.byKey(const ValueKey('reader-drawer-toc')));
+    await tester.pumpAndSettle();
+  }
+
+  macTest('the table of contents screen opens a chapter (T-169)', (
+    tester,
+  ) async {
+    await open(tester);
+    await openTocScreen(tester);
+    expect(find.byType(Drawer), findsNothing);
     expect(find.text('Chapter 3'), findsOneWidget);
     await tester.tap(find.text('Chapter 3'));
     await tester.pumpAndSettle();
     expect(engines.single.goTos.single.chapter.index, 2);
     expect(engines.single.goTos.single.book, id);
+    // The screen is closed: the reader is on top again.
     expect(find.text('Chapter 3'), findsNothing);
+    expect(find.text('engine view'), findsOneWidget);
+    await close(tester);
+  });
+
+  macTest('back from the table of contents does not move the reader', (
+    tester,
+  ) async {
+    await open(tester);
+    await openTocScreen(tester);
+    expect(
+      find.descendant(of: find.byType(AppBar), matching: find.text('Contents')),
+      findsOneWidget,
+    );
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    expect(engines.single.goTos, isEmpty);
+    expect(find.text('Chapter 3'), findsNothing);
+    expect(find.text('engine view'), findsOneWidget);
+    await close(tester);
+  });
+
+  macTest('the drawer has links and no table of contents (T-169)', (
+    tester,
+  ) async {
+    await tester.pumpWidget(app(onOpenLibrary: () {}));
+    await tester.pump();
+    await tester.pump();
+    await openDrawer(tester);
+    final drawer = find.byType(Drawer);
+    Finder inDrawer(Finder f) => find.descendant(of: drawer, matching: f);
+    expect(inDrawer(find.text('Contents')), findsOneWidget);
+    expect(inDrawer(find.text('Library')), findsOneWidget);
+    expect(inDrawer(find.text('Chapter 1')), findsNothing);
+    expect(inDrawer(find.text('Chapter 3')), findsNothing);
+    await close(tester);
+  });
+
+  macTest('without a library callback the drawer has no library link', (
+    tester,
+  ) async {
+    await open(tester);
+    await openDrawer(tester);
+    expect(find.byKey(const ValueKey('reader-drawer-toc')), findsOneWidget);
+    expect(find.byKey(const ValueKey('reader-drawer-library')), findsNothing);
+    await close(tester);
+  });
+
+  macTest('the library link closes the drawer and opens the library', (
+    tester,
+  ) async {
+    var library = 0;
+    await tester.pumpWidget(app(onOpenLibrary: () => library++));
+    await tester.pump();
+    await tester.pump();
+    await openDrawer(tester);
+    await tester.tap(find.byKey(const ValueKey('reader-drawer-library')));
+    await tester.pumpAndSettle();
+    expect(library, 1);
+    expect(find.byType(Drawer), findsNothing);
     await close(tester);
   });
 
@@ -1198,13 +1274,10 @@ void main() {
     await tester.pumpWidget(app(onOpenHistory: () => history++));
     await tester.pump();
     await tester.pump();
-    tester.state<ScaffoldState>(find.byType(Scaffold)).openDrawer();
-    await tester.pumpAndSettle();
+    await openDrawer(tester);
     final drawer = find.byType(Drawer);
     Finder inDrawer(Finder f) => find.descendant(of: drawer, matching: f);
     expect(inDrawer(find.text('History')), findsOneWidget);
-    expect(inDrawer(find.text('Contents')), findsOneWidget);
-    expect(inDrawer(find.text('Chapter 3')), findsOneWidget);
     // Without their callbacks the cheat sheet and settings links are hidden.
     expect(inDrawer(find.text('Cheat sheet')), findsNothing);
     expect(inDrawer(find.text('Settings')), findsNothing);
@@ -1240,10 +1313,7 @@ void main() {
   });
 
   group('current chapter in the table of contents', () {
-    Future<void> openToc(WidgetTester tester) async {
-      tester.state<ScaffoldState>(find.byType(Scaffold)).openDrawer();
-      await tester.pumpAndSettle();
-    }
+    Future<void> openToc(WidgetTester tester) => openTocScreen(tester);
 
     ListTile tile(WidgetTester tester, String title) => tester.widget<ListTile>(
       find.ancestor(of: find.text(title), matching: find.byType(ListTile)),
@@ -1268,7 +1338,7 @@ void main() {
       await tester.pump();
       await openToc(tester);
       expect(tile(tester, 'Chapter 2').selected, isTrue);
-      navigator.currentState!.pop();
+      await tester.tap(find.byType(BackButton));
       await tester.pumpAndSettle();
       engines.single.emit(PositionChanged(at(3, 0.1)));
       await tester.pump();
@@ -1302,10 +1372,10 @@ void main() {
       final finder = find.text('Chapter 51');
       expect(finder, findsOneWidget);
       expect(tile(tester, 'Chapter 51').selected, isTrue);
-      final drawer = tester.getRect(find.byType(Drawer));
-      expect(drawer.contains(tester.getCenter(finder)), isTrue);
+      final screen = tester.getRect(find.byType(Scaffold));
+      expect(screen.contains(tester.getCenter(finder)), isTrue);
       final first = tester.getCenter(find.text('Chapter 1'));
-      expect(drawer.contains(first), isFalse);
+      expect(screen.contains(first), isFalse);
       await close(tester);
     });
   });

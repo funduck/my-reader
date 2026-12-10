@@ -631,6 +631,7 @@
   "readerPin": "Pin to the top bar",
   "readerUnpin": "Unpin from the top bar",
   "readerContents": "Contents",
+  "readerLibrary": "Library",
   "readerOpenCheatSheet": "Open cheat sheet",
   "readerQuizOfferTitle": "You've reached the end of the cheat sheet",
   "readerQuizTake": "Take a quiz",

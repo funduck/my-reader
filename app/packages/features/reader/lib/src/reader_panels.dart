@@ -156,26 +156,32 @@ class ProgressPanel extends StatelessWidget {
   }
 }
 
-/// The left panel of the reader (B-024): links to the search, the cheat
-/// sheet, history and settings, then the table of contents. The entry of the
-/// current chapter is selected and scrolled into view when the drawer opens.
-/// The "Search" link turns the panel into the [SearchPanel]; in the search
-/// mode the panel opens on it.
+/// The left panel of the reader (B-024, T-169): only links, in this order:
+/// search, contents, cheat sheet, history, settings, library. A link closes
+/// the panel and opens its place; the contents are a screen of their own
+/// (`TocScreen`). The "Search" link turns the panel into the [SearchPanel];
+/// in the search mode the panel opens on it.
 class TocDrawer extends StatefulWidget {
   /// Creates the drawer.
   const new({
     required this.toc,
-    required this.chapter,
-    required this.onSelect,
+    required this.onOpenToc,
     this.onOpenCheatSheet,
     this.onOpenHistory,
     this.onOpenSettings,
+    this.onOpenLibrary,
     this.search,
     super.key,
   });
 
   /// The search in the book; `null` hides the "Search" link.
   final BookSearchController? search;
+
+  /// The table of contents, for the chapter titles of the search hits.
+  final List<TocEntry> toc;
+
+  /// Called by the "Contents" link after the drawer closes.
+  final VoidCallback onOpenToc;
 
   /// Called by the "Cheat sheet" link after the drawer closes; `null` hides
   /// the link.
@@ -187,48 +193,18 @@ class TocDrawer extends StatefulWidget {
   /// Called by the "Settings" link after the drawer closes; `null` hides it.
   final VoidCallback? onOpenSettings;
 
-  /// The entries shown.
-  final List<TocEntry> toc;
-
-  /// Index of the chapter being read, `null` while the position is unknown.
-  final ValueListenable<int?> chapter;
-
-  /// Called with the entry the reader tapped.
-  final void Function(TocEntry entry) onSelect;
+  /// Called by the "Library" link after the drawer closes; `null` hides it.
+  final VoidCallback? onOpenLibrary;
 
   @override
   State<TocDrawer> createState() => _TocDrawerState();
 }
 
 class _TocDrawerState extends State<TocDrawer> {
-  final GlobalKey _currentKey = GlobalKey();
   late bool _searching = widget.search?.active ?? false;
 
   @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      final current = _currentKey.currentContext;
-      if (current != null) {
-        Scrollable.ensureVisible(current, alignment: 0.5);
-      }
-    });
-  }
-
-  @override
   Widget build(BuildContext context) {
-    final rows = <(TocEntry, int)>[];
-    void collect(List<TocEntry> entries, int depth) {
-      for (final entry in entries) {
-        rows.add((entry, depth));
-        collect(entry.children, depth + 1);
-      }
-    }
-
-    collect(widget.toc, 0);
-    final index = widget.chapter.value;
-    final current = index == null ? null : currentTocEntry(widget.toc, index);
-    final l10n = AppLocalizations.of(context);
     final search = widget.search;
     if (_searching && search != null) {
       return Drawer(
@@ -243,19 +219,8 @@ class _TocDrawerState extends State<TocDrawer> {
     }
     return Drawer(
       child: SafeArea(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            ..._links(context, l10n),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-              child: Text(
-                l10n.readerContents,
-                style: Theme.of(context).textTheme.titleSmall,
-              ),
-            ),
-            Expanded(child: _toc(rows, current, l10n)),
-          ],
+        child: ListView(
+          children: _links(context, AppLocalizations.of(context)),
         ),
       ),
     );
@@ -275,7 +240,8 @@ class _TocDrawerState extends State<TocDrawer> {
     final cheatSheet = widget.onOpenCheatSheet;
     final history = widget.onOpenHistory;
     final settings = widget.onOpenSettings;
-    final links = [
+    final library = widget.onOpenLibrary;
+    return [
       if (widget.search != null)
         ListTile(
           key: const ValueKey('reader-drawer-search'),
@@ -283,6 +249,7 @@ class _TocDrawerState extends State<TocDrawer> {
           title: Text(l10n.readerSearch),
           onTap: () => setState(() => _searching = true),
         ),
+      link('toc', Icons.toc, l10n.readerContents, widget.onOpenToc),
       if (cheatSheet != null)
         link(
           'cheatSheet',
@@ -299,38 +266,15 @@ class _TocDrawerState extends State<TocDrawer> {
           l10n.readerSettings,
           settings,
         ),
+      if (library != null)
+        link(
+          'library',
+          Icons.local_library_outlined,
+          l10n.readerLibrary,
+          library,
+        ),
     ];
-    return links.isEmpty ? links : [...links, const Divider()];
   }
-
-  Widget _toc(
-    List<(TocEntry, int)> rows,
-    TocEntry? current,
-    AppLocalizations l10n,
-  ) => rows.isEmpty
-      ? Center(child: Text(l10n.readerNoToc))
-      : SingleChildScrollView(
-          child: Column(
-            children: [
-              for (final (entry, depth) in rows)
-                ListTile(
-                  key: identical(entry, current) ? _currentKey : null,
-                  contentPadding: EdgeInsetsDirectional.only(
-                    start: 16.0 + 16.0 * depth,
-                    end: 16,
-                  ),
-                  selected: identical(entry, current),
-                  title: Text(
-                    entry.title,
-                    style: identical(entry, current)
-                        ? const TextStyle(fontWeight: FontWeight.bold)
-                        : null,
-                  ),
-                  onTap: () => widget.onSelect(entry),
-                ),
-            ],
-          ),
-        );
 }
 
 /// The progress of the book of [session] (T-104), laid out in a column under

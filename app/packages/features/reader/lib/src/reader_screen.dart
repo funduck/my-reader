@@ -28,6 +28,7 @@ import 'reader_text_view.dart';
 import 'reading_session.dart';
 import 'search_panel.dart';
 import 'system_chrome.dart';
+import 'toc_screen.dart';
 
 final Logger _log = Logger('ReaderScreen');
 
@@ -45,6 +46,7 @@ class ReaderScreen extends ConsumerStatefulWidget {
     this.onOpenQuiz,
     this.onOpenHistory,
     this.onOpenSettings,
+    this.onOpenLibrary,
     super.key,
   });
 
@@ -69,6 +71,10 @@ class ReaderScreen extends ConsumerStatefulWidget {
 
   /// Called by the "Settings" button; without it the button is not shown.
   final VoidCallback? onOpenSettings;
+
+  /// Called by the "Library" link of the drawer (T-169): a move to the
+  /// library, not a screen over the reader; without it the link is not shown.
+  final VoidCallback? onOpenLibrary;
 
   @override
   ConsumerState<ReaderScreen> createState() => _ReaderScreenState();
@@ -421,14 +427,25 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
 
   Widget _drawer() => TocDrawer(
     toc: _session.opened?.toc ?? const [],
-    chapter: _session.chapter,
+    onOpenToc: _openToc,
     onOpenCheatSheet: _cheatSheetAction,
     onOpenHistory: _historyAction,
     onOpenSettings: _settingsAction,
+    onOpenLibrary: widget.onOpenLibrary == null
+        ? null
+        : () => _leave(widget.onOpenLibrary!),
     search: _search,
-    onSelect: (entry) {
-      Navigator.of(context).pop();
-      unawaited(_session.goTo(entry.chapter));
-    },
   );
+
+  /// The "Contents" link: the screen of the table of contents over the
+  /// reader; a tapped entry takes the reader to its chapter.
+  Future<void> _openToc() async {
+    _bars.leave();
+    final entry = await openTocScreen(
+      context,
+      toc: _session.opened?.toc ?? const [],
+      chapter: _session.chapter.value,
+    );
+    if (entry != null) unawaited(_session.goTo(entry.chapter));
+  }
 }
