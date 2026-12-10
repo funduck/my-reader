@@ -934,6 +934,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get readerLineSpacing => 'Line spacing';
 
   @override
+  String get readerPageMargins => 'Top and bottom margins';
+
+  @override
   String get readerDimming => 'Dimming';
 
   @override

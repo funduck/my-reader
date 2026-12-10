@@ -20,6 +20,7 @@ ReaderSettings readerSettingsFrom(DisplayPrefs prefs) {
     fontFamily: _fontFamily(prefs.font),
     fontSize: prefs.fontSize,
     lineHeight: prefs.lineHeight,
+    verticalPadding: prefs.verticalMargin,
     theme: prefs.mode == DisplayMode.night
         ? ReaderTheme.dark
         : ReaderTheme.light,

@@ -544,6 +544,21 @@ void main() {
       }
     });
 
+    testWidgets('vertical padding shortens the page and adds pages', (
+      tester,
+    ) async {
+      final opened = await _open(tester);
+      final (_, count) = _pageNumber(tester);
+      final pageView = find.byType(PageView);
+      final height = tester.getSize(pageView).height;
+      final top = tester.getTopLeft(pageView).dy;
+      opened.engine.applySettings(_pages.copyWith(verticalPadding: 48));
+      await _settle(tester);
+      expect(tester.getSize(pageView).height, height - 96);
+      expect(tester.getTopLeft(pageView).dy, top + 48);
+      expect(_pageNumber(tester).$2, greaterThan(count));
+    });
+
     testWidgets('an image gets its natural size, scaled down', (tester) async {
       final book = _Book(
         [

@@ -81,6 +81,7 @@ typedef _LayoutKey = ({
   double fontSize,
   double lineHeight,
   double padding,
+  double verticalPadding,
   TextEnvironment environment,
 });
 
@@ -403,6 +404,7 @@ class _ChapterPagesState extends State<ChapterPages>
     final style = widget.style;
     final settings = style.settings;
     final padding = MediaQuery.paddingOf(context);
+    final margin = settings.verticalPadding;
     final environment = TextEnvironment.of(context);
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -414,6 +416,7 @@ class _ChapterPagesState extends State<ChapterPages>
           constraints.maxHeight -
               padding.top -
               padding.bottom -
+              2 * margin -
               pageFooterHeight,
         );
         final layout = _ensureLayout((
@@ -423,6 +426,7 @@ class _ChapterPagesState extends State<ChapterPages>
           fontSize: settings.fontSize,
           lineHeight: settings.lineHeight,
           padding: settings.horizontalPadding,
+          verticalPadding: margin,
           environment: environment,
         ), natural);
         final images = PagedImages(natural: natural, pageHeight: pageHeight);
@@ -433,7 +437,7 @@ class _ChapterPagesState extends State<ChapterPages>
           onKeyEvent: _onKey,
           child: Column(
             children: [
-              SizedBox(height: padding.top),
+              SizedBox(height: padding.top + margin),
               Expanded(
                 child: Listener(
                   onPointerDown: _onPointerDown,
@@ -472,6 +476,7 @@ class _ChapterPagesState extends State<ChapterPages>
                   ),
                 ),
               ),
+              SizedBox(height: margin),
               SizedBox(
                 height: pageFooterHeight,
                 child: Center(

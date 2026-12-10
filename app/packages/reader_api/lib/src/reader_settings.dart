@@ -23,6 +23,7 @@ final class ReaderSettings {
     this.theme = ReaderTheme.light,
     this.horizontalPadding = 16,
     this.lineHeight = 1.5,
+    this.verticalPadding = 0,
     this.text = const Color(0xFF212121),
     this.background = const Color(0xFFFFFBF5),
     this.texture,
@@ -49,6 +50,10 @@ final class ReaderSettings {
 
   /// Line height factor of body text; positive.
   final double lineHeight;
+
+  /// Space above and below the text of a page in logical pixels, inside
+  /// the system insets; not negative. Only the paged view uses it.
+  final double verticalPadding;
 
   /// Body text colour.
   final Color text;
@@ -87,6 +92,7 @@ final class ReaderSettings {
     ReaderTheme? theme,
     double? horizontalPadding,
     double? lineHeight,
+    double? verticalPadding,
     Color? text,
     Color? background,
     ImageProvider? Function()? texture,
@@ -101,6 +107,7 @@ final class ReaderSettings {
     theme: theme ?? this.theme,
     horizontalPadding: horizontalPadding ?? this.horizontalPadding,
     lineHeight: lineHeight ?? this.lineHeight,
+    verticalPadding: verticalPadding ?? this.verticalPadding,
     text: text ?? this.text,
     background: background ?? this.background,
     texture: texture != null ? texture() : this.texture,
@@ -119,6 +126,7 @@ final class ReaderSettings {
       other.theme == theme &&
       other.horizontalPadding == horizontalPadding &&
       other.lineHeight == lineHeight &&
+      other.verticalPadding == verticalPadding &&
       other.text == text &&
       other.background == background &&
       other.texture == texture &&
@@ -135,6 +143,7 @@ final class ReaderSettings {
     theme,
     horizontalPadding,
     lineHeight,
+    verticalPadding,
     text,
     background,
     texture,
@@ -148,6 +157,6 @@ final class ReaderSettings {
   @override
   String toString() =>
       'ReaderSettings($fontFamily, $fontSize, $theme, $horizontalPadding, '
-      '$lineHeight, $text, $background, $texture, $textureOpacity, $dim, '
-      '$edgeTaps, $pages, $translateOnSelect)';
+      '$lineHeight, $verticalPadding, $text, $background, $texture, '
+      '$textureOpacity, $dim, $edgeTaps,$pages, $translateOnSelect)';
 }

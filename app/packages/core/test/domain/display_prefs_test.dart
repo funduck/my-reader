@@ -12,6 +12,7 @@ void main() {
       const d = DisplayPrefs();
       expect(d.fontSize, 18);
       expect(d.lineHeight, 1.5);
+      expect(d.verticalMargin, 0);
       expect(d.mode, DisplayMode.day);
       expect(d.day, const Palette(text: 0xFF212121, background: 0xFFFFFBF5));
       expect(d.night, const Palette(text: 0xFFE0E0E0, background: 0xFF121212));
@@ -33,6 +34,7 @@ void main() {
         final prefs = DisplayPrefs(
           fontSize: 24,
           lineHeight: 1.8,
+          verticalMargin: 24,
           mode: DisplayMode.night,
           day: const Palette(text: 0xFF000000, background: 0xFFEEEEEE),
           night: const Palette(text: 0xFFCCCCCC, background: 0xFF000000),
@@ -172,6 +174,16 @@ void main() {
       expect(high.lineHeight, 2.5);
       expect(high.textureOpacity, 1);
       expect(high.dim, 0.8);
+
+      expect(
+        DisplayPrefs.fromJson(const {'verticalMargin': -4}).verticalMargin,
+        0,
+      );
+      expect(
+        DisplayPrefs.fromJson(const {'verticalMargin': 500}).verticalMargin,
+        DisplayPrefs.maxVerticalMargin,
+      );
+      expect(const DisplayPrefs(verticalMargin: 99).verticalMargin, 64);
 
       const ctor = DisplayPrefs(fontSize: 100, lineHeight: 0, dim: 5);
       expect(ctor.fontSize, 40);
