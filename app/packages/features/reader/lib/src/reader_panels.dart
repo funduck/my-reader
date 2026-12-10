@@ -242,6 +242,13 @@ class _TocDrawerState extends State<TocDrawer> {
     final settings = widget.onOpenSettings;
     final library = widget.onOpenLibrary;
     return [
+      if (library != null)
+        link(
+          'library',
+          Icons.local_library_outlined,
+          l10n.readerLibrary,
+          library,
+        ),
       if (widget.search != null)
         ListTile(
           key: const ValueKey('reader-drawer-search'),
@@ -250,6 +257,8 @@ class _TocDrawerState extends State<TocDrawer> {
           onTap: () => setState(() => _searching = true),
         ),
       link('toc', Icons.toc, l10n.readerContents, widget.onOpenToc),
+      if (history != null)
+        link('history', Icons.history, l10n.readerHistory, history),
       if (cheatSheet != null)
         link(
           'cheatSheet',
@@ -257,21 +266,12 @@ class _TocDrawerState extends State<TocDrawer> {
           l10n.readerCheatSheet,
           cheatSheet,
         ),
-      if (history != null)
-        link('history', Icons.history, l10n.readerHistory, history),
       if (settings != null)
         link(
           'settings',
           Icons.settings_outlined,
           l10n.readerSettings,
           settings,
-        ),
-      if (library != null)
-        link(
-          'library',
-          Icons.local_library_outlined,
-          l10n.readerLibrary,
-          library,
         ),
     ];
   }

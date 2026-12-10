@@ -1244,6 +1244,37 @@ void main() {
     await close(tester);
   });
 
+  macTest('the drawer links go library, search, contents, history, cheat '
+      'sheet, settings', (tester) async {
+    await tester.pumpWidget(
+      app(onOpenLibrary: () {}, onOpenHistory: () {}, onOpenCheatSheet: (_) {}),
+    );
+    await tester.pump();
+    await tester.pump();
+    await openDrawer(tester);
+    const order = [
+      'library',
+      'search',
+      'toc',
+      'history',
+      'cheatSheet',
+      'settings',
+    ];
+    final shown = [
+      for (final id in order)
+        if (find.byKey(ValueKey('reader-drawer-$id')).evaluate().isNotEmpty) id,
+    ];
+    expect(shown, containsAll(['library', 'toc', 'history', 'cheatSheet']));
+    final tops = [
+      for (final id in shown)
+        tester.getTopLeft(find.byKey(ValueKey('reader-drawer-$id'))).dy,
+    ];
+    for (var i = 1; i < tops.length; i++) {
+      expect(tops[i], greaterThan(tops[i - 1]), reason: shown[i]);
+    }
+    await close(tester);
+  });
+
   macTest('without a library callback the drawer has no library link', (
     tester,
   ) async {
