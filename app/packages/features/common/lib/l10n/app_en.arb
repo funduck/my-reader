@@ -642,6 +642,43 @@
   "quizBeforeSheetTake": "Take the quiz",
   "quizBeforeSheetSkip": "Skip",
   "readerNoToc": "No table of contents.",
+  "readerSearch": "Search",
+  "readerSearchHint": "Search in the book",
+  "readerSearchSearching": "Searching…",
+  "readerSearchNoMatches": "No matches.",
+  "readerSearchMatches": "{count, plural, one{{count} match} other{{count} matches}}",
+  "@readerSearchMatches": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "readerSearchTooMany": "The first {count} matches",
+  "@readerSearchTooMany": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "readerSearchPosition": "{index} / {count}",
+  "@readerSearchPosition": {
+    "placeholders": {
+      "index": {
+        "type": "int"
+      },
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "readerSearchPrevious": "Previous match",
+  "readerSearchNext": "Next match",
+  "readerSearchReturn": "Back",
+  "readerSearchReturnTooltip": "Back to where you were",
+  "readerSearchResults": "Search results",
+  "readerSearchClose": "Close search",
   "readerProgress": "Reading progress",
   "readerProgressWithTitle": "{title} · {percent}",
   "@readerProgressWithTitle": {

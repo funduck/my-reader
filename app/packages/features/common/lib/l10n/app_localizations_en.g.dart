@@ -920,6 +920,57 @@ class AppLocalizationsEn extends AppLocalizations {
   String get readerNoToc => 'No table of contents.';
 
   @override
+  String get readerSearch => 'Search';
+
+  @override
+  String get readerSearchHint => 'Search in the book';
+
+  @override
+  String get readerSearchSearching => 'Searching…';
+
+  @override
+  String get readerSearchNoMatches => 'No matches.';
+
+  @override
+  String readerSearchMatches(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count matches',
+      one: '$count match',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String readerSearchTooMany(int count) {
+    return 'The first $count matches';
+  }
+
+  @override
+  String readerSearchPosition(int index, String count) {
+    return '$index / $count';
+  }
+
+  @override
+  String get readerSearchPrevious => 'Previous match';
+
+  @override
+  String get readerSearchNext => 'Next match';
+
+  @override
+  String get readerSearchReturn => 'Back';
+
+  @override
+  String get readerSearchReturnTooltip => 'Back to where you were';
+
+  @override
+  String get readerSearchResults => 'Search results';
+
+  @override
+  String get readerSearchClose => 'Close search';
+
+  @override
   String get readerProgress => 'Reading progress';
 
   @override

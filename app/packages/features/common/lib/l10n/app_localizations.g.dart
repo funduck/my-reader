@@ -1618,6 +1618,84 @@ abstract class AppLocalizations {
   /// **'No table of contents.'**
   String get readerNoToc;
 
+  /// No description provided for @readerSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Search'**
+  String get readerSearch;
+
+  /// No description provided for @readerSearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search in the book'**
+  String get readerSearchHint;
+
+  /// No description provided for @readerSearchSearching.
+  ///
+  /// In en, this message translates to:
+  /// **'Searching…'**
+  String get readerSearchSearching;
+
+  /// No description provided for @readerSearchNoMatches.
+  ///
+  /// In en, this message translates to:
+  /// **'No matches.'**
+  String get readerSearchNoMatches;
+
+  /// No description provided for @readerSearchMatches.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} match} other{{count} matches}}'**
+  String readerSearchMatches(int count);
+
+  /// No description provided for @readerSearchTooMany.
+  ///
+  /// In en, this message translates to:
+  /// **'The first {count} matches'**
+  String readerSearchTooMany(int count);
+
+  /// No description provided for @readerSearchPosition.
+  ///
+  /// In en, this message translates to:
+  /// **'{index} / {count}'**
+  String readerSearchPosition(int index, String count);
+
+  /// No description provided for @readerSearchPrevious.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous match'**
+  String get readerSearchPrevious;
+
+  /// No description provided for @readerSearchNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Next match'**
+  String get readerSearchNext;
+
+  /// No description provided for @readerSearchReturn.
+  ///
+  /// In en, this message translates to:
+  /// **'Back'**
+  String get readerSearchReturn;
+
+  /// No description provided for @readerSearchReturnTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to where you were'**
+  String get readerSearchReturnTooltip;
+
+  /// No description provided for @readerSearchResults.
+  ///
+  /// In en, this message translates to:
+  /// **'Search results'**
+  String get readerSearchResults;
+
+  /// No description provided for @readerSearchClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Close search'**
+  String get readerSearchClose;
+
   /// No description provided for @readerProgress.
   ///
   /// In en, this message translates to:

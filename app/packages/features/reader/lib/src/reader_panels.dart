@@ -4,7 +4,9 @@ import 'package:features_common/features_common.dart';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'book_search_controller.dart';
 import 'reading_session.dart';
+import 'search_panel.dart';
 
 /// The app bar that slides up out of the screen while it is hidden.
 ///
@@ -154,9 +156,11 @@ class ProgressPanel extends StatelessWidget {
   }
 }
 
-/// The left panel of the reader (B-024): links to the cheat sheet, history
-/// and settings, then the table of contents. The entry of the current chapter
-/// is selected and scrolled into view when the drawer opens.
+/// The left panel of the reader (B-024): links to the search, the cheat
+/// sheet, history and settings, then the table of contents. The entry of the
+/// current chapter is selected and scrolled into view when the drawer opens.
+/// The "Search" link turns the panel into the [SearchPanel]; in the search
+/// mode the panel opens on it.
 class TocDrawer extends StatefulWidget {
   /// Creates the drawer.
   const new({
@@ -166,8 +170,12 @@ class TocDrawer extends StatefulWidget {
     this.onOpenCheatSheet,
     this.onOpenHistory,
     this.onOpenSettings,
+    this.search,
     super.key,
   });
+
+  /// The search in the book; `null` hides the "Search" link.
+  final BookSearchController? search;
 
   /// Called by the "Cheat sheet" link after the drawer closes; `null` hides
   /// the link.
@@ -194,6 +202,7 @@ class TocDrawer extends StatefulWidget {
 
 class _TocDrawerState extends State<TocDrawer> {
   final GlobalKey _currentKey = GlobalKey();
+  late bool _searching = widget.search?.active ?? false;
 
   @override
   void initState() {
@@ -220,6 +229,18 @@ class _TocDrawerState extends State<TocDrawer> {
     final index = widget.chapter.value;
     final current = index == null ? null : currentTocEntry(widget.toc, index);
     final l10n = AppLocalizations.of(context);
+    final search = widget.search;
+    if (_searching && search != null) {
+      return Drawer(
+        child: SafeArea(
+          child: SearchPanel(
+            search: search,
+            toc: widget.toc,
+            onBack: () => setState(() => _searching = false),
+          ),
+        ),
+      );
+    }
     return Drawer(
       child: SafeArea(
         child: Column(
@@ -255,6 +276,13 @@ class _TocDrawerState extends State<TocDrawer> {
     final history = widget.onOpenHistory;
     final settings = widget.onOpenSettings;
     final links = [
+      if (widget.search != null)
+        ListTile(
+          key: const ValueKey('reader-drawer-search'),
+          leading: const Icon(Icons.search),
+          title: Text(l10n.readerSearch),
+          onTap: () => setState(() => _searching = true),
+        ),
       if (cheatSheet != null)
         link(
           'cheatSheet',

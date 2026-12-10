@@ -9,6 +9,7 @@ import 'package:logging/logging.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:reader_api/reader_api.dart';
 
+import 'book_search_controller.dart';
 import 'cheat_sheet_marks.dart';
 import 'display_sync.dart';
 import 'highlights_wiring.dart';
@@ -25,6 +26,7 @@ import 'reader_lookup.dart';
 import 'reader_panels.dart';
 import 'reader_text_view.dart';
 import 'reading_session.dart';
+import 'search_panel.dart';
 import 'system_chrome.dart';
 
 final Logger _log = Logger('ReaderScreen');
@@ -88,6 +90,17 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
   );
   late final ProfileRepository _profiles;
   late final ReaderBars _bars;
+  late final BookSearchController _search = BookSearchController(
+    book: () => _session.opened,
+    bookId: widget.bookId,
+    current: () => _session.current,
+    // On a phone the menu goes, so that the bar of the search mode shows.
+    goTo: (at) async {
+      _setMenu(visible: false);
+      await _session.engine?.goTo(at);
+    },
+    highlight: _highlights.searchHitChanged,
+  );
 
   /// The insets of the text, seen while the menu was hidden; kept while it
   /// is shown so that the text does not move. See [keptInsets].
@@ -219,6 +232,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
     _bars.apply(visible: true);
     unawaited(_marks.dispose());
     unawaited(_quiz.dispose());
+    _search.dispose();
     _highlights.dispose();
     _display.dispose();
     unawaited(_session.close());
@@ -330,6 +344,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
                 children: [
                   Positioned.fill(child: engine.buildView(context)),
                   _quizCard(panelVisible: false),
+                  SearchModeBar(search: _search, visible: true),
                 ],
               ),
             ),
@@ -391,6 +406,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
           ),
           readerProgressPanel(_session, visible: _bars.menuVisible),
           _quizCard(panelVisible: _bars.menuVisible),
+          SearchModeBar(search: _search, visible: !_bars.menuVisible),
         ],
       ),
     );
@@ -409,6 +425,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
     onOpenCheatSheet: _cheatSheetAction,
     onOpenHistory: _historyAction,
     onOpenSettings: _settingsAction,
+    search: _search,
     onSelect: (entry) {
       Navigator.of(context).pop();
       unawaited(_session.goTo(entry.chapter));
