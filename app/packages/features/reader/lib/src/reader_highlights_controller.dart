@@ -96,6 +96,7 @@ final class ReaderHighlightsController {
   ReaderHighlights _applied = ReaderHighlights.none;
 
   List<Locator> _marks = const [];
+  Locator? _searchHit;
   Locator? _looking;
   Locator? _recent;
   Timer? _recentTimer;
@@ -179,6 +180,13 @@ final class ReaderHighlightsController {
     _apply();
   }
 
+  /// The search hit shown changed: [at] is marked as `focus` next to the
+  /// place from a route link; `null` takes the mark off.
+  void searchHitChanged(Locator? at) {
+    _searchHit = at;
+    _apply();
+  }
+
   /// The reader moved to [chapter].
   void chapterChanged(ChapterRef chapter) => _tracker?.setChapter(chapter);
 
@@ -234,7 +242,7 @@ final class ReaderHighlightsController {
     final engine = _engine;
     if (engine == null || _disposed) return;
     final highlights = composeHighlights(
-      marks: _marks,
+      marks: [..._marks, ?_searchHit],
       looking: _looking,
       recent: _recent,
       prefs: _prefs,
