@@ -9,4 +9,5 @@ export 'src/providers.dart'
         booksDirectoryProvider,
         importBookProvider,
         libraryBooksProvider,
+        removeBookProvider,
         sha256OfFile;

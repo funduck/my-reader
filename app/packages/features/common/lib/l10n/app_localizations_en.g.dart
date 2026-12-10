@@ -97,6 +97,20 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get libraryBookMenuTooltip => 'Book menu';
+
+  @override
+  String get libraryDeleteBookTitle => 'Delete book?';
+
+  @override
+  String libraryDeleteBookBody(String title) {
+    return '\"$title\" will be removed from the library together with its reading position and cheat sheet. Your lookup history will stay.';
+  }
+
+  @override
+  String get libraryBookDeleted => 'Book deleted';
+
+  @override
   String get libraryUnsupportedFile => 'This file is not a supported book.';
 
   @override
