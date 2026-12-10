@@ -24,6 +24,17 @@ cd app && flutter run -d macos
 flutter build macos
 ```
 
+### Android
+
+Build one APK per ABI: a single APK carries the native libraries of every ABI and weighs about 67 MB, an arm64 one about 23 MB.
+
+```sh
+cd app && flutter build apk --release --split-per-abi
+adb install build/app/outputs/flutter-apk/app-arm64-v8a-release.apk   # any phone from the last decade
+```
+
+`armeabi-v7a` is for old 32-bit phones, `x86_64` for the emulator. Release is signed with the debug key for now (B-002).
+
 ### Demo app
 
 Real screens over in-memory demo data: a short book, translations, levels. Nothing is read from or written to the app's data. Scenarios are in `app/lib/demo/scenarios.dart`.

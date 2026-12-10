@@ -9,6 +9,9 @@ dependencies:
   core: any
   # Fakes for the demo app (lib/main_demo.dart).
   core_testing: any
+  # The font for CupertinoIcons: material_ui's TextField refers to
+  # CupertinoTextField, so release builds expect it (B-002).
+  cupertino_icons: ^2.0.0
   features_cheatsheet: any
   features_common: any
   features_history: any
