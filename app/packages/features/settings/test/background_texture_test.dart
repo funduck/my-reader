@@ -54,20 +54,37 @@ void main() {
   }
 
   // File IO is real, so it runs outside the fake-async zone of the test.
-  Future<void> settle(WidgetTester tester) async {
-    for (var i = 0; i < 20; i++) {
+  // A fixed number of waits is not enough on a loaded machine: wait until
+  // [done] holds, up to 5 s.
+  Future<void> settleUntil(
+    WidgetTester tester,
+    Future<bool> Function() done,
+  ) async {
+    for (var i = 0; i < 500; i++) {
       await tester.pump();
+      if (await done()) {
+        await tester.pumpAndSettle();
+        return;
+      }
       await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 20)),
+        () => Future<void>.delayed(const Duration(milliseconds: 10)),
       );
     }
-    await tester.pumpAndSettle();
+    fail('The texture change did not finish in 5 s');
   }
 
-  Future<void> tapOwn(WidgetTester tester) async {
+  Future<BackgroundTexture> texture() async =>
+      (await profile.get()).display.texture;
+
+  Future<void> tapOwn(WidgetTester tester, Future<bool> Function() done) async {
     await tester.tap(find.byKey(const Key('texture-own')));
-    await settle(tester);
+    await settleUntil(tester, done);
   }
+
+  Future<bool> isOwn() async => await texture() is FileTexture;
+
+  Future<bool> errorShown() async =>
+      find.byKey(const Key('texture-error')).evaluate().isNotEmpty;
 
   testWidgets('a built-in texture saves BuiltInTexture(id)', (tester) async {
     await pump(tester);
@@ -85,7 +102,7 @@ void main() {
   testWidgets('"Own…" copies the file and saves FileTexture', (tester) async {
     picked = makeImage('photo.PNG', 100);
     await pump(tester);
-    await tapOwn(tester);
+    await tapOwn(tester, isOwn);
     final texture = (await profile.get()).display.texture;
     expect(texture, isA<FileTexture>());
     final path = (texture as FileTexture).path;
@@ -101,7 +118,7 @@ void main() {
   testWidgets('a file over 5 MB is rejected with a message', (tester) async {
     picked = makeImage('big.jpg', maxBackgroundBytes + 1);
     await pump(tester);
-    await tapOwn(tester);
+    await tapOwn(tester, errorShown);
     expect(find.byKey(const Key('texture-error')), findsOneWidget);
     expect((await profile.get()).display.texture, const NoTexture());
     expect(Directory(backgrounds).existsSync(), isFalse);
@@ -112,12 +129,16 @@ void main() {
   ) async {
     picked = makeImage('a.png', 50);
     await pump(tester);
-    await tapOwn(tester);
+    await tapOwn(tester, isOwn);
     final first = ((await profile.get()).display.texture as FileTexture).path;
     expect(File(first).existsSync(), isTrue);
 
     picked = makeImage('b.jpg', 60);
-    await tapOwn(tester);
+    await tapOwn(
+      tester,
+      () async =>
+          await texture() != FileTexture(first) && !File(first).existsSync(),
+    );
     final second = ((await profile.get()).display.texture as FileTexture).path;
     expect(second, isNot(first));
     expect(File(second).existsSync(), isTrue);
@@ -129,10 +150,15 @@ void main() {
   ) async {
     picked = makeImage('a.png', 50);
     await pump(tester);
-    await tapOwn(tester);
+    await tapOwn(tester, isOwn);
     final own = ((await profile.get()).display.texture as FileTexture).path;
     await tester.tap(find.byKey(const Key('texture-paper')));
-    await settle(tester);
+    await settleUntil(
+      tester,
+      () async =>
+          await texture() == const BuiltInTexture('paper') &&
+          !File(own).existsSync(),
+    );
     expect(File(own).existsSync(), isFalse);
     expect(
       (await profile.get()).display.texture,
@@ -142,7 +168,8 @@ void main() {
 
   testWidgets('a cancelled dialog changes nothing', (tester) async {
     await pump(tester);
-    await tapOwn(tester);
+    // No file IO after a cancelled dialog: one settle is enough.
+    await tapOwn(tester, () async => true);
     expect((await profile.get()).display.texture, const NoTexture());
     expect(find.byKey(const Key('texture-error')), findsNothing);
   });
